@@ -1,0 +1,302 @@
+[
+  {
+    "id": "daisy-white",
+    "index": 3,
+    "title": "Белый садовый цветок",
+    "category": "Цветы",
+    "pivot": "ground",
+    "glb": "models/03-daisy-white.glb",
+    "fbx": "models/03-daisy-white.fbx",
+    "preview": "previews/03-daisy-white.png",
+    "meshes": 6,
+    "triangles": 6230,
+    "native_bounds": [
+      [
+        -0.10945049673318863,
+        -0.09586327522993088,
+        -0.0004005157097708434
+      ],
+      [
+        0.08477716892957687,
+        0.08981463313102722,
+        0.35829097032546997
+      ]
+    ],
+    "collection": "L1_03_daisy-white",
+    "display_translation": [
+      -0.5600000023841858,
+      -1.7999999523162842,
+      0.025400515645742416
+    ]
+  },
+  {
+    "id": "lily-cream",
+    "index": 5,
+    "title": "Кремовая лилия",
+    "category": "Цветы",
+    "pivot": "ground",
+    "glb": "models/05-lily-cream.glb",
+    "fbx": "models/05-lily-cream.fbx",
+    "preview": "previews/05-lily-cream.png",
+    "meshes": 6,
+    "triangles": 4590,
+    "native_bounds": [
+      [
+        -0.11586610972881317,
+        -0.11588776111602783,
+        -0.0004485285026021302
+      ],
+      [
+        0.14274367690086365,
+        0.10093098133802414,
+        0.4698866009712219
+      ]
+    ],
+    "collection": "L1_05_lily-cream",
+    "display_translation": [
+      1.6799999475479126,
+      -1.7999999523162842,
+      0.025448529049754143
+    ]
+  },
+  {
+    "id": "shrub-flowering",
+    "index": 11,
+    "title": "Цветущий куст",
+    "category": "Кусты",
+    "pivot": "ground",
+    "glb": "models/11-shrub-flowering.glb",
+    "fbx": "models/11-shrub-flowering.fbx",
+    "preview": "previews/11-shrub-flowering.png",
+    "meshes": 6,
+    "triangles": 41136,
+    "native_bounds": [
+      [
+        -0.22885270416736603,
+        -0.1991114616394043,
+        -0.0031078995671123266
+      ],
+      [
+        0.2218356728553772,
+        0.22572025656700134,
+        0.41374143958091736
+      ]
+    ],
+    "collection": "L1_11_shrub-flowering",
+    "display_translation": [
+      1.6799999475479126,
+      -0.6000000238418579,
+      0.028107900172472
+    ]
+  },
+  {
+    "id": "fern-rosette",
+    "index": 12,
+    "title": "Папоротник",
+    "category": "Зелень",
+    "pivot": "ground",
+    "glb": "models/12-fern-rosette.glb",
+    "fbx": "models/12-fern-rosette.fbx",
+    "preview": "previews/12-fern-rosette.png",
+    "meshes": 2,
+    "triangles": 62132,
+    "native_bounds": [
+      [
+        -0.3160790503025055,
+        -0.35175979137420654,
+        -0.0007795499404892325
+      ],
+      [
+        0.3570150136947632,
+        0.35227978229522705,
+        0.212373286485672
+      ]
+    ],
+    "collection": "L1_12_fern-rosette",
+    "display_translation": [
+      2.799999952316284,
+      -0.6000000238418579,
+      0.025779549032449722
+    ]
+  },
+  {
+    "id": "hanging-pot-ivy",
+    "index": 19,
+    "title": "Подвесное кашпо с плющом",
+    "category": "Кашпо",
+    "pivot": "hook",
+    "glb": "models/19-hanging-pot-ivy.glb",
+    "fbx": "models/19-hanging-pot-ivy.fbx",
+    "preview": "previews/19-hanging-pot-ivy.png",
+    "meshes": 6,
+    "triangles": 39296,
+    "native_bounds": [
+      [
+        -0.3411056697368622,
+        -0.3470830023288727,
+        -1.089942455291748
+      ],
+      [
+        0.34499773383140564,
+        0.3366931676864624,
+        -3.433227391269611e-08
+      ]
+    ],
+    "collection": "L1_19_hanging-pot-ivy",
+    "display_translation": [
+      -2.799999952316284,
+      1.7999999523162842,
+      1.1149424314498901
+    ]
+  },
+  {
+    "id": "hanging-pot-flowers",
+    "index": 20,
+    "title": "Подвесное кашпо с цветами",
+    "category": "Кашпо",
+    "pivot": "hook",
+    "glb": "models/20-hanging-pot-flowers.glb",
+    "fbx": "models/20-hanging-pot-flowers.fbx",
+    "preview": "previews/20-hanging-pot-flowers.png",
+    "meshes": 10,
+    "triangles": 34782,
+    "native_bounds": [
+      [
+        -0.3478354811668396,
+        -0.21299999952316284,
+        -0.9589999914169312
+      ],
+      [
+        0.21299999952316284,
+        0.21299999952316284,
+        -3.433227391269611e-08
+      ]
+    ],
+    "collection": "L1_20_hanging-pot-flowers",
+    "display_translation": [
+      -1.6799999475479126,
+      1.7999999523162842,
+      0.9839999675750732
+    ]
+  },
+  {
+    "id": "hanging-pot-fern",
+    "index": 21,
+    "title": "Подвесное кашпо с папоротником",
+    "category": "Кашпо",
+    "pivot": "hook",
+    "glb": "models/21-hanging-pot-fern.glb",
+    "fbx": "models/21-hanging-pot-fern.fbx",
+    "preview": "previews/21-hanging-pot-fern.png",
+    "meshes": 6,
+    "triangles": 61856,
+    "native_bounds": [
+      [
+        -0.2183724045753479,
+        -0.238138347864151,
+        -0.9589999914169312
+      ],
+      [
+        0.26926282048225403,
+        0.21299999952316284,
+        -3.433227391269611e-08
+      ]
+    ],
+    "collection": "L1_21_hanging-pot-fern",
+    "display_translation": [
+      -0.5600000023841858,
+      1.7999999523162842,
+      0.9839999675750732
+    ]
+  },
+  {
+    "id": "planter-round",
+    "index": 22,
+    "title": "Круглая клумба с растениями",
+    "category": "Клумбы",
+    "pivot": "ground",
+    "glb": "models/22-planter-round.glb",
+    "fbx": "models/22-planter-round.fbx",
+    "preview": "previews/22-planter-round.png",
+    "meshes": 9,
+    "triangles": 18486,
+    "native_bounds": [
+      [
+        -0.2800000011920929,
+        -0.2800000011920929,
+        0.0
+      ],
+      [
+        0.2800000011920929,
+        0.2800000011920929,
+        0.35312584042549133
+      ]
+    ],
+    "collection": "L1_22_planter-round",
+    "display_translation": [
+      0.5600000023841858,
+      1.7999999523162842,
+      0.02500000037252903
+    ]
+  },
+  {
+    "id": "planter-box",
+    "index": 23,
+    "title": "Прямоугольная цветочная клумба",
+    "category": "Клумбы",
+    "pivot": "ground",
+    "glb": "models/23-planter-box.glb",
+    "fbx": "models/23-planter-box.fbx",
+    "preview": "previews/23-planter-box.png",
+    "meshes": 8,
+    "triangles": 23926,
+    "native_bounds": [
+      [
+        -0.41499999165534973,
+        -0.18000000715255737,
+        0.0
+      ],
+      [
+        0.41499999165534973,
+        0.18000000715255737,
+        0.5111000537872314
+      ]
+    ],
+    "collection": "L1_23_planter-box",
+    "display_translation": [
+      1.6799999475479126,
+      1.7999999523162842,
+      0.02500000037252903
+    ]
+  },
+  {
+    "id": "lavender-cluster",
+    "index": 24,
+    "title": "Лавандовые соцветия",
+    "category": "Цветы",
+    "pivot": "ground",
+    "glb": "models/24-lavender-cluster.glb",
+    "fbx": "models/24-lavender-cluster.fbx",
+    "preview": "previews/24-lavender-cluster.png",
+    "meshes": 3,
+    "triangles": 15080,
+    "native_bounds": [
+      [
+        -0.12445160746574402,
+        -0.125449538230896,
+        -0.0008716160082258284
+      ],
+      [
+        0.12281898409128189,
+        0.11691786348819733,
+        0.3779592514038086
+      ]
+    ],
+    "collection": "L1_24_lavender-cluster",
+    "display_translation": [
+      2.799999952316284,
+      1.7999999523162842,
+      0.02587161585688591
+    ]
+  }
+]
