@@ -1,3 +1,4 @@
+using Rostok.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -18,6 +19,9 @@ namespace Rostok.Gameplay
             else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
                 point = Mouse.current.position.ReadValue();
             else return;
+            // Pointer positions and 3D projection both use full-screen pixels; Safe is a 2D panel inset.
+            // Reject the notch/gesture strip without shifting the world-space ray.
+            if (!UiRoot.EffectiveSafeArea.Contains(point)) return;
             var camera = Camera.main;
             if (!camera || !Physics.Raycast(camera.ScreenPointToRay(point), out var hit, 80f)) return;
             var sign = hit.collider.GetComponentInParent<MenuSign>();

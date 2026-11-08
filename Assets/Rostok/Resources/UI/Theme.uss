@@ -99,6 +99,7 @@
     flex-direction: row;
     justify-content: center;
 }
+.has-pads .legend { left: 196px; right: auto; width: 760px; }
 .legend__item { flex-direction: row; align-items: center; margin: 0 22px; }
 .legend__key {
     -unity-font-definition: var(--font-display-bold);
@@ -282,12 +283,13 @@
     border-bottom-right-radius: 4px;
 }
 .row__fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background-color: var(--mint); }
-.row__text { flex-grow: 1; }
-.row__label { -unity-font-definition: var(--font-display-medium); font-size: 34px; color: var(--fern); margin: 0; }
+.row__text { flex-grow: 1; flex-basis: 0; min-width: 0; }
+.row__label { -unity-font-definition: var(--font-display-medium); font-size: 34px; color: var(--fern); margin: 0; white-space: normal; }
 .row__note { font-size: 20px; color: var(--ink-soft); margin: 0; white-space: normal; }
 .row__value {
     -unity-font-definition: var(--font-display);
     font-size: 30px;
+    flex-shrink: 0;
     color: var(--moss);
     margin: 0 0 0 16px;
     -unity-text-align: middle-right;
@@ -303,6 +305,7 @@
     left: 132px; right: 132px;
     top: 110px;
 }
+.has-pads .results { left: 196px; right: 196px; }
 .results__title { -unity-font-definition: var(--font-display-bold); font-size: 92px; color: var(--paper); margin: 0; }
 .results__lede { font-size: 28px; color: var(--paper-dim); white-space: normal; max-width: 980px; margin: 6px 0 0 0; }
 .figures { flex-direction: row; margin-top: 56px; }
@@ -326,8 +329,32 @@
     transition-duration: 0.25s, 0.25s;
     translate: 0 12px;
 }
+.has-pads .toast {
+    left: 196px; right: auto; width: 760px;
+    white-space: normal;
+    background-color: rgba(14, 38, 31, 0.88);
+    padding: 6px 12px;
+    border-radius: 8px;
+}
+.has-pads.difficulty-screen .toast { left: auto; right: 196px; width: 560px; }
 .toast--visible { opacity: 1; translate: 0 0; }
 .toast--lilac { color: #E6DBFB; }
+
+/* ---------- Кнопка паузы (только сенсорные экраны: на iPhone нет кнопки «назад») ---------- */
+.pause-button {
+    position: absolute;
+    top: 28px;
+    right: 200px;
+    height: 72px;
+    padding: 0 28px;
+    border-radius: 36px;
+    border-width: 2px;
+    border-color: rgba(238, 242, 226, 0.7);
+    background-color: rgba(14, 38, 31, 0.55);
+    color: var(--paper);
+    -unity-font-definition: var(--font-body-bold);
+    font-size: 26px;
+}
 
 /* ---------- Доступность ---------- */
 .large-text .caption__text, .large-text .masthead__focus-text { font-size: 38px; }

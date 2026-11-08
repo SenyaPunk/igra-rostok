@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Rostok.Core;
+using Rostok.Core.Levels;
+using Rostok.Core.Meta;
 using Rostok.Runtime;
 using Rostok.UI;
 using UnityEngine;
@@ -53,6 +55,7 @@ namespace Rostok.Gameplay
         TagList _pauseList;
         DifficultyLevel _recommended;
         float _lessonClock;
+        readonly SignalPauseDetector _signalPause = new SignalPauseDetector();
 
         static FlightRoute DeliveryRoute(float y0) => new FlightRoute(new[]
         {
@@ -80,6 +83,13 @@ namespace Rostok.Gameplay
             if (TargetMarker) TargetMarker.gameObject.SetActive(false);
             if (Corridor) Corridor.Hide();
             if (DifficultySigns) DifficultySigns.SetVisible(false);
+            var pauseHint = new Label("Удержи обе 2 с — пауза") { pickingMode = PickingMode.Ignore };
+            pauseHint.style.position = Position.Absolute;
+            pauseHint.style.left = 30;
+            pauseHint.style.bottom = 66;
+            pauseHint.style.fontSize = 16;
+            pauseHint.style.color = new Color(.88f, .9f, .82f);
+            _ui.Content.Add(pauseHint);
             app.Signals.NavigationSuspended = false;
             SyncVisuals(0f);
         }
@@ -89,6 +99,13 @@ namespace Rostok.Gameplay
             var app = RostokApp.Instance;
             var hub = app.Signals;
             float dt = Time.deltaTime;
+
+            if (_phase != Phase.Paused && _phase != Phase.Results && _phase != Phase.Difficulty &&
+                _signalPause.Step(hub.Current.State, Time.unscaledDeltaTime))
+            {
+                app.EventSink.Emit(GameEvent.Of(GameEventType.PauseOpened, app.SessionTime, levelId: "tutorial", difficulty: DifficultyLevel.Gentle));
+                TogglePause();
+            }
 
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame) TogglePause(); // Android «назад» приходит как Escape
@@ -275,6 +292,7 @@ namespace Rostok.Gameplay
         void ShowDifficulty()
         {
             _phase = Phase.Difficulty;
+            _ui.Root.AddToClassList("difficulty-screen");
             _overlay?.RemoveFromHierarchy();
             _overlay = null;
             _scrimTop.style.display = DisplayStyle.Flex;
@@ -314,6 +332,7 @@ namespace Rostok.Gameplay
         void TogglePause()
         {
             var hub = RostokApp.Instance.Signals;
+            _signalPause.Reset();
             if (_phase == Phase.Paused)
             {
                 _overlay?.RemoveFromHierarchy();
@@ -344,6 +363,13 @@ namespace Rostok.Gameplay
             _overlay.Add(page);
             _ui.Content.Add(_overlay);
             _pauseList.Select(0);
+            DisablePausePicking(_overlay);
+        }
+
+        static void DisablePausePicking(VisualElement element)
+        {
+            element.pickingMode = PickingMode.Ignore;
+            foreach (var child in element.Children()) DisablePausePicking(child);
         }
 
         void OnDisable() { Time.timeScale = 1f; }

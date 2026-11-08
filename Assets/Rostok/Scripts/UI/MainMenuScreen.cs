@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Rostok.Core;
 using Rostok.Gameplay;
+using Rostok.Gameplay.Levels;
 using Rostok.Runtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -65,11 +66,13 @@ namespace Rostok.UI
                                                : "Начни здесь. Семь коротких шагов научат управлять Ростком двумя мышцами. Около трёх минут.",
                     OnConfirm = () => SceneManager.LoadScene(TutorialScene) },
                 new MenuEntry { Label = "Оранжерея", Note = "Три комнаты тренировок: семена, водяные каналы и сердце оранжереи.",
-                    Enabled = false,
-                    DisabledReason = p.TutorialCompleted ? "Комнаты оранжереи появятся в следующей версии" : "Сначала пройди обучение — оно откроет оранжерею" },
-                new MenuEntry { Label = "Настройки", Note = "Пороги каналов, источник сигнала, сложность, звук и удобство.", OnConfirm = OpenSettings },
-                new MenuEntry { Label = "Выйти", Note = "Прогресс сохраняется на устройстве.", OnConfirm = Quit }
+                    Enabled = p.TutorialCompleted, OnConfirm = LevelSession.OpenSelection,
+                    DisabledReason = "Сначала пройди обучение — оно откроет оранжерею" },
+                new MenuEntry { Label = "Настройки", Note = "Пороги каналов, источник сигнала, сложность, звук и удобство.", OnConfirm = OpenSettings }
             };
+            // На iOS приложения не закрывают себя сами (правила App Store) — пункт «Выйти» только на остальных платформах.
+            if (Application.platform != RuntimePlatform.IPhonePlayer)
+                entries.Add(new MenuEntry { Label = "Выйти", Note = "Прогресс сохраняется на устройстве.", OnConfirm = Quit });
             Signs.SelectionChanged += ShowFocus;
             Signs.Message += (text, co) => _ui.Toast(text, co);
             Signs.Build(entries);

@@ -60,6 +60,8 @@ namespace Rostok.Core
         public float X { get; private set; }
         public float Y { get; private set; }
         public float VerticalVelocity { get; private set; }
+        /// <summary>Внешний снос среды (м/с). Покой сохраняет тягу нулевой, но не отменяет течение.</summary>
+        public float ExternalVerticalVelocity { get; set; }
         public bool Blocked { get; private set; }
         /// <summary>Если false, робот висит на месте по x (станции обучения) и может только подниматься/опускаться.</summary>
         public bool ForwardEnabled { get; set; } = true;
@@ -105,6 +107,7 @@ namespace Rostok.Core
             float v = 0f;
             if (s.State == ControlState.Up) v = Profile.VerticalSpeed * s.Intensity1;
             else if (s.State == ControlState.Down) v = -Profile.VerticalSpeed * s.Intensity2;
+            v += ExternalVerticalVelocity;
             VerticalVelocity = v;
 
             float proposedY = Y + v * dt;

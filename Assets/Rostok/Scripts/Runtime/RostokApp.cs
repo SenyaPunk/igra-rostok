@@ -1,5 +1,6 @@
 using System;
 using Rostok.Core;
+using Rostok.Core.Meta;
 using UnityEngine;
 
 namespace Rostok.Runtime
@@ -15,6 +16,8 @@ namespace Rostok.Runtime
         const string ProgressKey = "rostok.progress.v1";
 
         static RostokApp _instance;
+        float _sessionStartedAt;
+        public float SessionTime => Time.unscaledTime - _sessionStartedAt;
         public static RostokApp Instance
         {
             get
@@ -32,6 +35,8 @@ namespace Rostok.Runtime
         public PlayerProgress Progress { get; private set; }
         public SignalHub Signals { get; private set; }
         public AudioService Audio { get; private set; }
+        /// <summary>Сменный получатель событий для очков, миссий и достижений.</summary>
+        public IGameEventSink EventSink { get; set; } = NullGameEventSink.Instance;
 
         public event Action SettingsChanged;
 
@@ -39,6 +44,7 @@ namespace Rostok.Runtime
         {
             if (_instance != null && _instance != this) { Destroy(gameObject); return; }
             _instance = this;
+            _sessionStartedAt = Time.unscaledTime;
             DontDestroyOnLoad(gameObject);
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;

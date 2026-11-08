@@ -78,7 +78,7 @@ namespace Rostok.Gameplay
 
         void Update()
         {
-            float dt = Time.unscaledDeltaTime;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             // Пружинное качание на цепочках.
             _swingVel += (-_swing * 60f - _swingVel * 5.5f) * dt;
             _swing += _swingVel * dt;

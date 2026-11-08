@@ -2,10 +2,13 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Globalization;
 using System.Reflection;
 using Rostok.Core;
 using Rostok.Runtime;
 using Rostok.UI;
+using Unity.Profiling;
+using Unity.Profiling.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -16,6 +19,7 @@ namespace Rostok.Gameplay
     /// Opt-in acceptance run. Drives the actual signal processor, navigator and flight model;
     /// reflection only observes lesson state and never completes or teleports a lesson.
     /// </summary>
+    [DefaultExecutionOrder(-950)]
     public sealed class DebugCapture : MonoBehaviour
     {
         const string CaptureArgument = "-rostokCapture";
@@ -41,6 +45,30 @@ namespace Rostok.Gameplay
             public Vector3 robotPosition, shoulderPosition, innerFingerPosition, outerFingerPosition;
             public Vector3 podAxis, shoulderAxis, fingerAxis;
             public Quaternion shoulderRotation, innerFingerRotation, outerFingerRotation, podRotation;
+            public bool touchUi, safeUiBoundsPassed, pauseCaptionOverlap, gaugeTextOverlap;
+            public Rect safeScreenPixels, safePanelBounds;
+            public List<UiBounds> uiBounds = new List<UiBounds>();
+            public List<string> uiBoundsIssues = new List<string>();
+        }
+
+        [Serializable]
+        sealed class UiBounds
+        {
+            public string element, text, ancestors;
+            public Rect panelBounds, fullPanelBounds;
+            public bool insideSafe, clipped, gaugePart, gaugeTube;
+        }
+
+        [Serializable]
+        sealed class Performance
+        {
+            public string scene = "Tutorial", lesson = "deliver";
+            public string method = "1s warmup, 6s delivery; frame deltas exclude screenshot work; ProfilerRecorder previous-frame Render counters";
+            public int width, height, frames, counterFrames, targetFrameRate, vSyncCount;
+            public bool developmentBuild, trianglesCounterValid, drawCallsCounterValid;
+            public double seconds, averageFps, minimumFps, maximumFrameMs, averageTriangles, averageDrawCalls;
+            public long maximumTriangles, maximumDrawCalls;
+            public string[] availableRenderCounters;
         }
 
         [Serializable]
@@ -48,13 +76,21 @@ namespace Rostok.Gameplay
         {
             public string status = "running";
             public string error;
+            public Performance deliveryPerformance;
             public List<Shot> screenshots = new List<Shot>();
         }
 
         string _folder, _savedSettings, _savedProgress;
         bool _hadSettings, _hadProgress, _restored;
         bool _selectedSourceMode;
+        float _intentUp, _intentDown;
+        int _actionNumber;
+        string _action = "startup";
         float _started;
+        ProfilerRecorder _trianglesRecorder, _drawCallsRecorder;
+        Performance _performance;
+        double _perfSeconds, _perfMaxDelta, _perfTriangles, _perfDrawCalls;
+        bool _perfFinished;
         readonly CaptureSignalSource _source = new CaptureSignalSource();
         readonly Manifest _manifest = new Manifest();
 
@@ -70,6 +106,18 @@ namespace Rostok.Gameplay
                 Application.Quit(2);
                 return;
             }
+            UiRoot.ForceTouch = Array.IndexOf(args, "-rostokTouchUi") >= 0;
+            int insetsIndex = Array.IndexOf(args, "-rostokSafeInsets");
+            if (insetsIndex >= 0)
+            {
+                if (insetsIndex + 1 >= args.Length || !TryInsets(args[insetsIndex + 1], out var insets))
+                {
+                    Debug.LogError("[RostokCapture] -rostokSafeInsets requires four nonnegative pixel values: left,top,right,bottom.");
+                    Application.Quit(2);
+                    return;
+                }
+                UiRoot.SafeInsetsOverride = insets;
+            }
             var go = new GameObject("[RostokCapture]");
             DontDestroyOnLoad(go);
             var capture = go.AddComponent<DebugCapture>();
@@ -77,6 +125,20 @@ namespace Rostok.Gameplay
             Directory.CreateDirectory(capture._folder);
             capture.BackupPreferences();
             Application.quitting += capture.RestorePreferences;
+        }
+
+        static bool TryInsets(string text, out Vector4 insets)
+        {
+            insets = Vector4.zero;
+            var parts = text.Split(',');
+            if (parts.Length != 4) return false;
+            for (int i = 0; i < 4; i++)
+            {
+                if (!float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
+                    || float.IsNaN(value) || float.IsInfinity(value) || value < 0f) return false;
+                insets[i] = value;
+            }
+            return true;
         }
 
         void BackupPreferences()
@@ -142,7 +204,9 @@ namespace Rostok.Gameplay
         {
             // Saving an ordinary setting reconfigures SignalHub. Keep the scripted source active
             // until the scenario intentionally selects the real PatternStreamSource in the notebook.
-            if (_folder != null && !_selectedSourceMode) AttachSource();
+            if (_folder == null) return;
+            if (!_selectedSourceMode) AttachSource();
+            ApplyIntent();
         }
 
         IEnumerator Run()
@@ -154,7 +218,7 @@ namespace Rostok.Gameplay
 
             SetIntent(0.7f, 0f);
             yield return Until(() => RostokApp.Instance.Signals.Navigator.HoldProgress >= 0.60f, 5f, "menu hold 60%");
-            yield return Capture("02_menu_hold", () => RostokApp.Instance.Signals.ResetAll());
+            yield return Capture("02_menu_hold", CancelHold);
             yield return new WaitForSecondsRealtime(0.3f);
 
             // Main menu -> Settings -> Control, entirely through short/held channel signals.
@@ -174,7 +238,7 @@ namespace Rostok.Gameplay
             Require(SettingsList(menu).Editing && SettingsList(menu).Index == 1, "Threshold editing is not active.");
             SetIntent(0.42f, 0f);
             yield return Until(() => RostokApp.Instance.Signals.Navigator.HoldProgress >= 0.40f, 5f, "threshold bookmark progress");
-            yield return Capture("05_settings_edit", () => RostokApp.Instance.Signals.ResetAll());
+            yield return Capture("05_settings_edit", CancelHold);
             yield return Confirm(); // Leave editing.
             yield return Tap(true); // Source row 0.
             // An upward notebook tap wraps Control to Back, then Sections to Close.
@@ -188,6 +252,19 @@ namespace Rostok.Gameplay
             yield return Until(() => SceneManager.GetActiveScene().name == "Tutorial", 12f, "Tutorial scene");
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Capture("06_tutorial_intro");
+            if (UiRoot.ForceTouch)
+            {
+                var pauseController = UnityEngine.Object.FindFirstObjectByType<TutorialController>();
+                SubmitPauseButton();
+                yield return Until(() => Read<object>(pauseController, "_phase").ToString() == "Paused", 3f, "touch Pause button callback");
+                BlurPauseButton();
+                yield return new WaitForSecondsRealtime(0.3f);
+                yield return Capture("06b_pause");
+                SubmitPauseButton();
+                yield return Until(() => Read<object>(pauseController, "_phase").ToString() == "Intro", 3f, "touch Pause resume callback");
+                BlurPauseButton();
+                yield return new WaitForSecondsRealtime(0.2f);
+            }
             yield return Confirm();
 
             var controller = UnityEngine.Object.FindFirstObjectByType<TutorialController>();
@@ -221,10 +298,10 @@ namespace Rostok.Gameplay
                     switch (tutorial.Current.Kind)
                     {
                         case LessonKind.Explore:
-                            if (elapsed < 0.55f) _source.Set(0.7f, 0f);
-                            else if (elapsed < 0.85f) _source.ResetSignals();
-                            else if (elapsed < 1.4f) _source.Set(0f, 0.7f);
-                            else _source.ResetSignals();
+                            if (elapsed < 0.55f) SetIntent(0.7f, 0f);
+                            else if (elapsed < 0.85f) SetIntent(0f, 0f);
+                            else if (elapsed < 1.4f) SetIntent(0f, 0.7f);
+                            else SetIntent(0f, 0f);
                             break;
                         case LessonKind.ReachHeight:
                             SteerTo(flight, tutorial.TargetY, 1.2f);
@@ -235,10 +312,10 @@ namespace Rostok.Gameplay
                             }
                             break;
                         case LessonKind.HoldRest:
-                            _source.ResetSignals();
+                            SetIntent(0f, 0f);
                             break;
                         case LessonKind.HoldBand:
-                            _source.Set(0.42f, 0f);
+                            SetIntent(0.42f, 0f);
                             if (!bandShot && elapsed > 0.55f)
                             {
                                 bandShot = true;
@@ -246,7 +323,7 @@ namespace Rostok.Gameplay
                             }
                             break;
                         case LessonKind.CoActivationDemo:
-                            if (elapsed < 0.95f) _source.Set(0.65f, 0.65f); else _source.ResetSignals();
+                            if (elapsed < 0.95f) SetIntent(0.65f, 0.65f); else SetIntent(0f, 0f);
                             if (!bothShot && elapsed > 0.5f)
                             {
                                 bothShot = true;
@@ -254,8 +331,10 @@ namespace Rostok.Gameplay
                             }
                             break;
                         case LessonKind.Deliver:
+                            if (_performance == null) StartPerformance();
+                            if (!_perfFinished && elapsed >= 1f) SamplePerformance();
                             SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + 0.55f)), 1.4f);
-                            if (!deliveryShot && flight.X > 7.8f && Read<GameObject>(controller, "_carried"))
+                            if (!deliveryShot && _perfFinished && flight.X > 7.8f && Read<GameObject>(controller, "_carried"))
                             {
                                 deliveryShot = true;
                                 yield return Capture("10_delivery_flight");
@@ -265,7 +344,7 @@ namespace Rostok.Gameplay
                 }
                 else
                 {
-                    _source.ResetSignals();
+                    SetIntent(0f, 0f);
                     if (phase == "LessonDone" && tutorial.Current.Kind == LessonKind.Deliver && !bloomShot
                         && Time.unscaledTime - phaseStarted > 1.65f)
                     {
@@ -276,6 +355,7 @@ namespace Rostok.Gameplay
                     {
                         if (!upShot || !bandShot || !bothShot || !deliveryShot || !bloomShot)
                             throw new InvalidOperationException("One or more tutorial capture checkpoints were skipped.");
+                        Require(_perfFinished && _performance.frames > 30, "Delivery performance window was not captured.");
                         yield return new WaitForSecondsRealtime(0.4f);
                         yield return Capture("12_results");
                         yield return Confirm();
@@ -293,37 +373,145 @@ namespace Rostok.Gameplay
             throw new TimeoutException("Tutorial signal scenario did not reach Results within 150 seconds.");
         }
 
+        static void SubmitPauseButton()
+        {
+            var ui = UnityEngine.Object.FindFirstObjectByType<UiRoot>();
+            var button = ui.Safe.Q<Button>(className: "pause-button");
+            Require(button != null, "Touch UI did not create its Pause button.");
+            // Dispatch the standard UI Toolkit submit event: exercise the shipped Button callback.
+            button.Focus();
+            using (var submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = button;
+                button.SendEvent(submit);
+            }
+        }
+
+        static void BlurPauseButton()
+        {
+            var ui = UnityEngine.Object.FindFirstObjectByType<UiRoot>();
+            ui.Safe.Q<Button>(className: "pause-button")?.Blur();
+        }
+
+        void StartPerformance()
+        {
+            _trianglesRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", 1);
+            _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 1);
+            var handles = new List<ProfilerRecorderHandle>();
+            ProfilerRecorderHandle.GetAvailable(handles);
+            var available = new List<string>();
+            foreach (var handle in handles)
+            {
+                var desc = ProfilerRecorderHandle.GetDescription(handle);
+                if (desc.Category == ProfilerCategory.Render) available.Add(desc.Name);
+            }
+            _performance = new Performance
+            {
+                width = Screen.width, height = Screen.height, targetFrameRate = Application.targetFrameRate,
+                vSyncCount = QualitySettings.vSyncCount, developmentBuild = Debug.isDebugBuild,
+                trianglesCounterValid = _trianglesRecorder.Valid, drawCallsCounterValid = _drawCallsRecorder.Valid,
+                availableRenderCounters = available.ToArray()
+            };
+            _manifest.deliveryPerformance = _performance;
+            Debug.Log("[RostokCapture] delivery performance warmup; triangles=" + _trianglesRecorder.Valid
+                + " drawCalls=" + _drawCallsRecorder.Valid + " cap=" + Application.targetFrameRate);
+        }
+
+        void SamplePerformance()
+        {
+            // No screenshot, disk write, reflection scan or log output occurs during this window.
+            double dt = Time.unscaledDeltaTime;
+            if (dt <= 0) return;
+            _perfSeconds += dt;
+            _perfMaxDelta = Math.Max(_perfMaxDelta, dt);
+            _performance.frames++;
+            if (_trianglesRecorder.Valid && _drawCallsRecorder.Valid)
+            {
+                long triangles = _trianglesRecorder.LastValue, calls = _drawCallsRecorder.LastValue;
+                if (triangles > 0 && calls > 0)
+                {
+                    _performance.counterFrames++;
+                    _perfTriangles += triangles; _perfDrawCalls += calls;
+                    _performance.maximumTriangles = Math.Max(_performance.maximumTriangles, triangles);
+                    _performance.maximumDrawCalls = Math.Max(_performance.maximumDrawCalls, calls);
+                }
+            }
+            if (_perfSeconds < 6d) return;
+            _perfFinished = true;
+            _performance.seconds = _perfSeconds;
+            _performance.averageFps = _performance.frames / _perfSeconds;
+            _performance.minimumFps = 1d / _perfMaxDelta;
+            _performance.maximumFrameMs = _perfMaxDelta * 1000d;
+            if (_performance.counterFrames > 0)
+            {
+                _performance.averageTriangles = _perfTriangles / _performance.counterFrames;
+                _performance.averageDrawCalls = _perfDrawCalls / _performance.counterFrames;
+            }
+            _trianglesRecorder.Dispose(); _drawCallsRecorder.Dispose();
+            WriteManifest();
+            Debug.Log("[RostokCapture] DELIVERY_PERFORMANCE " + JsonUtility.ToJson(_performance));
+        }
+
+        void OnDestroy()
+        {
+            if (_trianglesRecorder.Valid) _trianglesRecorder.Dispose();
+            if (_drawCallsRecorder.Valid) _drawCallsRecorder.Dispose();
+        }
+
         void SteerTo(FlightModel flight, float height, float maxSpeed)
         {
             float difference = height - flight.Y;
-            if (Mathf.Abs(difference) < 0.07f) { _source.ResetSignals(); return; }
+            if (Mathf.Abs(difference) < 0.07f) { SetIntent(0f, 0f); return; }
             float speed = Mathf.Clamp(Mathf.Abs(difference) * 3f, 0.18f, maxSpeed);
             float amplitude = Mathf.Clamp01(0.1f + speed / flight.Profile.VerticalSpeed * 0.9f);
-            _source.Set(difference > 0f ? amplitude : 0f, difference < 0f ? amplitude : 0f);
+            SetIntent(difference > 0f ? amplitude : 0f, difference < 0f ? amplitude : 0f);
         }
 
         void AttachSource()
         {
             if (_selectedSourceMode) return;
             var hub = RostokApp.Instance.Signals;
-            if (!ReferenceEquals(hub.Source, _source)) hub.UseSource(_source);
+            if (!ReferenceEquals(hub.Source, _source))
+            {
+                Debug.Log("[RostokCapture] restoring scripted source after " + hub.Source?.GetType().Name + "; action=" + _action);
+                hub.UseSource(_source);
+            }
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (_folder != null) Debug.Log("[RostokCapture] focus=" + focused + "; action=" + _action);
         }
 
         void SetIntent(float up, float down)
+        {
+            _intentUp = up; _intentDown = down;
+            ApplyIntent();
+        }
+
+        void ApplyIntent()
         {
             var hub = RostokApp.Instance.Signals;
             if (_selectedSourceMode && hub.Source is PatternStreamSource)
             {
                 // The selected source remains the shipped SP PPR emulator/decoder. Its existing
                 // screen-pad inputs only supply user intent, including the shipped jitter and loss.
-                hub.Emulator.SetPad(1, up);
-                hub.Emulator.SetPad(2, down);
+                hub.Emulator.SetPad(1, _intentUp);
+                hub.Emulator.SetPad(2, _intentDown);
             }
-            else _source.Set(up, down);
+            else _source.Set(_intentUp, _intentDown);
+        }
+
+        void CancelHold()
+        {
+            SetIntent(0f, 0f);
+            RostokApp.Instance.Signals.ResetAll();
         }
 
         IEnumerator Tap(bool up)
         {
+            _action = (++_actionNumber) + ":tap-" + (up ? "up" : "down");
+            Debug.Log("[RostokCapture] action=" + _action + " begin " + Context());
             AttachSource();
             bool pattern = RostokApp.Instance.Signals.Source is PatternStreamSource;
             SetIntent(0f, 0f);
@@ -335,10 +523,13 @@ namespace Rostok.Gameplay
             SetIntent(0f, 0f);
             yield return Until(() => RostokApp.Instance.Signals.NavThisFrame == (up ? NavEvent.Previous : NavEvent.Next), 6f, "tap navigation event");
             yield return new WaitForSecondsRealtime(pattern ? 0.65f : 0.25f);
+            Debug.Log("[RostokCapture] action=" + _action + " done " + Context());
         }
 
         IEnumerator Confirm()
         {
+            _action = (++_actionNumber) + ":confirm";
+            Debug.Log("[RostokCapture] action=" + _action + " begin " + Context());
             AttachSource();
             SetIntent(0f, 0f);
             yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Rest, 5f, "rest before hold");
@@ -348,6 +539,7 @@ namespace Rostok.Gameplay
             // SignMenu confirms with a .55-second grasp animation before invoking its scene action.
             yield return new WaitForSecondsRealtime(0.85f);
             AttachSource();
+            Debug.Log("[RostokCapture] action=" + _action + " done " + Context());
         }
 
         IEnumerator RigCloseups(TutorialController controller)
@@ -454,7 +646,7 @@ namespace Rostok.Gameplay
             float deadline = Time.realtimeSinceStartup + timeout;
             while (!condition())
             {
-                if (Time.realtimeSinceStartup > deadline) throw new TimeoutException("Waiting for " + description);
+                if (Time.realtimeSinceStartup > deadline) throw new TimeoutException("Waiting for " + description + "; action=" + _action + "; " + Context());
                 yield return null;
             }
         }
@@ -500,6 +692,7 @@ namespace Rostok.Gameplay
                 if (outer) { shot.outerFingerPosition = outer.position; shot.outerFingerRotation = outer.localRotation; }
                 if (pod) shot.podRotation = pod.localRotation;
             }
+            AuditUi(shot);
             afterRequest?.Invoke();
             _manifest.screenshots.Add(shot);
             WriteManifest();
@@ -509,7 +702,126 @@ namespace Rostok.Gameplay
             yield return null;
         }
 
+        static void AuditUi(Shot shot)
+        {
+            var ui = UnityEngine.Object.FindFirstObjectByType<UiRoot>();
+            if (!ui || !ui.isActiveAndEnabled || ui.Safe.panel == null) return;
+            shot.touchUi = ui.TouchInput;
+            shot.safeScreenPixels = UiRoot.EffectiveSafeArea;
+            shot.safePanelBounds = ui.Safe.worldBound;
+            Require(shot.safeScreenPixels.width > 0 && shot.safeScreenPixels.height > 0, "Safe insets consume the entire screen.");
+            AuditElement(ui.Safe, shot, true);
+            var caption = ui.Safe.Q(className: "caption");
+            var pause = ui.Safe.Q<Button>(className: "pause-button");
+            shot.pauseCaptionOverlap = caption != null && pause != null && caption.worldBound.Overlaps(pause.worldBound);
+            if (shot.pauseCaptionOverlap) shot.uiBoundsIssues.Add("Pause button overlaps lesson caption");
+            foreach (var textBounds in shot.uiBounds)
+            {
+                if (textBounds.gaugePart || string.IsNullOrEmpty(textBounds.text)) continue;
+                foreach (var tube in shot.uiBounds)
+                {
+                    if (!tube.gaugeTube) continue;
+                    var intersection = Intersect(textBounds.panelBounds, tube.panelBounds);
+                    if (intersection.width <= 1f || intersection.height <= 1f) continue;
+                    shot.gaugeTextOverlap = true;
+                    shot.uiBoundsIssues.Add(textBounds.element + ": visible text overlaps gauge tube (" + textBounds.text + ")");
+                }
+            }
+            shot.safeUiBoundsPassed = shot.uiBoundsIssues.Count == 0;
+            if (!shot.safeUiBoundsPassed)
+                Debug.LogWarning("[RostokCapture] UI_BOUNDS " + shot.file + ": " + string.Join("; ", shot.uiBoundsIssues));
+        }
+
+        static void AuditElement(VisualElement element, Shot shot, bool ancestorsVisible, Rect? ancestorClip = null)
+        {
+            bool visible = ancestorsVisible && element.resolvedStyle.display != DisplayStyle.None
+                && element.resolvedStyle.visibility == Visibility.Visible && element.resolvedStyle.opacity > 0.01f;
+            if (!visible) return;
+            bool inspect = element is TextElement || element.ClassListContains("gauge__tube");
+            var fullBounds = element.worldBound;
+            var bounds = ancestorClip.HasValue ? Intersect(fullBounds, ancestorClip.Value) : fullBounds;
+            if (inspect && bounds.width > 0 && bounds.height > 0)
+            {
+                var safe = shot.safePanelBounds;
+                bool inside = bounds.xMin >= safe.xMin - 1f && bounds.xMax <= safe.xMax + 1f
+                    && bounds.yMin >= safe.yMin - 1f && bounds.yMax <= safe.yMax + 1f;
+                var text = element as TextElement;
+                string label = element.name + "[" + string.Join(",", element.GetClasses()) + "]";
+                shot.uiBounds.Add(new UiBounds
+                {
+                    element = label, text = text?.text, panelBounds = bounds, fullPanelBounds = fullBounds,
+                    clipped = bounds != fullBounds, insideSafe = inside, ancestors = inside ? null : DescribeAncestors(element),
+                    gaugePart = IsWithinGauge(element), gaugeTube = element.ClassListContains("gauge__tube")
+                });
+                if (!inside) shot.uiBoundsIssues.Add(label + ": outside safe panel");
+            }
+            // ScrollView lays out off-screen rows too. Only the intersection actually rendered through
+            // overflow:hidden ancestors is relevant; the clipped rows are not under the notch.
+            Rect? childClip = ancestorClip;
+            // IResolvedStyle does not expose overflow in Unity 6.3. ScrollView's viewport clips by contract;
+            // also honor explicit inline clipping on other containers.
+            if (IsScrollViewport(element) || element.style.overflow.value == Overflow.Hidden)
+            {
+                childClip = ancestorClip.HasValue ? Intersect(fullBounds, ancestorClip.Value) : fullBounds;
+                if (childClip.Value.width <= 0 || childClip.Value.height <= 0) return;
+            }
+            // Traverse the physical hierarchy: ScrollView.Children() skips its viewport and exposes
+            // only contentContainer children, which would lose the clipping ancestor.
+            foreach (var child in element.hierarchy.Children()) AuditElement(child, shot, visible, childClip);
+        }
+
+        static bool IsWithinGauge(VisualElement element)
+        {
+            for (var current = element; current != null; current = current.parent)
+                if (current.ClassListContains("gauge")) return true;
+            return false;
+        }
+
+        static bool IsScrollViewport(VisualElement element)
+        {
+            if (element.ClassListContains(ScrollView.viewportUssClassName)) return true;
+            for (var parent = element.parent; parent != null; parent = parent.parent)
+                if (parent is ScrollView scroll) return scroll.contentViewport == element;
+            return false;
+        }
+
+        static string DescribeAncestors(VisualElement element)
+        {
+            var description = new List<string>();
+            for (var parent = element.parent; parent != null; parent = parent.parent)
+                description.Add(parent.GetType().Name + "#" + parent.name + "[" + string.Join(",", parent.GetClasses())
+                    + "]=" + parent.worldBound + "; viewport=" + IsScrollViewport(parent));
+            return string.Join(" <- ", description);
+        }
+
+        static Rect Intersect(Rect a, Rect b)
+        {
+            float left = Mathf.Max(a.xMin, b.xMin), top = Mathf.Max(a.yMin, b.yMin);
+            float right = Mathf.Max(left, Mathf.Min(a.xMax, b.xMax)), bottom = Mathf.Max(top, Mathf.Min(a.yMax, b.yMax));
+            return Rect.MinMaxRect(left, top, right, bottom);
+        }
+
         void WriteManifest() => File.WriteAllText(Path.Combine(_folder, "capture-manifest.json"), JsonUtility.ToJson(_manifest, true));
+
+        string Context()
+        {
+            var hub = RostokApp.Instance.Signals;
+            string context = "scene=" + SceneManager.GetActiveScene().name + " source=" + hub.Source?.GetType().Name
+                + " state=" + hub.Current.State + " nav=" + hub.NavThisFrame + " raw=(" + hub.Raw.Channel1.ToString("F2")
+                + "," + hub.Raw.Channel2.ToString("F2") + ") intent=(" + _intentUp.ToString("F2") + "," + _intentDown.ToString("F2") + ")";
+            var menu = UnityEngine.Object.FindFirstObjectByType<MainMenuScreen>();
+            if (menu)
+            {
+                bool settings = Read<bool>(menu, "_settingsOpen");
+                context += " menu=" + menu.Signs.Index + " settings=" + settings;
+                if (settings)
+                {
+                    var list = SettingsList(menu);
+                    context += " row=" + list.Index + " editing=" + list.Editing + " label=" + list.Items[list.Index].Label.text;
+                }
+            }
+            return context;
+        }
 
         static T Read<T>(object instance, string field)
         {

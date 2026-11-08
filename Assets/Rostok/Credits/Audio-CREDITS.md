@@ -28,24 +28,24 @@
 | `SFX/wall_bump.ogg` | `drop_002.ogg` | Kenney | [Interface Sounds](https://opengameart.org/content/interface-sounds) | CC0 1.0 |
 | `SFX/level_open.ogg` | `maximize_004.ogg` | Kenney | [Interface Sounds](https://opengameart.org/content/interface-sounds) | CC0 1.0 |
 
-Параметры обработки: `-af loudnorm=I=-18:TP=-3 -ac 1 -ar 44100 -c:a libvorbis -q:a 5`. Для эффектов с высоким пиком после `loudnorm` добавлено постоянное ослабление `volume=<коэффициент>` до −3,5 dBFS перед Vorbis. Это оставляет запас кодеку и исправляет пики около 0 dBFS у коротких эффектов, для которых 400-мс окно LUFS не набирается. Точные фильтры и ослабление каждого файла записаны в `../_qa/audio-summary.json`; тишина к игровым файлам не добавлялась.
+Параметры обработки: `-af loudnorm=I=-18:TP=-3 -ac 1 -ar 44100 -c:a libvorbis -q:a 5`. Для эффектов с высоким пиком после `loudnorm` добавлено постоянное ослабление `volume=<коэффициент>` до −3,5 dBFS перед Vorbis. Это оставляет запас кодеку и исправляет пики около 0 dBFS у коротких эффектов, для которых 400-мс окно LUFS не набирается. Точные фильтры и ослабление каждого файла записаны в [Audio-processing-summary.json](Audio-processing-summary.json); тишина к игровым файлам не добавлялась.
 
-Лицензия из скачанного архива: [`../_src/audio/kenney_interfaceSounds/License.txt`](../_src/audio/kenney_interfaceSounds/License.txt). Указание Kenney.nl добровольное.
+Лицензия из скачанного архива: [Kenney-Interface-Sounds-LICENSE.txt](Kenney-Interface-Sounds-LICENSE.txt). Указание Kenney.nl добровольное.
 
 ## Собственные процедурные эффекты
 
 | Файл | Автор / способ создания | Источник | Лицензия |
 |---|---|---|---|
-| `SFX/seed_chime.ogg` | Росток: процедурный синтез без внешних сэмплов | [synth_sfx.py](../_src/audio/generated/synth_sfx.py) | CC0 1.0 |
-| `SFX/bloom_success.ogg` | Росток: процедурный синтез без внешних сэмплов | [synth_sfx.py](../_src/audio/generated/synth_sfx.py) | CC0 1.0 |
-| `SFX/lesson_complete.ogg` | Росток: процедурный синтез без внешних сэмплов | [synth_sfx.py](../_src/audio/generated/synth_sfx.py) | CC0 1.0 |
-| `SFX/coactivation_soft.ogg` | Росток: процедурный синтез без внешних сэмплов | [synth_sfx.py](../_src/audio/generated/synth_sfx.py) | CC0 1.0 |
-| `SFX/thruster_loop.ogg` | Росток: процедурный синтез без внешних сэмплов | [synth_sfx.py](../_src/audio/generated/synth_sfx.py) | CC0 1.0 |
+| `SFX/seed_chime.ogg` | Росток: процедурный синтез без внешних сэмплов | `synth_sfx.py` (исходная поставка) | CC0 1.0 |
+| `SFX/bloom_success.ogg` | Росток: процедурный синтез без внешних сэмплов | `synth_sfx.py` (исходная поставка) | CC0 1.0 |
+| `SFX/lesson_complete.ogg` | Росток: процедурный синтез без внешних сэмплов | `synth_sfx.py` (исходная поставка) | CC0 1.0 |
+| `SFX/coactivation_soft.ogg` | Росток: процедурный синтез без внешних сэмплов | `synth_sfx.py` (исходная поставка) | CC0 1.0 |
+| `SFX/thruster_loop.ogg` | Росток: процедурный синтез без внешних сэмплов | `synth_sfx.py` (исходная поставка) | CC0 1.0 |
 
-Сгенерированы предоставленным проектом скриптом `rostok-orch/tasks/synth_sfx.py` без изменения его кода; WAV сохранены в `../_src/audio/generated/`. Для собственных эффектов внешней страницы нет. Пять новых аудиорезультатов синтеза предоставляются по CC0 1.0; это не меняет лицензию предоставленного скрипта. Авторство указано как «проект Росток / процедурный скрипт», без приписывания авторства конкретному человеку. Конвертация: `-ac 1 -ar 44100 -c:a libvorbis -q:a 5`.
+Сгенерированы предоставленным проектом скриптом `rostok-orch/tasks/synth_sfx.py` без изменения его кода; WAV и копия скрипта сохранены во внешнем комплекте `rostok-game-assets/_src/audio/generated/`. Для собственных эффектов внешней страницы нет. Пять новых аудиорезультатов синтеза предоставляются по CC0 1.0; это не меняет лицензию предоставленного скрипта. Авторство указано как «проект Росток / процедурный скрипт», без приписывания авторства конкретному человеку. Конвертация: `-ac 1 -ar 44100 -c:a libvorbis -q:a 5`.
 
 ## Проверка происхождения и результата
 
-HTML страниц с автором и CC0 сохранены в `../_src/audio/{interface-sounds,catmint,forget-me-not,bluebonnet}.html`. Исходный ZIP и три исходных OGG сохранены в `../_src/audio/`.
+Полная исходная поставка звука находится во внешней папке `rostok-game-assets/_src/audio/`: HTML страниц с автором и CC0 (`interface-sounds.html`, `catmint.html`, `forget-me-not.html`, `bluebonnet.html`), исходный ZIP, три исходных OGG и процедурные WAV. Публичные страницы источников указаны в таблицах выше. Относительные пути `_src/...` внутри JSON-отчёта считаются от корня этого внешнего комплекта.
 
-Проверены кодек, частота дискретизации, каналы, длительность, ненулевая громкость и полное декодирование каждого OGG. Числа, размеры и SHA-256: [`../_qa/audio-summary.json`](../_qa/audio-summary.json).
+Проверены кодек, частота дискретизации, каналы, длительность, ненулевая громкость и полное декодирование каждого OGG. Числа, размеры и SHA-256: [Audio-processing-summary.json](Audio-processing-summary.json).

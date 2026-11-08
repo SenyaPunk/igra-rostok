@@ -17,9 +17,24 @@ namespace Rostok.UI
         public enum ScrimSide { Left, Top, Bottom }
 
         public VisualElement Root { get; private set; }
+        /// <summary>Область без вырезов экрана (чёлка, «островок», скругления, жестовая полоса iOS/Android).</summary>
+        public VisualElement Safe { get; private set; }
         public VisualElement Content { get; private set; }
         public ChannelGaugesView Gauges { get; private set; }
         public bool TouchInput { get; private set; }
+
+        // Opt-in capture overrides, set before the first scene loads. Normal devices use Screen.safeArea.
+        public static bool ForceTouch { get; set; }
+        public static Vector4? SafeInsetsOverride { get; set; } // left, top, right, bottom, in physical pixels
+        public static Rect EffectiveSafeArea
+        {
+            get
+            {
+                if (!SafeInsetsOverride.HasValue) return Screen.safeArea;
+                var i = SafeInsetsOverride.Value;
+                return Rect.MinMaxRect(i.x, i.w, Screen.width - i.z, Screen.height - i.y);
+            }
+        }
 
         Label _toast;
         float _toastUntil;
@@ -51,18 +66,25 @@ namespace Rostok.UI
             if (sheet != null && !Root.styleSheets.Contains(sheet)) Root.styleSheets.Add(sheet);
             Root.pickingMode = PickingMode.Ignore;
 
+            // Нижнее затемнение под легенду и подсказки: на светлой оранжерее светлый текст иначе теряется.
+            Root.Add(Scrim(ScrimSide.Bottom));
+
+            // Всё интерактивное и текстовое — внутри безопасной области экрана (Screen.safeArea).
+            Safe = new VisualElement { name = "safe", pickingMode = PickingMode.Ignore };
+            Safe.style.position = Position.Absolute;
+            Root.Add(Safe);
+
             Content = new VisualElement { name = "content", pickingMode = PickingMode.Ignore };
             Content.AddToClassList("screen");
-            Root.Add(Content);
+            Safe.Add(Content);
 
             Gauges = new ChannelGaugesView();
-            Root.Add(Gauges);
+            Safe.Add(Gauges);
 
-            // Нижнее затемнение под легенду и подсказки: на светлой оранжерее светлый текст иначе теряется.
-            Root.Insert(0, Scrim(ScrimSide.Bottom));
             _toast = new Label { name = "toast", pickingMode = PickingMode.Ignore };
             _toast.AddToClassList("toast");
-            Root.Add(_toast);
+            Safe.Add(_toast);
+            Root.RegisterCallback<GeometryChangedEvent>(_ => ApplySafeArea());
 
             ApplySettings();
             RostokApp.Instance.SettingsChanged += ApplySettings;
@@ -76,7 +98,7 @@ namespace Rostok.UI
         public void ApplySettings()
         {
             var s = RostokApp.Instance.Settings;
-            TouchInput = Application.isMobilePlatform || Touchscreen.current != null;
+            TouchInput = ForceTouch || Application.isMobilePlatform || Touchscreen.current != null;
             Gauges.SetTouch(TouchInput);
             Root.EnableInClassList("has-pads", TouchInput);
             Root.EnableInClassList("large-text", s.Accessibility.LargeText);
@@ -136,8 +158,26 @@ namespace Rostok.UI
             _toastUntil = Time.unscaledTime + seconds;
         }
 
+        Rect _lastSafe;
+        Vector2Int _lastScreen;
+
+        /// <summary>Отступы от выреза/скруглений экрана в координатах панели (1920×1080 с масштабом).</summary>
+        void ApplySafeArea()
+        {
+            var safe = EffectiveSafeArea;
+            _lastSafe = safe; _lastScreen = new Vector2Int(Screen.width, Screen.height);
+            float w = Root.resolvedStyle.width, h = Root.resolvedStyle.height;
+            if (float.IsNaN(w) || w <= 0f || Screen.width <= 0) return;
+            float kx = w / Screen.width, ky = h / Screen.height;
+            Safe.style.left = safe.xMin * kx;
+            Safe.style.right = (Screen.width - safe.xMax) * kx;
+            Safe.style.top = (Screen.height - safe.yMax) * ky;   // safeArea считается от нижнего края
+            Safe.style.bottom = safe.yMin * ky;
+        }
+
         void Update()
         {
+            if (EffectiveSafeArea != _lastSafe || Screen.width != _lastScreen.x || Screen.height != _lastScreen.y) ApplySafeArea();
             Gauges.Refresh(RostokApp.Instance.Signals.Current, RostokApp.Instance.Settings.Channels);
             if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
             {

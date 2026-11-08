@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Rostok.Gameplay;
 using Rostok.UI;
 using TMPro;
@@ -37,16 +38,19 @@ namespace Rostok.Editor
             RostokBuild.ConfigureProject();
             var font = RostokFontSetup.ConfigureFonts();
             ConfigureRendering();
+            ReimportModelsForUrp();
             MakeMaterials();
             MakePrefabs();
             _sign = RostokMenuSignBuilder.BuildMenuSignPrefab(font, Prefabs + "MenuSign.prefab");
             BuildMainMenu();
             BuildTutorial();
+            RostokMobileBatching.Apply();
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(Root + "Scenes/MainMenu.unity", true),
                 new EditorBuildSettingsScene(Root + "Scenes/Tutorial.unity", true)
             };
+            Rostok.Gameplay.Levels.LevelSceneBuilder.BuildLevel();
             AssetDatabase.SaveAssets();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             DeterministicUnityYaml.Canonicalize(Root + "Scenes/MainMenu.unity");
@@ -136,6 +140,23 @@ namespace Rostok.Editor
             _panel = Save(_panel, Root + "Resources/UI/RostokPanel.asset");
         }
 
+        static void ReimportModelsForUrp()
+        {
+            // glTFast caches the first detected render pipeline in the editor domain.
+            // A fresh 3D project imports GLBs before BuildAll can assign URP. Reset its
+            // own pipeline caches, then rebuild imported material subassets under URP.
+            foreach (string name in new[] { "GLTFast.RenderPipelineUtils", "GLTFast.Materials.MaterialGenerator" })
+            {
+                var type = Type.GetType(name + ", glTFast", true);
+                var reset = type.GetMethod("ResetStaticsOnLoad", BindingFlags.NonPublic | BindingFlags.Static);
+                if (reset == null) throw new MissingMethodException(name, "ResetStaticsOnLoad");
+                reset.Invoke(null, null);
+            }
+            foreach (var path in Directory.GetFiles(Root + "Art/Models", "*.glb", SearchOption.AllDirectories).OrderBy(p => p, StringComparer.Ordinal))
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate | ImportAssetOptions.ForceSynchronousImport);
+            AssetDatabase.SaveAssets();
+        }
+
         static Material Glow(string name, string texture, Color tint)
         {
             var shader = Shader.Find("Rostok/SoftGlow");
@@ -148,7 +169,8 @@ namespace Rostok.Editor
 
         static void MakeMaterials()
         {
-            _halo = Glow("MintHalo", "halo", new Color(.5f, 1.5f, 1.15f, .7f));
+            _halo = Glow("MintHalo", "halo", new Color(.5f, 1.5f, 1.15f, .9f));
+            _halo.SetFloat("_Ring", 1f); EditorUtility.SetDirty(_halo);
             _dot = Glow("RouteDot", "route-dot", new Color(.8f, 1.5f, 1.15f, .65f));
             _sparkle = Glow("MintSparkle", "sparkle", new Color(.7f, 2f, 1.3f, 1f));
             _edge = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "CorridorEdge" };
@@ -214,7 +236,7 @@ namespace Rostok.Editor
             var rv = go.AddComponent<RobotRig>();
             var model = Model("Robot", "Rostok_Robot_LOD0", go.transform, Vector3.zero, Vector3.one * .9f, 115f);
             rv.Body = model.transform; rv.Forward = Vector3.right;
-            rv.PodTiltAxis = Vector3.right; rv.ShoulderAxis = Vector3.forward; rv.FingerAxis = Vector3.forward;
+            rv.PodTiltAxis = Vector3.right; rv.ShoulderAxis = Vector3.right; rv.FingerAxis = Vector3.forward;
             // Body width is 1m in source extras; recenter the imported geometry around the flight origin.
             var bounds = new Bounds(); bool first = true;
             foreach (var r in model.GetComponentsInChildren<Renderer>()) { if (first) { bounds = r.bounds; first = false; } else bounds.Encapsulate(r.bounds); }
@@ -303,7 +325,7 @@ namespace Rostok.Editor
             Plant("22-planter-round",set,5.45f,0,1.65f,1.2f);
             Plant("23-planter-box",set,7.2f,0,1.7f,1.1f);
             var robot = (GameObject)PrefabUtility.InstantiatePrefab(_robot); robot.transform.position = new Vector3(1.2f,3.95f,-.2f);
-            var signs = MakeSignMenu("SignMenu", new Vector3(2.65f,4.1f,0), robot.GetComponent<RobotRig>());
+            var signs = MakeSignMenu("SignMenu", new Vector3(2.65f,4.3f,0), robot.GetComponent<RobotRig>());
             menu.Signs = signs;
             var spot = new GameObject("SettingsRobotSpot").transform; spot.position = new Vector3(2.4f,2.5f,0); menu.SettingsRobotSpot = spot;
             ValidateScene("MainMenu");
@@ -389,7 +411,7 @@ namespace Rostok.Editor
             var renderers = Object.FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var renderer in renderers)
                 foreach (var material in renderer.sharedMaterials)
-                    if (!material || !material.shader || material.shader.name == "Hidden/InternalErrorShader")
+                    if (!material || !material.shader || material.shader.name == "Hidden/InternalErrorShader" || material.shader.name.StartsWith("glTF/", StringComparison.Ordinal))
                         throw new InvalidOperationException(scene + ": missing material/shader on " + renderer.name);
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
                 foreach (var transform in root.GetComponentsInChildren<Transform>(true))

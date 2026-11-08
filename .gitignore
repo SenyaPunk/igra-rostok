@@ -7,6 +7,7 @@
 [Mm]emoryCaptures/
 [Rr]ecordings/
 .vs/
+.vscode/
 .idea/
 *.csproj
 *.sln
@@ -24,3 +25,17 @@ crashlytics-build.properties
 .DS_Store
 *.apk
 *.aab
+
+# Generated Unity Performance Testing build metadata
+/Assets/Resources/PerformanceTestRunInfo.json
+/Assets/Resources/PerformanceTestRunInfo.json.meta
+/Assets/Resources/PerformanceTestRunSettings.json
+/Assets/Resources/PerformanceTestRunSettings.json.meta
+
+# Unity temporary files, crash reports and build backups
+.utmp/
+[Cc]rash[Rr]eports/
+*.log
+*.tmp
+/Assets/*_BackUpThisFolder_ButDontShipItWithYourGame/
+/Assets/*_BurstDebugInformation_DoNotShip/
