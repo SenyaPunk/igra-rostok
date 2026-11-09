@@ -13,6 +13,6 @@
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <Compile Include="../../Assets/Rostok/Scripts/Core/**/*.cs" />
-    <Compile Include="../../Assets/Rostok/Tests/EditMode/*.cs" />
+    <Compile Include="../../Assets/Rostok/Tests/EditMode/**/*.cs" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using Rostok.Core;
 using Rostok.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -13,8 +14,8 @@ namespace Rostok.UI
     public sealed class UiRoot : MonoBehaviour
     {
         static PanelSettings _panel;
-        static Texture2D _scrimLeft, _scrimTop, _scrimBottom;
-        public enum ScrimSide { Left, Top, Bottom }
+        static Texture2D _scrimLeft, _scrimRight, _scrimTop, _scrimBottom;
+        public enum ScrimSide { Left, Right, Top, Bottom, Full }
 
         public VisualElement Root { get; private set; }
         /// <summary>Область без вырезов экрана (чёлка, «островок», скругления, жестовая полоса iOS/Android).</summary>
@@ -22,6 +23,7 @@ namespace Rostok.UI
         public VisualElement Content { get; private set; }
         public ChannelGaugesView Gauges { get; private set; }
         public bool TouchInput { get; private set; }
+        public static bool BackPressedThisFrame => BackInput.PressedThisFrame;
 
         // Opt-in capture overrides, set before the first scene loads. Normal devices use Screen.safeArea.
         public static bool ForceTouch { get; set; }
@@ -36,6 +38,8 @@ namespace Rostok.UI
             }
         }
 
+        Label _connectionText;
+        VisualElement _connectionOverlay;
         Label _toast;
         float _toastUntil;
 
@@ -68,6 +72,7 @@ namespace Rostok.UI
 
             // Нижнее затемнение под легенду и подсказки: на светлой оранжерее светлый текст иначе теряется.
             Root.Add(Scrim(ScrimSide.Bottom));
+            Root.Add(Scrim(ScrimSide.Right));
 
             // Всё интерактивное и текстовое — внутри безопасной области экрана (Screen.safeArea).
             Safe = new VisualElement { name = "safe", pickingMode = PickingMode.Ignore };
@@ -84,6 +89,19 @@ namespace Rostok.UI
             _toast = new Label { name = "toast", pickingMode = PickingMode.Ignore };
             _toast.AddToClassList("toast");
             Safe.Add(_toast);
+            _connectionOverlay = new VisualElement { name = "signal-pause" };
+            _connectionOverlay.AddToClassList("signal-pause");
+            _connectionOverlay.style.display = DisplayStyle.None;
+            _connectionText = new Label(); _connectionText.AddToClassList("signal-pause__text");
+            var exit = new Button(() => {
+                var app = RostokApp.Instance;
+                if (app.Host.ReturnToHost()) return;
+                app.Settings.Source = app.Settings.IsPattern ? SignalSourceKind.PatternStreamEmulator : SignalSourceKind.ChannelEmulator;
+                app.SaveSettings();
+                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu");
+            }) { text = "Назад в меню" };
+            exit.AddToClassList("signal-pause__exit"); exit.style.position = Position.Relative; exit.style.top = 0; exit.style.right = 0;
+            _connectionOverlay.Add(_connectionText); _connectionOverlay.Add(exit); Root.Add(_connectionOverlay);
             Root.RegisterCallback<GeometryChangedEvent>(_ => ApplySafeArea());
 
             ApplySettings();
@@ -100,6 +118,8 @@ namespace Rostok.UI
             var s = RostokApp.Instance.Settings;
             TouchInput = ForceTouch || Application.isMobilePlatform || Touchscreen.current != null;
             Gauges.SetTouch(TouchInput);
+            Root.EnableInClassList("left-hand", s.HealthyHand == HealthyHand.Left);
+            Root.EnableInClassList("right-hand", s.HealthyHand == HealthyHand.Right);
             Root.EnableInClassList("has-pads", TouchInput);
             Root.EnableInClassList("large-text", s.Accessibility.LargeText);
             Root.EnableInClassList("high-contrast", s.Accessibility.HighContrast);
@@ -109,11 +129,28 @@ namespace Rostok.UI
         /// <summary>Мягкое затемнение под текстом: слева (меню, блокнот), сверху (подпись урока) или снизу (легенда, подсказки).</summary>
         public VisualElement Scrim(bool top) => Scrim(top ? ScrimSide.Top : ScrimSide.Left);
 
+        /// <summary>Backdrops cover the display; only text and controls belong to Safe.</summary>
+        public VisualElement AddScrim(bool top) => AddScrim(top ? ScrimSide.Top : ScrimSide.Left);
+
+        public VisualElement AddScrim(ScrimSide side)
+        {
+            var e = Scrim(side);
+            Root.Insert(Root.IndexOf(Safe), e);
+            return e;
+        }
+
         public VisualElement Scrim(ScrimSide side)
         {
             var e = new VisualElement { pickingMode = PickingMode.Ignore };
             switch (side)
             {
+                case ScrimSide.Full:
+                    e.AddToClassList("scrim--full");
+                    break;
+                case ScrimSide.Right:
+                    e.AddToClassList("scrim--right");
+                    e.style.backgroundImage = new StyleBackground(_scrimRight ??= Gradient(3, 0.88f));
+                    break;
                 case ScrimSide.Top:
                     e.AddToClassList("scrim--top");
                     e.style.backgroundImage = new StyleBackground(_scrimTop ??= Gradient(1, 0.8f));
@@ -130,11 +167,11 @@ namespace Rostok.UI
             return e;
         }
 
-        /// <summary>dir: 0 — слева направо, 1 — сверху вниз, 2 — снизу вверх.</summary>
+        /// <summary>dir: 0 — слева направо, 1 — сверху вниз, 2 — снизу вверх, 3 — справа налево.</summary>
         static Texture2D Gradient(int dir, float maxAlpha)
         {
             const int n = 256;
-            bool horizontal = dir == 0;
+            bool horizontal = dir == 0 || dir == 3;
             var t = new Texture2D(horizontal ? n : 1, horizontal ? 1 : n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             var c = new Color(0.055f, 0.15f, 0.12f);
             for (int i = 0; i < n; i++)
@@ -143,6 +180,7 @@ namespace Rostok.UI
                 float a = maxAlpha * Mathf.Pow(1f - k, 1.35f); // плавный спад без видимой границы
                 var col = new Color(c.r, c.g, c.b, a);
                 if (dir == 0) t.SetPixel(i, 0, col);
+                else if (dir == 3) t.SetPixel(n - 1 - i, 0, col);
                 else if (dir == 1) t.SetPixel(0, n - 1 - i, col); // строка n-1 текстуры — верх элемента
                 else t.SetPixel(0, i, col);
             }
@@ -179,6 +217,15 @@ namespace Rostok.UI
         {
             if (EffectiveSafeArea != _lastSafe || Screen.width != _lastScreen.x || Screen.height != _lastScreen.y) ApplySafeArea();
             Gauges.Refresh(RostokApp.Instance.Signals.Current, RostokApp.Instance.Settings.Channels);
+            var connection = RostokApp.Instance.Signals.Connection;
+            _connectionOverlay.style.display = connection.Paused ? DisplayStyle.Flex : DisplayStyle.None;
+            if (connection.Paused)
+            {
+                _connectionOverlay.BringToFront();
+                _connectionOverlay.Q<Button>().text = RostokApp.Instance.Host.Active ? "Вернуться в приложение" : "Продолжить с эмулятором";
+                _connectionText.text = connection.Holding ? "Нет сигнала от датчиков. Проверь браслет, игра продолжится сама."
+                    : $"Сигнал вернулся. Продолжим через {Mathf.CeilToInt(connection.ResumeRemaining)} с.";
+            }
             if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
             {
                 _toast.RemoveFromClassList("toast--visible");

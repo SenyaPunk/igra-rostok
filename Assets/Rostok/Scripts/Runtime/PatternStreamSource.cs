@@ -8,13 +8,17 @@ namespace Rostok.Runtime
     /// передать сюда другой IPatternTransport (например, BLE-драйвер МК) — одна строка в SignalHub.
     /// По умолчанию транспорт — эмулятор, «намерение» для него берётся с клавиатуры/площадок.
     /// </summary>
-    public sealed class PatternStreamSource : ISignalSource
+    public sealed class PatternStreamSource : IExternalSignalSource
     {
         readonly IPatternTransport _transport;
         readonly PatternStreamEmulator _emulator;
         readonly ChannelEmulatorSource _intent;
         public PatternStreamDecoder Decoder { get; } = new PatternStreamDecoder();
 
+        public bool IsExternal => _emulator == null;
+        public long PacketSequence { get; private set; }
+        public double PacketTimeMs { get; private set; }
+        public float PacketAgeSeconds { get; private set; }
         public string DisplayName => _emulator != null ? "Эмулятор потока СПППР" : "Поток СПППР";
 
         /// <summary>Эмулятор СПППР, управляемый тем же вводом, что и эмулятор каналов.</summary>
@@ -29,6 +33,7 @@ namespace Rostok.Runtime
         public PatternStreamSource(IPatternTransport transport)
         {
             _transport = transport;
+            Decoder.HoldLastWhenStale = true;
         }
 
         public SignalFrame Read(float deltaTime)
@@ -40,12 +45,15 @@ namespace Rostok.Runtime
                 _emulator.Tick(deltaTime);
             }
             while (_transport.TryDequeue(out var json))
-                if (GesturePacket.TryParse(json, out var p)) Decoder.Accept(p);
+                if (GesturePacket.TryParse(json, out var p) && Decoder.Accept(p))
+                { PacketSequence++; PacketTimeMs = p.TimestampMs; PacketAgeSeconds = 0f; }
+            PacketAgeSeconds += deltaTime;
             return Decoder.Update(deltaTime);
         }
 
         public void ResetSignals()
         {
+            if (IsExternal) return; // Menu/focus changes must not erase transport state.
             _intent?.ResetSignals();
             _transport.Reset();
             Decoder.Reset();

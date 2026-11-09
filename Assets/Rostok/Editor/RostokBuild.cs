@@ -75,10 +75,11 @@ namespace Rostok.Editor
                 QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
             }
             QualitySettings.SetQualityLevel(selectedQuality, false);
+            RostokQualityBuild.Configure();
 
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtRoot + "UI/AppIcon.png");
             if (icon != null)
-                PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Unknown, new[] { icon });
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
 
             ConfigureImporters();
             AssetDatabase.SaveAssets();
@@ -89,6 +90,7 @@ namespace Rostok.Editor
         [MenuItem("Rostok/Configure Mobile")]
         public static void ConfigureMobile()
         {
+            ConfigureSplash();
             PlayerSettings.bundleVersion = "0.1.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToPortrait = false;
@@ -138,6 +140,14 @@ namespace Rostok.Editor
             if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
             AssetDatabase.SaveAssets();
             WriteMobileSettings();
+        }
+
+        // Shared PlayerSettings persist for Android, iOS and Standalone/Linux.
+        static void ConfigureSplash()
+        {
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.backgroundColor = new Color(238f / 255f, 242f / 255f, 226f / 255f);
         }
 
         [MenuItem("Rostok/Write Mobile Settings")]
@@ -251,6 +261,7 @@ namespace Rostok.Editor
         [MenuItem("Rostok/Build Linux")]
         public static void BuildLinux()
         {
+            ConfigureSplash();
             Build(BuildTarget.StandaloneLinux64, BuildTargetGroup.Standalone,
                 "Builds/Linux/Rostok.x86_64", "Builds/Linux/build-report.json");
         }
@@ -282,8 +293,34 @@ namespace Rostok.Editor
             Debug.Log("ROSTOK_ANDROID_SDK: " + sdk);
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
-            Build(BuildTarget.Android, BuildTargetGroup.Android,
-                "Builds/Android/Rostok-0.1.0.apk", reportPath);
+            // Signing settings are scoped to this build; secrets never become project configuration.
+            using (new AndroidSigning())
+                Build(BuildTarget.Android, BuildTargetGroup.Android,
+                    "Builds/Android/Rostok-0.1.0.apk", reportPath);
+        }
+
+        [MenuItem("Rostok/Build Android Development Performance")]
+        public static void BuildAndroidDevelopment()
+        {
+            ConfigureMobile();
+            RostokQualityBuild.Configure();
+            PlayerSettings.enableFrameTimingStats = true;
+            EditorUserBuildSettings.buildAppBundle = false;
+            EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+            string identifier = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
+            try
+            {
+                // A parallel release install must not replace the measured diagnostic app.
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.goida.rostok.perf");
+                Build(BuildTarget.Android, BuildTargetGroup.Android,
+                    "Builds/AndroidDevelopment/Rostok-perf.apk", "Builds/AndroidDevelopment/build-report.json",
+                    BuildOptions.Development);
+            }
+            finally
+            {
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, identifier);
+                AssetDatabase.SaveAssets();
+            }
         }
 
         [MenuItem("Rostok/Export iOS Xcode Project")]
@@ -292,6 +329,45 @@ namespace Rostok.Editor
             ConfigureMobile();
             // On Linux this exports sources and Xcode metadata; Xcode performs native compilation on macOS.
             Build(BuildTarget.iOS, BuildTargetGroup.iOS, "Builds/iOS", "Builds/iOS/build-report.json");
+        }
+
+        sealed class AndroidSigning : IDisposable
+        {
+            readonly bool _custom = PlayerSettings.Android.useCustomKeystore;
+            readonly string _path = PlayerSettings.Android.keystoreName;
+            readonly string _storePassword = PlayerSettings.Android.keystorePass;
+            readonly string _alias = PlayerSettings.Android.keyaliasName;
+            readonly string _keyPassword = PlayerSettings.Android.keyaliasPass;
+
+            public AndroidSigning()
+            {
+                string path = Environment.GetEnvironmentVariable("ROSTOK_ANDROID_KEYSTORE");
+                string password = Environment.GetEnvironmentVariable("ROSTOK_ANDROID_STORE_PASSWORD");
+                string alias = Environment.GetEnvironmentVariable("ROSTOK_ANDROID_KEY_ALIAS");
+                string keyPassword = Environment.GetEnvironmentVariable("ROSTOK_ANDROID_KEY_PASSWORD");
+                bool configured = !string.IsNullOrEmpty(path) || !string.IsNullOrEmpty(password)
+                    || !string.IsNullOrEmpty(alias) || !string.IsNullOrEmpty(keyPassword);
+                if (configured && (string.IsNullOrWhiteSpace(path) || string.IsNullOrEmpty(password)))
+                    throw new BuildFailedException("Release signing requires ROSTOK_ANDROID_KEYSTORE and ROSTOK_ANDROID_STORE_PASSWORD.");
+                if (configured && !File.Exists(path))
+                    throw new BuildFailedException("Release signing keystore does not exist (ROSTOK_ANDROID_KEYSTORE).");
+                PlayerSettings.Android.useCustomKeystore = configured;
+                PlayerSettings.Android.keystoreName = configured ? Path.GetFullPath(path) : "";
+                PlayerSettings.Android.keystorePass = configured ? password : "";
+                PlayerSettings.Android.keyaliasName = configured ? (string.IsNullOrEmpty(alias) ? "rostok" : alias) : "";
+                PlayerSettings.Android.keyaliasPass = configured ? (string.IsNullOrEmpty(keyPassword) ? password : keyPassword) : "";
+                Debug.Log("ROSTOK_ANDROID_SIGNING: " + (configured ? "release" : "debug"));
+            }
+
+            public void Dispose()
+            {
+                PlayerSettings.Android.useCustomKeystore = _custom;
+                PlayerSettings.Android.keystoreName = _path;
+                PlayerSettings.Android.keystorePass = _storePassword;
+                PlayerSettings.Android.keyaliasName = _alias;
+                PlayerSettings.Android.keyaliasPass = _keyPassword;
+                AssetDatabase.SaveAssets();
+            }
         }
 
         static string FindAndroidSdk()
@@ -322,6 +398,7 @@ namespace Rostok.Editor
             if (!BuildPipeline.IsBuildTargetSupported(group, target))
                 throw new BuildFailedException("Build support module is missing for " + target);
 
+            RostokBuildData.Prepare();
             Directory.CreateDirectory(Path.GetDirectoryName(destination));
             EditorUserBuildSettings.development = (options & BuildOptions.Development) != 0;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

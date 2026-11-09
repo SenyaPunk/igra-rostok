@@ -16,10 +16,10 @@ namespace Rostok.Editor
         public const float BoardHeight = .70f;
         public const float BoardDepth = .06f;
         public const float BoardCenterY = -.25f;
-        public const float ChainLength = .5f;
+        public const float ChainLength = .40f;
         public const float LabelFontSize = 4.0f;
         const float SwingHeight = BoardCenterY + BoardHeight * .5f + ChainLength;
-        const float BoardInSwingY = BoardCenterY - SwingHeight;
+        const float BoardInBoardY = -BoardHeight * .5f;
 
         /// <summary>
         /// The origin is the menu slot. The board is 2.5 x 0.7 metres, centred 0.25m below it;
@@ -39,36 +39,62 @@ namespace Rostok.Editor
             string stem = Path.GetFileNameWithoutExtension(outputPath);
             var cream = Lit(directory + "/" + stem + "Cream.mat", new Color(.94f, .93f, .84f), 0f, .22f);
             var brass = Lit(directory + "/" + stem + "Rim.mat", new Color(.72f, .57f, .35f), .45f, .32f, true);
-            var chain = Lit(directory + "/" + stem + "Chains.mat", new Color(.40f, .34f, .22f), .72f, .38f);
+            var chain = Lit(directory + "/" + stem + "Chains.mat", new Color(.30f, .25f, .15f), .55f, .28f);
+            var metal = Lit(directory + "/" + stem + "Support.mat", new Color(.045f, .16f, .12f), .65f, .30f);
+            var loopMesh = BuildLoopMesh(directory + "/" + stem + "Loop.asset");
 
             var root = new GameObject("MenuSign");
+            root.transform.localScale = Vector3.one * .82f; // Keep lower hooks clear of the board above.
             try
             {
                 var sign = root.AddComponent<MenuSign>();
                 var swing = Node("SwingPivot", root.transform, new Vector3(0f, SwingHeight, 0f));
                 sign.SwingPivot = swing;
+                sign.ChainLength = ChainLength;
+                var board = Node("Board", swing, new Vector3(0f, -ChainLength, 0f));
+                sign.Board = board;
+                sign.HookLeft = Node("HookLeft", root.transform, new Vector3(-.68f, SwingHeight, 0f));
+                sign.HookRight = Node("HookRight", root.transform, new Vector3(.68f, SwingHeight, 0f));
+                sign.AttachLeft = Node("AttachLeft", board, new Vector3(-.68f, 0f, 0f));
+                sign.AttachRight = Node("AttachRight", board, new Vector3(.68f, 0f, 0f));
+                foreach (var hook in new[] { sign.HookLeft, sign.HookRight })
+                    Loop("BrassHook", hook, new Vector3(0f, .017f, 0f), .017f, loopMesh, brass);
+                foreach (var eye in new[] { sign.AttachLeft, sign.AttachRight })
+                    Loop("BoardEyelet", eye, new Vector3(0f, -.026f, 0f), .026f, loopMesh, brass);
+                sign.RopeLeft = Primitive("RopeLeft", PrimitiveType.Cylinder, root.transform,
+                    new Vector3(-.68f, SwingHeight - ChainLength * .5f, 0f),
+                    new Vector3(sign.RopeRadius * 2f, ChainLength * .5f, sign.RopeRadius * 2f), chain).transform;
+                sign.RopeRight = Primitive("RopeRight", PrimitiveType.Cylinder, root.transform,
+                    new Vector3(.68f, SwingHeight - ChainLength * .5f, 0f),
+                    new Vector3(sign.RopeRadius * 2f, ChainLength * .5f, sign.RopeRadius * 2f), chain).transform;
 
-                // Cylinders use a native height of two metres and diameter of one metre.
-                Primitive("ChainLeft", PrimitiveType.Cylinder, swing,
-                    new Vector3(-.68f, -.25f, .012f), new Vector3(.018f, .25f, .018f), chain);
-                Primitive("ChainRight", PrimitiveType.Cylinder, swing,
-                    new Vector3(.68f, -.25f, .012f), new Vector3(.018f, .25f, .018f), chain);
-                Primitive("ChainEyeletLeft", PrimitiveType.Sphere, swing,
-                    new Vector3(-.68f, -.50f, .012f), Vector3.one * .055f, brass);
-                Primitive("ChainEyeletRight", PrimitiveType.Sphere, swing,
-                    new Vector3(.68f, -.50f, .012f), Vector3.one * .055f, brass);
+                const float postX = 1.52f, postZ = .10f;
+                float armY = SwingHeight + .05f;
+                Primitive("BracketArm", PrimitiveType.Cube, root.transform,
+                    new Vector3(.06f, armY, 0f), new Vector3(2.92f, .03f, .075f), metal);
+                Primitive("BracketElbow", PrimitiveType.Cube, root.transform,
+                    new Vector3(postX, armY, .05f), new Vector3(.10f, .10f, .20f), metal);
+                sign.SupportPost = Primitive("SupportPost", PrimitiveType.Cylinder, root.transform,
+                    new Vector3(postX, armY - .6f, postZ), new Vector3(.09f, .6f, .09f), metal).transform;
+                sign.SupportRing = Primitive("SupportRing", PrimitiveType.Cylinder, root.transform,
+                    new Vector3(postX, armY - .07f, postZ), new Vector3(.12f, .0225f, .12f), brass).transform;
+                sign.SupportFoot = Primitive("SupportFoot", PrimitiveType.Cylinder, root.transform,
+                    new Vector3(postX, armY - 1.175f, postZ), new Vector3(.30f, .025f, .30f), metal).transform;
+                foreach (float dx in new[] { -.08f, .08f })
+                    Primitive("FootBolt", PrimitiveType.Sphere, sign.SupportFoot,
+                        new Vector3(dx / .30f, 1f, 0f), new Vector3(.07f, .40f, .07f), brass);
 
                 // The slightly larger rear plate presents a single continuous emissive rim.
                 // The cream face covers its centre from the camera at negative Z.
-                var rim = Primitive("BrassRim", PrimitiveType.Cube, swing,
-                    new Vector3(0f, BoardInSwingY, .018f), new Vector3(BoardWidth + .07f, BoardHeight + .07f, .045f), brass);
+                var rim = Primitive("BrassRim", PrimitiveType.Cube, board,
+                    new Vector3(0f, BoardInBoardY, .018f), new Vector3(BoardWidth + .07f, BoardHeight + .07f, .045f), brass);
                 sign.Rim = rim.GetComponent<Renderer>();
-                Primitive("CreamBoard", PrimitiveType.Cube, swing,
-                    new Vector3(0f, BoardInSwingY, 0f), new Vector3(BoardWidth, BoardHeight, BoardDepth), cream, true);
+                Primitive("CreamBoard", PrimitiveType.Cube, board,
+                    new Vector3(0f, BoardInBoardY, 0f), new Vector3(BoardWidth, BoardHeight, BoardDepth), cream, true);
 
                 var labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshPro));
-                labelObject.transform.SetParent(swing, false);
-                labelObject.transform.localPosition = new Vector3(.025f, BoardInSwingY + .09f, -.052f);
+                labelObject.transform.SetParent(board, false);
+                labelObject.transform.localPosition = new Vector3(.025f, BoardInBoardY, -.052f);
                 var label = labelObject.GetComponent<TextMeshPro>();
                 label.font = font;
                 label.text = "Обучение";
@@ -90,15 +116,15 @@ namespace Rostok.Editor
                 sign.Label = label;
 
                 var noteObject = new GameObject("Note", typeof(RectTransform), typeof(TextMeshPro));
-                noteObject.transform.SetParent(swing, false);
-                noteObject.transform.localPosition = new Vector3(.025f, BoardInSwingY - .25f, -.052f);
+                noteObject.transform.SetParent(board, false);
+                noteObject.transform.localPosition = new Vector3(.025f, BoardInBoardY - .25f, -.052f);
                 var note = noteObject.GetComponent<TextMeshPro>();
                 note.font = font;
-                note.text = "Семь коротких шагов";
+                note.text = "Семь коротких уроков";
                 note.color = sign.LabelColor * new Color(1f, 1f, 1f, .75f);
                 note.fontSize = 1.3f;
                 note.enableAutoSizing = false;
-                note.enableWordWrapping = false;
+                note.textWrappingMode = TextWrappingModes.NoWrap;
                 note.overflowMode = TextOverflowModes.Ellipsis;
                 note.maxVisibleLines = 1;
                 note.alignment = TextAlignmentOptions.Center;
@@ -107,8 +133,18 @@ namespace Rostok.Editor
                 noteRenderer.shadowCastingMode = ShadowCastingMode.Off;
                 noteRenderer.receiveShadows = false;
                 sign.Note = note;
+                noteObject.SetActive(false);
 
-                var sprout = Node("Sprout", swing, new Vector3(BoardWidth * .5f - .18f, BoardInSwingY + BoardHeight * .5f + .08f, -.085f));
+                var padlock = Node("Lock", board, new Vector3(-BoardWidth * .5f + .15f, BoardInBoardY - .19f, -.075f));
+                Primitive("LockBody", PrimitiveType.Cube, padlock, Vector3.zero, new Vector3(.15f, .12f, .045f), brass);
+                Primitive("ShackleLeft", PrimitiveType.Cylinder, padlock, new Vector3(-.045f, .09f, .01f), new Vector3(.018f, .035f, .018f), brass);
+                Primitive("ShackleRight", PrimitiveType.Cylinder, padlock, new Vector3(.045f, .09f, .01f), new Vector3(.018f, .035f, .018f), brass);
+                Primitive("ShackleTop", PrimitiveType.Cube, padlock, new Vector3(0f, .125f, .01f), new Vector3(.105f, .018f, .018f), brass);
+                Primitive("Keyhole", PrimitiveType.Sphere, padlock, new Vector3(0f, 0f, -.027f), new Vector3(.025f, .035f, .006f), chain);
+                sign.Lock = padlock;
+                padlock.gameObject.SetActive(false);
+
+                var sprout = Node("Sprout", board, new Vector3(BoardWidth * .5f - .18f, BoardInBoardY + BoardHeight * .5f + .08f, -.085f));
                 const string plantPath = "Assets/Rostok/Art/Models/Plants/01-seedling-two.glb";
                 var plant = AssetDatabase.LoadAssetAtPath<GameObject>(plantPath);
                 if (!plant) throw new InvalidOperationException("Missing imported sign sprout: " + plantPath);
@@ -121,9 +157,13 @@ namespace Rostok.Editor
                 FitHeight(plantObject, .29f);
                 sign.Sprout = sprout;
 
-                sign.RobotAnchor = Node("RobotAnchor", root.transform, new Vector3(-1.9f, -.15f, -.20f));
-                sign.GripPoint = Node("GripPoint", swing, new Vector3(-BoardWidth * .5f - .03f, BoardInSwingY, -.055f));
+                sign.RobotAnchor = Node("RobotAnchor", root.transform, new Vector3(-2.25f, -.15f, -.20f));
+                sign.GripPoint = Node("GripPoint", board, new Vector3(-BoardWidth * .5f - .03f, BoardInBoardY, -.055f));
 
+                // Seedling GLB renderers and thin brass/rope details must not flicker in the shadow map.
+                sign.DisableDecorativeShadows();
+                foreach (var renderer in sprout.GetComponentsInChildren<Renderer>(true))
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
                 var prefab = PrefabUtility.SaveAsPrefabAsset(root, outputPath, out bool success);
                 if (!success || !prefab) throw new InvalidOperationException("Could not save sign prefab: " + outputPath);
                 AssetDatabase.SaveAssets();
@@ -139,7 +179,7 @@ namespace Rostok.Editor
                     var probeSign = probe.GetComponent<MenuSign>();
                     foreach (string sample in new[] { "Обучение", "Оранжерея", "Настройки", "Выйти", "Обучение ещё раз", "Мягкий", "Обычный", "Точный" })
                         MeasureLabel(probeSign.Label, sample);
-                    MeasureLabel(probeSign.Note, "Семь коротких шагов");
+                    MeasureLabel(probeSign.Note, "Семь коротких уроков");
                 }
                 finally { Object.DestroyImmediate(probe); }
                 return imported.GetComponent<MenuSign>();
@@ -184,6 +224,50 @@ namespace Rostok.Editor
                 "; tallestGlyphPx=" + (tallestGlyph * pixelsPerMetre1080).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) +
                 "; geometryValid=" + valid + ".";
             if (valid) Debug.Log(message); else Debug.LogWarning(message);
+        }
+
+        static void Loop(string name, Transform parent, Vector3 position, float radius, Mesh mesh, Material brass)
+        {
+            var loop = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            loop.transform.SetParent(parent, false);
+            loop.transform.localPosition = position;
+            loop.transform.localScale = Vector3.one * radius;
+            loop.GetComponent<MeshFilter>().sharedMesh = mesh;
+            loop.GetComponent<MeshRenderer>().sharedMaterial = brass;
+        }
+
+        static Mesh BuildLoopMesh(string path)
+        {
+            const int around = 20, tube = 6;
+            var vertices = new Vector3[(around + 1) * (tube + 1)];
+            var triangles = new int[around * tube * 6];
+            int index = 0;
+            for (int i = 0; i <= around; i++)
+            {
+                float a = i * Mathf.PI * 2f / around;
+                for (int j = 0; j <= tube; j++)
+                {
+                    float b = j * Mathf.PI * 2f / tube;
+                    float r = 1f + .18f * Mathf.Cos(b);
+                    vertices[i * (tube + 1) + j] = new Vector3(r * Mathf.Cos(a), r * Mathf.Sin(a), .18f * Mathf.Sin(b));
+                    if (i == around || j == tube) continue;
+                    int v = i * (tube + 1) + j;
+                    triangles[index++] = v; triangles[index++] = v + tube + 1; triangles[index++] = v + 1;
+                    triangles[index++] = v + 1; triangles[index++] = v + tube + 1; triangles[index++] = v + tube + 2;
+                }
+            }
+            var mesh = new Mesh { name = Path.GetFileNameWithoutExtension(path), vertices = vertices, triangles = triangles };
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing)
+            {
+                EditorUtility.CopySerialized(mesh, existing);
+                Object.DestroyImmediate(mesh);
+                EditorUtility.SetDirty(existing);
+                return existing;
+            }
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
         }
 
         static Transform Node(string name, Transform parent, Vector3 position)

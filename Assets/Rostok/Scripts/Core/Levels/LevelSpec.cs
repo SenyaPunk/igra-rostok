@@ -72,6 +72,12 @@ namespace Rostok.Core.Levels
         public DifficultyProfile Profile;
         public DifficultyLevel Difficulty;
         public float Adaptation;
+        /// <summary>Доступность третьего сигнала, в том числе для вызова паузы.</summary>
+        public bool Action3Available = true;
+        public bool HoverHooks;
+        public CoContractionMode CoContraction = CoContractionMode.Stand;
+        public bool UsesHoverHooks => HoverHooks || !Action3Available;
+        public bool UsesAction3Commands => Action3Available && !UsesHoverHooks;
         public readonly List<LevelSeed> Seeds = new List<LevelSeed>();
         public readonly List<Sprinkler> Sprinklers = new List<Sprinkler>();
         public readonly List<GustZone> Gusts = new List<GustZone>();

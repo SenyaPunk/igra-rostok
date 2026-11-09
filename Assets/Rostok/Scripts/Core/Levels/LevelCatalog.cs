@@ -8,7 +8,7 @@ namespace Rostok.Core.Levels
     {
         public static readonly IReadOnlyList<string> Ids = new[] { "seed-hall", "water-channels", "greenhouse-heart" };
 
-        public static LevelSpec Create(string id, DifficultyLevel difficulty = DifficultyLevel.Normal, float adaptation = 0.5f)
+        public static LevelSpec Create(string id, DifficultyLevel difficulty = DifficultyLevel.Normal, float adaptation = 0.5f, bool action3Available = true, bool hoverHooks = false, CoContractionMode coContraction = CoContractionMode.Stand)
         {
             if (id != "seed-hall" && id != "water-channels" && id != "greenhouse-heart") throw new ArgumentException("Неизвестный уровень: " + id, nameof(id));
             adaptation = MathUtil.Clean(adaptation);
@@ -18,7 +18,7 @@ namespace Rostok.Core.Levels
                 basis.CorridorHalfHeight + ease * 0.25f, basis.ForwardSpeed * (0.90f + adaptation * 0.10f),
                 basis.VerticalSpeed, Math.Max(0.05f, basis.BandMin - ease * 0.04f),
                 Math.Min(0.95f, basis.BandMax + ease * 0.04f), basis.DeliverRestSeconds);
-            var spec = new LevelSpec { Id = id, Difficulty = difficulty, Adaptation = adaptation, Profile = profile };
+            var spec = new LevelSpec { Id = id, Difficulty = difficulty, Adaptation = adaptation, Profile = profile, Action3Available = action3Available, HoverHooks = hoverHooks, CoContraction = coContraction };
             switch (id)
             {
                 case "seed-hall": SeedHall(spec); break;
@@ -51,7 +51,11 @@ namespace Rostok.Core.Levels
             s.Title = "Семенной зал";
             s.Objective = "Собери семена. Пройди струи и доставь их в приёмник.";
             s.Route = Route(s, 264f, 9f);
-            for (float x = 10f; x < 254f; x += 9f) s.Seeds.Add(new LevelSeed(x, s.Route.CenterAt(x)));
+            for (int i = 0; i < 10; i++)
+            {
+                float x = 14f + i * 25f;
+                s.Seeds.Add(new LevelSeed(x, s.Route.CenterAt(x)));
+            }
             for (int i = 0; i < 4; i++)
                 s.Sprinklers.Add(new Sprinkler(38f + 58f * i, 4.6f - i * 0.2f, 1.3f * i, 6.2f, 1.0f));
             s.Gusts.Add(new GustZone(73f, 88f, -1.0f, 5.5f));
@@ -63,7 +67,7 @@ namespace Rostok.Core.Levels
         static void WaterChannels(LevelSpec s)
         {
             s.Title = "Водяные каналы";
-            s.Objective = "Удержи силу в полосе у четырёх шлюзов. Следи за течением.";
+            s.Objective = ControlTerms.Current.WaterObjective;
             s.Route = Route(s, 246f, 13f, 0.55f);
             for (int i = 0; i < 4; i++)
             {
@@ -83,7 +87,7 @@ namespace Rostok.Core.Levels
         static void GreenhouseHeart(LevelSpec s)
         {
             s.Title = "Сердце оранжереи";
-            s.Objective = "У цветка коротко напряги обе мышцы. Полей К1 в полосе и верни полёт тем же жестом.";
+            s.Objective = s.UsesAction3Commands ? ControlTerms.Current.HeartObjective : ControlTerms.Current.HeartObjectiveTwoActions;
             s.Route = Route(s, 226f, 14f);
             for (int i = 0; i < 6; i++)
             {
@@ -95,6 +99,9 @@ namespace Rostok.Core.Levels
                     s.Profile.BandMin, s.Profile.BandMax, 0.8f + (i % 3) * 0.15f));
                 s.Seeds.Add(new LevelSeed(x - 5f, s.Route.CenterAt(x - 5f)));
             }
+            foreach (float x in new[] { 12f, 63f, 125f, 187f })
+                s.Seeds.Add(new LevelSeed(x, s.Route.CenterAt(x)));
+            s.Seeds.Sort((a, b) => a.X.CompareTo(b.X));
             s.Currents.Add(new Current(76f, 91f, -0.35f));
             s.Currents.Add(new Current(169f, 184f, 0.4f));
             s.Anchors.Add(new Anchor(78f, s.Route.CenterAt(78f), 1.2f));

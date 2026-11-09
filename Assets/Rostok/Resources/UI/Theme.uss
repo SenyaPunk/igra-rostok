@@ -38,9 +38,12 @@
 
 /* Затемнения: текстуры-градиенты создаются кодом (UiRoot.Scrim). */
 .scrim { position: absolute; top: 0; bottom: 0; left: 0; width: 1100px; }
+.scrim--right { position: absolute; top: 0; bottom: 0; right: 0; width: 340px; }
 .scrim--top { position: absolute; top: 0; left: 0; right: 0; height: 420px; width: auto; }
 .scrim--bottom { position: absolute; bottom: 0; left: 0; right: 0; height: 240px; width: auto; }
 .scrim--full { position: absolute; left: 0; top: 0; right: 0; bottom: 0; width: auto; background-color: rgba(14, 38, 31, 0.62); }
+
+.scrim--results { background-color: rgba(14, 38, 31, 0.68); }
 
 /* ---------- Заголовочный блок меню ---------- */
 .masthead {
@@ -174,6 +177,13 @@
 .gauge--up .gauge__num { color: var(--mint); }
 .gauge--down .gauge__num { color: var(--amber); }
 .gauge__word { font-size: 20px; color: var(--paper); margin: -6px 0 0 0; -unity-text-align: middle-center; text-shadow: 0 2px 6px rgba(14, 38, 31, 0.95); }
+/* Opaque local backings guarantee label contrast even above a white shelf. */
+.gauge--down .gauge__num, .gauge--down .gauge__word, .gauge--down .gauge__value {
+    background-color: rgba(14, 38, 31, 0.92);
+    border-radius: 8px;
+    padding-left: 9px; padding-right: 9px;
+}
+.gauge--down .gauge__word { margin-top: 0; }
 .gauge--both .gauge__fill { background-color: var(--lilac); }
 .gauge--both .gauge__tube { border-color: var(--lilac); }
 
@@ -230,7 +240,10 @@
 .vine__track { position: absolute; left: 0; right: 0; height: 2px; background-color: var(--paper-faint); }
 .caption__hint {
     margin-top: 10px;
-    padding-left: 16px;
+    padding: 6px 16px;
+    align-self: flex-start;
+    background-color: rgba(14, 38, 31, 0.90);
+    border-radius: 6px;
     border-left-width: 4px;
     border-left-color: var(--amber);
     font-size: 25px;
@@ -263,8 +276,12 @@
 .notebook__lede { font-size: 24px; color: var(--ink-soft); white-space: normal; margin: 4px 0 18px 0; }
 .notebook__hint { font-size: 21px; color: var(--ink-soft); margin-top: 12px; white-space: normal; }
 
+/* The footer keeps its own space; only the rows scroll. */
+.notebook__title, .notebook__lede, .notebook__hint { flex-shrink: 0; }
 .rows { flex-grow: 1; }
+.rows--scroll { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-height: 0; }
 .row {
+    flex-shrink: 0;
     flex-direction: row;
     align-items: center;
     min-height: 74px;
@@ -307,12 +324,16 @@
 }
 .has-pads .results { left: 196px; right: 196px; }
 .results__title { -unity-font-definition: var(--font-display-bold); font-size: 92px; color: var(--paper); margin: 0; }
-.results__lede { font-size: 28px; color: var(--paper-dim); white-space: normal; max-width: 980px; margin: 6px 0 0 0; }
+.results__lede { font-size: 28px; color: var(--paper); white-space: normal; max-width: 980px; margin: 6px 0 0 0; }
 .figures { flex-direction: row; margin-top: 56px; }
 .figure { flex-grow: 1; flex-basis: 0; padding-right: 40px; border-left-width: 3px; border-left-color: var(--mint); padding-left: 22px; margin-right: 24px; }
 .figure__value { -unity-font-definition: var(--font-display-bold); font-size: 104px; color: var(--paper); margin: 0; }
-.figure__label { font-size: 23px; color: var(--paper-dim); white-space: normal; margin: 0; }
-.results__next { margin-top: 56px; font-size: 26px; color: var(--brass-light); }
+.figure__label { font-size: 23px; color: var(--paper); white-space: normal; margin: 0; }
+.results__next {
+    margin-top: 56px; font-size: 26px; color: var(--paper);
+    background-color: rgba(14, 38, 31, 0.94); border-radius: 12px;
+    padding: 12px 20px; align-self: flex-start; white-space: normal;
+}
 
 /* ---------- Подсказка-тост ---------- */
 .toast {
@@ -341,7 +362,7 @@
 .toast--lilac { color: #E6DBFB; }
 
 /* ---------- Кнопка паузы (только сенсорные экраны: на iPhone нет кнопки «назад») ---------- */
-.pause-button {
+.pause-button, .signal-pause__exit {
     position: absolute;
     top: 28px;
     right: 200px;
@@ -368,3 +389,115 @@
 .high-contrast .row__note, .high-contrast .notebook__lede { color: var(--fern); }
 
 .reduce-motion .toast { transition-duration: 0s, 0s; }
+
+/* A drawn chevron and a hold ring keep Back readable with every installed font. */
+.row--back { background-color: var(--brass); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px; min-height: 58px; }
+.row--back .row__label { font-size: 27px; color: var(--fern); }
+.row--back .row__mark { left: -32px; width: 20px; }
+.row__back-chevron { width: 28px; height: 32px; margin-right: 10px; flex-shrink: 0; }
+.row__back-ring { width: 36px; height: 36px; margin-left: 12px; flex-shrink: 0; }
+.results .rows { flex-grow: 0; width: 650px; margin-bottom: 14px; }
+.results .row { min-height: 54px; }
+.results .row__label { color: var(--paper); font-size: 28px; }
+.results .row--back .row__label { color: var(--fern); }
+.results__back-hint { color: var(--paper); font-size: 23px; margin-top: 10px; }
+.results .figures { margin-top: 28px; }
+.results .results__next { margin-top: 24px; }
+
+.results .row__mark { left: -32px; width: 20px; }
+
+/* Local backings keep training results readable over every greenhouse detail. */
+.results__title, .results__lede, .results__back-hint {
+    background-color: rgba(14, 38, 31, 0.94);
+    padding: 6px 10px;
+    border-radius: 6px;
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: normal;
+}
+.results .figure {
+    background-color: rgba(14, 38, 31, 0.96);
+    padding: 8px 18px 12px 18px;
+    margin-right: 12px;
+    border-radius: 6px;
+    min-width: 0;
+}
+.results .figure__value { font-size: 80px; }
+.results .row {
+    background-color: rgba(14, 38, 31, 0.96);
+    padding-left: 10px;
+    border-radius: 6px;
+}
+.results .row--back { background-color: var(--brass-light); }
+.results .row--back .row__label { color: var(--fern-deep); }
+
+/* Training choice shares the main-menu column and the authored suspended signs. */
+.mode-column { position: absolute; left: 132px; top: 58px; width: 760px; }
+.has-pads .mode-column { left: 196px; }
+.mode-heading { -unity-font-definition: var(--font-display-bold); font-size: 60px; color: var(--paper); white-space: normal; margin: 0; }
+.mode-subtitle { font-size: 24px; color: var(--paper); margin: 8px 0 20px 0; white-space: normal; }
+.mode-recommendation { background-color: var(--mint); color: var(--fern); padding: 16px 20px; border-radius: 8px; font-size: 25px; white-space: normal; margin: 0 0 18px 0; }
+.mode-card { background-color: var(--paper); border-radius: 8px; padding: 20px 24px; }
+.mode-card__title { -unity-font-definition: var(--font-display-bold); font-size: 44px; color: var(--fern); margin: 0 0 8px 0; }
+.mode-scale { flex-direction: row; align-items: center; margin: 8px 0; }
+.mode-scale__label { width: 222px; font-size: 25px; color: var(--fern); margin: 0; }
+.mode-scale__segments { flex-direction: row; margin-right: 12px; }
+.mode-scale__segment { width: 39px; height: 17px; margin-right: 5px; background-color: rgba(32,66,46,.16); border-radius: 3px; }
+.mode-scale__segment--filled { background-color: var(--fern); }
+.mode-scale__value { font-size: 25px; color: var(--fern); margin: 0; }
+.mode-card__for { font-size: 25px; color: var(--ink-soft); white-space: normal; margin: 16px 0 0 0; }
+.mode-status { font-size: 29px; color: var(--paper); margin-top: 14px; white-space: normal; }
+.mode-footer { position: absolute; left: 196px; right: 180px; bottom: 20px; }
+.mode-footer__line { color: var(--paper); font-size: 22px; margin: 2px 0; white-space: normal; text-shadow: 0 2px 7px rgba(14,38,31,.9); }
+.notebook.calibration { top: 44px; bottom: 48px; width: 1080px; padding: 28px 36px 22px 70px; rotate: 0deg; }
+.calibration .notebook__title { font-size: 52px; }
+.calibration .notebook__lede { font-size: 24px; margin: 8px 0 16px 0; flex-shrink: 0; }
+.calibration .notebook__margin { left: 44px; }
+.calibration-steps { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; }
+.calibration-step { width: 30%; margin: 0 3% 12px 0; background-color: rgba(111,211,176,.22); border-radius: 6px; padding: 12px; white-space: normal; font-size: 23px; color: var(--fern); }
+.calibration-emulator { width: 100%; font-size: 20px; color: var(--ink-soft); white-space: normal; margin: 0 0 16px 0; }
+.calibration .row { padding-top: 8px; padding-bottom: 8px; min-height: 58px; }
+.calibration .row__label { font-size: 27px; }
+.calibration-footer { color: var(--ink-soft); font-size: 21px; white-space: nowrap; margin: 10px 0 0 0; flex-shrink: 0; }
+.calibration-countdown { font-size: 92px; color: var(--fern); margin: 0; -unity-font-definition: var(--font-display-bold); }
+.calibration-readings { font-size: 22px; color: var(--ink-soft); margin: 0 0 18px 0; white-space: normal; }
+.gauge--calibration .gauge__tube { border-color: var(--mint); border-width: 5px; background-color: rgba(111,211,176,.30); }
+
+.calibration .row--selected { background-color: rgba(111,211,176,.20); border-radius: 5px; }
+
+/* ScrollView clips its viewport: keep selection and hold feedback inside each row. */
+.rows--scroll .row { padding-left: 30px; }
+.rows--scroll .row__mark { left: 4px; width: 14px; border-radius: 3px; }
+.rows--scroll .row--selected { background-color: rgba(185, 144, 73, .18); border-radius: 6px; }
+.rows--scroll .row--back { background-color: var(--brass); }
+.rows--scroll .row--back.row--selected .row__mark { background-color: var(--fern); }
+/* Preserve the existing large-text setting inside the calibrated notebook layout. */
+.large-text .calibration .row__label { font-size: 40px; }
+.signal-pause { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(14, 38, 31); align-items: center; justify-content: center; padding: 48px; }
+.signal-pause__text { color: rgb(238, 242, 226); font-size: 32px; white-space: normal; max-width: 760px; margin-bottom: 32px; }
+
+/* Both touch channels stay within reach of the healthy hand. Text keeps its reading direction. */
+.has-pads .gauge { width: 110px; top: 22%; height: 64%; }
+.has-pads.left-hand .gauge--up { left: 20px; right: auto; }
+.has-pads.left-hand .gauge--down { left: 150px; right: auto; }
+.has-pads.right-hand .gauge--up { right: 20px; left: auto; }
+.has-pads.right-hand .gauge--down { right: 150px; left: auto; }
+.left-hand .pause-button { left: 20px; right: auto; }
+.right-hand .pause-button { right: 20px; left: auto; }
+.has-pads.left-hand .masthead, .has-pads.left-hand .caption, .has-pads.left-hand .notebook,
+.has-pads.left-hand .legend, .has-pads.left-hand .toast { left: 300px; right: auto; width: 760px; }
+.has-pads.right-hand .masthead, .has-pads.right-hand .caption, .has-pads.right-hand .notebook,
+.has-pads.right-hand .legend, .has-pads.right-hand .toast { left: 40px; right: auto; width: 760px; }
+.has-pads.left-hand .results { left: 300px; right: 40px; }
+.has-pads.right-hand .results { left: 40px; right: 300px; }
+
+.hook-hint { position: absolute; bottom: 180px; left: 30%; width: 50%; font-size: 28px; color: rgb(238, 242, 226); background-color: rgb(14, 38, 31); border-radius: 12px; padding: 12px; white-space: normal; }
+
+/* Keep notebook rows within reach of the selected healthy hand. */
+.has-pads.right-hand .notebook { left: auto; right: 300px; width: 760px; }
+
+/* The mode card and its signs share the space beside the healthy-hand controls. */
+.has-pads.left-hand .mode-column { left: 300px; }
+.has-pads.right-hand .mode-column { left: 40px; }
+.has-pads.left-hand .mode-footer { left: 300px; right: 40px; }
+.has-pads.right-hand .mode-footer { left: 40px; right: 300px; }

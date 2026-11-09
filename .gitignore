@@ -39,3 +39,22 @@ crashlytics-build.properties
 *.tmp
 /Assets/*_BackUpThisFolder_ButDontShipItWithYourGame/
 /Assets/*_BurstDebugInformation_DoNotShip/
+
+# Local Android release signing material (kept outside the repository).
+/keys/
+*.keystore
+*.jks
+*.password
+# Stamped immediately before packaging; never a source-controlled version constant.
+/Assets/Rostok/Resources/BuildInfo.json
+/Assets/Rostok/Resources/BuildInfo.json.meta
+
+# Meta test tooling
+# Standalone .NET core tests
+!Tools/CoreTests/CoreTests.csproj
+/Tools/CoreTests/bin/
+/Tools/CoreTests/obj/
+
+# Standalone signal latency benchmark
+!/Tools/LatencyBench/LatencyBench.csproj
+/Tools/LatencyBench/bin/

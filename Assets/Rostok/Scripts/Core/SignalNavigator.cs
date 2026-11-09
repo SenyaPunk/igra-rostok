@@ -30,6 +30,13 @@ namespace Rostok.Core
             _held = ControlState.Rest; _heldTime = 0f; _consumed = false; _coActivated = false;
         }
 
+        /// <summary>Consume the current gesture when returning from a modal workflow.</summary>
+        public void WaitForRelease()
+        {
+            Reset();
+            _consumed = true;
+        }
+
         public NavEvent Step(ControlState state, float dt)
         {
             if (state == ControlState.Both)

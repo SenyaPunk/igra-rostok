@@ -4,7 +4,11 @@ namespace Rostok.Core
 {
     public enum DifficultyLevel { Gentle = 0, Normal = 1, Precise = 2 }
 
-    public enum SignalSourceKind { ChannelEmulator = 0, PatternStreamEmulator = 1 }
+    public enum GraphicsQualityLevel { High = 0, Economy = 1 }
+
+    public enum SignalSourceKind { ChannelEmulator = 0, PatternStreamEmulator = 1, HostEmg = 2, HostPattern = 3 }
+    public enum CoContractionMode { Stand = 0, First = 1, Latest = 2 }
+    public enum HealthyHand { Right = 0, Left = 1 }
 
     /// <summary>Параметры трассы, зависящие от сложности. Единицы — метры игрового мира.</summary>
     public readonly struct DifficultyProfile
@@ -35,15 +39,15 @@ namespace Rostok.Core
             {
                 case DifficultyLevel.Gentle:
                     return new DifficultyProfile("Мягкий",
-                        "Широкий коридор и медленный полёт. Для первых дней с протезом и для дней, когда мышцы устали.",
+                        ControlTerms.Current.GentleDescription,
                         1.6f, 1.4f, 2.4f, 0.20f, 0.65f, 0.8f);
                 case DifficultyLevel.Precise:
                     return new DifficultyProfile("Точный",
-                        "Узкий коридор, быстрее темп и строгий диапазон силы. Когда управление уже уверенное.",
+                        "Узкий коридор, быстрый полёт и строгий допуск по силе подойдут, когда управление уже уверенное.",
                         0.95f, 2.2f, 2.8f, 0.30f, 0.55f, 1.2f);
                 default:
                     return new DifficultyProfile("Обычный",
-                        "Сбалансированный темп. Подходит, когда вверх, вниз и покой получаются без ошибок.",
+                        "Средний коридор и скорость подойдут, когда подъём, спуск и покой уже получаются.",
                         1.25f, 1.8f, 2.6f, 0.25f, 0.60f, 1.0f);
             }
         }
@@ -62,6 +66,15 @@ namespace Rostok.Core
         public bool LargeText;
         public bool HighContrast;
         public bool ReduceMotion;
+        public bool AlwaysShowCorridor;
+        public bool CorridorVisibilityChosen;
+        public bool ShowCorridor => CorridorVisibilityChosen ? AlwaysShowCorridor
+            : AlwaysShowCorridor || LargeText || HighContrast;
+        public void SetAlwaysShowCorridor(bool value)
+        {
+            AlwaysShowCorridor = value;
+            CorridorVisibilityChosen = true;
+        }
         public bool Vibration = true;
         /// <summary>Разрешить касания пунктов меню в дополнение к сигналам (для отладки и сопровождающего).</summary>
         public bool TouchMenus = true;
@@ -70,22 +83,47 @@ namespace Rostok.Core
     [Serializable]
     public class GameSettings
     {
-        public int Version = 1;
+        public int Version = 2;
+        // Missing fields in v1 saves deliberately trigger device selection once.
+        public bool GraphicsInitialized;
+        public bool GraphicsAutoCalibrated;
+        public GraphicsQualityLevel GraphicsQuality = GraphicsQualityLevel.High;
         public ChannelSettings Channels = new ChannelSettings();
         public DifficultyLevel Difficulty = DifficultyLevel.Gentle;
         public bool AdaptiveDifficulty = true;
         public SignalSourceKind Source = SignalSourceKind.ChannelEmulator;
+        public HealthyHand HealthyHand = HealthyHand.Right;
+        public int PatternGestures = 6;
+        public CoContractionMode CoContraction = CoContractionMode.Stand;
         public AudioSettings Audio = new AudioSettings();
         public AccessibilitySettings Accessibility = new AccessibilitySettings();
 
+        public bool IsPattern => Source == SignalSourceKind.PatternStreamEmulator || Source == SignalSourceKind.HostPattern;
+        public bool HasAction3 => !IsPattern || PatternGestures != 2;
+        public bool HoverHooks => !HasAction3 || (!IsPattern && CoContraction != CoContractionMode.Stand);
         public DifficultyProfile Profile => DifficultyProfile.For(Difficulty);
 
         public void Sanitize()
         {
+            if (!Enum.IsDefined(typeof(GraphicsQualityLevel), GraphicsQuality))
+            {
+                GraphicsQuality = GraphicsQualityLevel.High;
+                GraphicsInitialized = false;
+                GraphicsAutoCalibrated = false;
+            }
             Channels ??= new ChannelSettings();
+            if (Version < 2)
+            {
+                // Missing fields in older JSON must retain the former shared dead-zone behavior.
+                Channels.DeadZone1 = Channels.DeadZone2 = -1f;
+                Version = 2;
+            }
             Audio ??= new AudioSettings();
             Accessibility ??= new AccessibilitySettings();
             Channels.Sanitize();
+            PatternGestures = PatternGestures == 2 ? 2 : 6;
+            if (!Enum.IsDefined(typeof(CoContractionMode), CoContraction)) CoContraction = CoContractionMode.Stand;
+            if (!Enum.IsDefined(typeof(HealthyHand), HealthyHand)) HealthyHand = HealthyHand.Right;
             Audio.Music = Clamp01(Audio.Music);
             Audio.Effects = Clamp01(Audio.Effects);
             if (!Enum.IsDefined(typeof(DifficultyLevel), Difficulty)) Difficulty = DifficultyLevel.Gentle;
@@ -101,6 +139,7 @@ namespace Rostok.Core
     {
         public int Version = 1;
         public bool TutorialCompleted;
+        public bool CalibrationOffered;
         public int HighestUnlockedLevel; // 0 = только обучение
         public int TotalSeeds;
         public int SessionsPlayed;

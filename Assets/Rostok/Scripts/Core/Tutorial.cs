@@ -16,11 +16,13 @@ namespace Rostok.Core
         /// <summary>Показать совместную активацию: напрячь оба канала, затем отпустить.</summary>
         CoActivationDemo,
         /// <summary>Пролететь участок маршрута и доставить семя (свободный полёт с движением вперёд).</summary>
-        Deliver
+        Deliver,
+        HoverHook
     }
 
     public sealed class Lesson
     {
+        public Lesson Copy() => (Lesson)MemberwiseClone();
         public string Id;
         public LessonKind Kind;
         public string Title;
@@ -28,8 +30,11 @@ namespace Rostok.Core
         public string Instruction;
         /// <summary>Подсказка, показывается через несколько секунд без прогресса.</summary>
         public string Hint;
+        /// <summary>Подсказка для сенсорного экрана (колбы-площадки вместо клавиш). Пусто — как Hint.</summary>
+        public string TouchHint;
         /// <summary>Короткая обратная связь после выполнения.</summary>
         public string Praise;
+        public string SecondInstruction, SecondHint;
         /// <summary>Какой канал нужен (Up/Down) для ReachHeight/HoldBand.</summary>
         public ControlState Channel = ControlState.Rest;
         /// <summary>Смещение цели по высоте от позиции робота в начале урока, м (ReachHeight).</summary>
@@ -46,38 +51,22 @@ namespace Rostok.Core
     /// </summary>
     public sealed class TutorialRunner
     {
-        public static List<Lesson> DefaultLessons() => new List<Lesson>
+        public static List<Lesson> DefaultLessons() => Snapshot(ControlTerms.Current.Lessons);
+
+        // A running tutorial keeps the source vocabulary selected when it began.
+        static List<Lesson> Snapshot(IEnumerable<Lesson> lessons)
         {
-            new Lesson { Id = "explore", Kind = LessonKind.Explore, Title = "Знакомство с каналами",
-                Instruction = "Слегка напряги первую мышцу, потом вторую. Смотри, как растут шкалы внизу.",
-                Hint = "Канал 1 — клавиша W или левая кнопка. Канал 2 — клавиша S или правая кнопка.",
-                Praise = "Отлично: игра чувствует оба канала.", HoldSeconds = 0.25f },
-            new Lesson { Id = "up", Kind = LessonKind.ReachHeight, Title = "Вверх",
-                Instruction = "Напряги первую мышцу и подними Ростка к светящемуся кольцу.",
-                Hint = "Чем сильнее сокращение, тем быстрее подъём. Держи ровно, без рывков.",
-                Praise = "Есть подъём!", Channel = ControlState.Up, TargetOffset = 1.6f, HoldSeconds = 0.4f },
-            new Lesson { Id = "rest", Kind = LessonKind.HoldRest, Title = "Покой",
-                Instruction = "Расслабь обе мышцы. Росток сам удержит высоту.",
-                Hint = "Покой — тоже действие. Отпусти оба канала полностью.",
-                Praise = "Вот так выглядит отдых без потери высоты.", HoldSeconds = 1.5f },
-            new Lesson { Id = "down", Kind = LessonKind.ReachHeight, Title = "Вниз",
-                Instruction = "Напряги вторую мышцу и опусти Ростка к нижнему кольцу.",
-                Hint = "Работает только вторая мышца. Первую держи расслабленной.",
-                Praise = "Спуск под контролем.", Channel = ControlState.Down, TargetOffset = -2.2f, HoldSeconds = 0.4f },
-            new Lesson { Id = "band", Kind = LessonKind.HoldBand, Title = "Сила сигнала",
-                Instruction = "Держи первую мышцу вполсилы — так, чтобы шкала стояла в светлой зоне.",
-                Hint = "Слишком сильно — шкала уходит за зону. Ослабь сокращение. На клавиатуре: Shift + W.",
-                Praise = "Ровный слабый сигнал — главный навык для точных движений протеза.", Channel = ControlState.Up, HoldSeconds = 1.5f },
-            new Lesson { Id = "both", Kind = LessonKind.CoActivationDemo, Title = "Два канала сразу",
-                Instruction = "Коротко напряги обе мышцы, затем расслабь. Росток замрёт.",
-                Hint = "Напряги обе мышцы вместе. У крюка эта команда удерживает Ростка, а у цветов меняет режим.",
-                Praise = "Обе мышцы — третья команда. У крюка Росток зацепится; у цветов короткое сокращение меняет режим. Удержание 2 с открывает паузу.",
-                HoldSeconds = 0.5f },
-            new Lesson { Id = "deliver", Kind = LessonKind.Deliver, Title = "Доставка",
-                Instruction = "Проведи Ростка по коридору к цветку. В конце расслабься — семя посадится само.",
-                Hint = "Смотри чуть вперёд: подъём, покой, спуск. Упираться в стену не страшно — просто выровняйся.",
-                Praise = "Семя посажено. Первая тренировка пройдена!" }
-        };
+            var copy = new List<Lesson>();
+            foreach (var l in lessons)
+                copy.Add(new Lesson
+                {
+                    Id = l.Id, Kind = l.Kind, Title = l.Title, Instruction = l.Instruction,
+                    Hint = l.Hint, TouchHint = l.TouchHint, Praise = l.Praise,
+                    SecondInstruction = l.SecondInstruction, SecondHint = l.SecondHint,
+                    Channel = l.Channel, TargetOffset = l.TargetOffset, HoldSeconds = l.HoldSeconds
+                });
+            return copy;
+        }
 
         readonly List<Lesson> _lessons;
         public IReadOnlyList<Lesson> Lessons => _lessons;
@@ -85,10 +74,25 @@ namespace Rostok.Core
         public Lesson Current => Index >= 0 && Index < _lessons.Count ? _lessons[Index] : null;
         public float Progress { get; private set; }
         public bool HintVisible { get; private set; }
+        public bool BandSecondHalf { get; private set; }
+        float _bandProgress;
         public bool Finished { get; private set; }
         /// <summary>Абсолютная высота цели текущего урока ReachHeight.</summary>
         public float TargetY { get; private set; }
         public const float TargetTolerance = 0.45f;
+        public const float MinimumTargetSeparation = 1.2f;
+
+        /// <summary>Station pose before a height lesson: preserve the requested travel within its bounds.</summary>
+        public static float ReachStartY(float robotY, float offset, float minY, float maxY)
+        {
+            float distance = Math.Min(maxY - minY, Math.Max(MinimumTargetSeparation, Math.Abs(offset)));
+            float low = offset >= 0f ? minY : minY + distance;
+            float high = offset >= 0f ? maxY - distance : maxY;
+            return Math.Min(high, Math.Max(low, robotY));
+        }
+        /// <summary>Допустимый диапазон высоты цели (границы станции с запасом). Цель за границей сделала бы урок непроходимым.</summary>
+        public float MinTargetY = float.NegativeInfinity;
+        public float MaxTargetY = float.PositiveInfinity;
         public const float HintDelay = 6f;
 
         // Explore
@@ -102,22 +106,26 @@ namespace Rostok.Core
 
         public TutorialRunner(List<Lesson> lessons = null)
         {
-            _lessons = lessons ?? DefaultLessons();
+            _lessons = lessons != null ? Snapshot(lessons) : DefaultLessons();
         }
 
-        public TutorialEvent Begin(float robotY)
+        public TutorialEvent Begin(float robotY, string lessonId = null)
         {
-            Index = 0; Finished = false;
+            Index = Math.Max(0, _lessons.FindIndex(l => l.Id == lessonId)); Finished = false;
             StartLesson(robotY);
             return TutorialEvent.LessonStarted;
         }
 
         void StartLesson(float robotY)
         {
-            Progress = 0f; HintVisible = false; _idle = 0f; _lessonClock = 0f; _reactionTaken = false; LastReaction = null;
+            Progress = 0f; BandSecondHalf = false; _bandProgress = 0f; HintVisible = false; _idle = 0f; _lessonClock = 0f; _reactionTaken = false; LastReaction = null;
             _sawUp = _sawDown = false; _demoPhase = 0;
             var l = Current;
-            if (l != null && l.Kind == LessonKind.ReachHeight) TargetY = robotY + l.TargetOffset;
+            if (l != null && l.Kind == LessonKind.ReachHeight)
+            {
+                float offset = Math.Sign(l.TargetOffset) * Math.Max(MinimumTargetSeparation, Math.Abs(l.TargetOffset));
+                TargetY = Math.Min(MaxTargetY, Math.Max(MinTargetY, robotY + offset));
+            }
         }
 
         /// <summary>Шаг уроков, не связанных с полётом вперёд. Урок Deliver завершает внешний код через CompleteDelivery().</summary>
@@ -154,14 +162,28 @@ namespace Rostok.Core
                 {
                     float amp = l.Channel == ControlState.Up ? s.Smoothed1 : s.Smoothed2;
                     satisfied = s.State == l.Channel && amp >= profile.BandMin && amp <= profile.BandMax;
-                    movingRight = s.State == l.Channel;
+                    movingRight = satisfied;
+                    if (!string.IsNullOrEmpty(l.SecondInstruction))
+                    {
+                        _bandProgress = satisfied ? _bandProgress + dt / l.HoldSeconds : Math.Max(0f, _bandProgress - 2f * dt / l.HoldSeconds);
+                        Progress = (BandSecondHalf ? .5f : 0f) + Math.Min(1f, _bandProgress) * .5f;
+                        TrackIdle(movingRight, dt, s);
+                        if (_bandProgress >= 1f)
+                        {
+                            if (BandSecondHalf) return Complete();
+                            BandSecondHalf = true; _bandProgress = 0f;
+                            l.Channel = l.Channel == ControlState.Up ? ControlState.Down : ControlState.Up;
+                            l.Instruction = l.SecondInstruction; l.Hint = l.SecondHint;
+                        }
+                        return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
+                    }
                     break;
                 }
 
                 case LessonKind.CoActivationDemo:
                     if (_demoPhase == 0)
                     {
-                        movingRight = s.State != ControlState.Rest;
+                        movingRight = s.State == ControlState.Both; // A lone channel is not the correct response to this task.
                         if (s.State == ControlState.Both) { Progress = Math.Min(0.5f, Progress + dt / l.HoldSeconds * 0.5f); }
                         if (Progress >= 0.5f) _demoPhase = 1;
                     }
@@ -174,6 +196,7 @@ namespace Rostok.Core
                     TrackIdle(movingRight, dt, s);
                     return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
 
+                case LessonKind.HoverHook:
                 case LessonKind.Deliver:
                     return TutorialEvent.None;
             }
@@ -222,6 +245,8 @@ namespace Rostok.Core
         }
 
         /// <summary>Вызывается контроллером уровня, когда FlightModel сообщил Delivered.</summary>
+        public TutorialEvent CompleteHook() => Current?.Kind == LessonKind.HoverHook ? Complete() : TutorialEvent.None;
+
         public TutorialEvent CompleteDelivery()
         {
             if (Current == null || Current.Kind != LessonKind.Deliver) return TutorialEvent.None;

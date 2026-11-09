@@ -2,8 +2,7 @@ namespace Rostok.Core.Meta
 {
     /// <summary>
     /// Общий контракт событий игры для мета-систем (очки, миссии, достижения, утомление, история).
-    /// Уровни (ветка feat/levels) только ИЗЛУЧАЮТ события, мета (ветка feat/meta) только ПОТРЕБЛЯЕТ.
-    /// Файл одинаковый в обеих ветках: путь Assets/Rostok/Scripts/Core/Meta/GameEvents.cs. Менять только через Claude.
+    /// Симуляция уровней отправляет события, MetaService обрабатывает их и обновляет прогресс.
     /// </summary>
     public enum GameEventType
     {

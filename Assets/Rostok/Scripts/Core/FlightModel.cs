@@ -68,6 +68,9 @@ namespace Rostok.Core
         /// <summary>Вертикальные ограничения вне коридора (для станций обучения), абсолютные высоты.</summary>
         public float MinY { get; set; } = float.NegativeInfinity;
         public float MaxY { get; set; } = float.PositiveInfinity;
+        public bool HoverHooks { get; set; }
+        public HookAnchor Anchor { get; } = new HookAnchor();
+        public readonly List<FlightHook> Hooks = new List<FlightHook>();
         public readonly List<FlightSeed> Seeds = new List<FlightSeed>();
         public float FinishRest { get; private set; }
         public bool Finished { get; private set; }
@@ -94,6 +97,10 @@ namespace Rostok.Core
             if (dt > 0.05f) dt = 0.05f;
             _bumpCooldown = Math.Max(0f, _bumpCooldown - dt);
 
+            bool nearby = false;
+            foreach (var hook in Hooks)
+                if (Math.Abs(hook.X - X) < .8f && Math.Abs(hook.Y - Y) < .65f) { nearby = true; break; }
+            if (Anchor.Step(nearby, s.State, HoverHooks, dt)) { VerticalVelocity = 0; Blocked = false; return; }
             if (s.State == ControlState.Both)
             {
                 if (_prevState != ControlState.Both) _events.Add(FlightEvent.CoActivationStarted);

@@ -3,13 +3,16 @@ namespace Rostok.Core.Levels
     public sealed class LevelResult
     {
         public float Time;
+        public float Channel1Seconds, Channel2Seconds, BothSeconds, RestSeconds;
+        public int Score, AnchorsGrabbed;
+        public float Channel1Fraction => Channel1Seconds + Channel2Seconds > 0f ? Channel1Seconds / (Channel1Seconds + Channel2Seconds) : 0.5f;
         public int SeedsCollected, SeedsTotal, WallBumps, WetHits, GatesFirstTry, GatesOpened;
         public int FlowersWatered, FlowersTotal, FlowersMissed;
         public int IntentionalCoActivations, AccidentalCoActivations, AnchorSlips, CommandsCompleted;
         public float WateringAccuracy;
         public int Stars;
 
-        /// <summary>Временная оценка чистоты. После слияния её заменит ScoreCalculator ветки мета.</summary>
+        /// <summary>Локальная оценка для автономной симуляции; UI получает итог ScoreCalculator из MetaService.</summary>
         public void CalculateStars()
         {
             int opportunities = SeedsTotal + FlowersTotal;

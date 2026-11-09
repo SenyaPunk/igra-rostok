@@ -26,27 +26,37 @@ namespace Rostok.UI
 
         UiRoot _ui;
         VisualElement _masthead, _scrim, _legend;
-        Label _focusTitle, _focusText;
+        Label _focusTitle, _focusText, _version, _mastheadLine;
         VisualElement _focus;
         SettingsScreen _settings;
-        bool _settingsOpen;
+        AboutScreen _about;
+        MetaScreen _meta;
+        public MetaScreen MetaNotebook => _meta;
+        CalibrationScreen _calibration;
+        bool _settingsOpen, _aboutOpen, _metaOpen;
         float _settingsY;
+        CalibrationGestureDetector _bootstrapInput = new CalibrationGestureDetector();
+        readonly SignalNavigator _bootstrapNavigator = new SignalNavigator(0.9f);
+        bool _bootstrapGesture, _bootstrapWeak;
+        Vector3 _signsHome;
+        Vector2Int _layoutScreen;
 
         void Start()
         {
             _ui = GetComponent<UiRoot>();
             var app = RostokApp.Instance;
+            app.EndMetaSession();
             app.Signals.NavigationSuspended = false;
+            app.Signals.Coach.Enabled = true;
             app.Audio.PlayMusic("music_menu_catmint");
             app.Audio.SetLoop("thruster_loop", 0.1f, 0.95f);
 
-            _scrim = _ui.Scrim(false);
-            _ui.Content.Add(_scrim);
+            _scrim = _ui.AddScrim(false);
 
             _masthead = new VisualElement { pickingMode = PickingMode.Ignore };
             _masthead.AddToClassList("masthead");
             var title = new Label("Росток"); title.AddToClassList("masthead__title");
-            var line = new Label("Тренажёр управления протезом. Первая мышца поднимает робота, вторая опускает, расслабление — зависание.");
+            var line = _mastheadLine = new Label(ControlTerms.Current.Masthead);
             line.AddToClassList("masthead__line");
             _focus = new VisualElement(); _focus.AddToClassList("masthead__focus");
             _focusTitle = new Label(); _focusTitle.AddToClassList("masthead__focus-title");
@@ -55,31 +65,62 @@ namespace Rostok.UI
             _masthead.Add(title); _masthead.Add(line); _masthead.Add(_focus);
             _ui.Content.Add(_masthead);
 
-            _legend = Legend("выше", "ниже", "удержи — выбрать");
+            _legend = Legend("выше", "ниже", "подержи, чтобы выбрать");
             _ui.Content.Add(_legend);
+
+            _version = new Label(BuildIdentity.VersionLabel) { name = "build-version", pickingMode = PickingMode.Ignore };
+            _version.style.position = Position.Absolute;
+            _version.style.right = 24;
+            _version.style.top = 16;
+            _version.style.fontSize = 16;
+            _version.style.color = new Color(0.88f, 0.93f, 0.83f, 0.8f);
+            _ui.Safe.Add(_version);
 
             var p = app.Progress;
             var entries = new List<MenuEntry>
             {
                 new MenuEntry { Label = p.TutorialCompleted ? "Обучение ещё раз" : "Обучение",
-                    Note = p.TutorialCompleted ? "Семь коротких шагов: вверх, покой, вниз, сила сигнала, доставка семени. Около трёх минут."
-                                               : "Начни здесь. Семь коротких шагов научат управлять Ростком двумя мышцами. Около трёх минут.",
-                    OnConfirm = () => SceneManager.LoadScene(TutorialScene) },
-                new MenuEntry { Label = "Оранжерея", Note = "Три комнаты тренировок: семена, водяные каналы и сердце оранжереи.",
+                    Note = p.TutorialCompleted ? "Повтори семь уроков, чтобы вспомнить управление."
+                                               : "Начни с семи коротких уроков управления.",
+                    OnConfirm = StartTutorial },
+                new MenuEntry { Label = "Оранжерея", Note = "Три тренировочные комнаты с заданиями посложнее.",
                     Enabled = p.TutorialCompleted, OnConfirm = LevelSession.OpenSelection,
                     DisabledReason = "Сначала пройди обучение — оно откроет оранжерею" },
-                new MenuEntry { Label = "Настройки", Note = "Пороги каналов, источник сигнала, сложность, звук и удобство.", OnConfirm = OpenSettings }
+                new MenuEntry { Label = "Настройки", Note = "Пороги каналов, источник сигнала, режим, звук.", OnConfirm = OpenSettings },
+                new MenuEntry { Label = "Блокнот", Note = "Задания, достижения, команда и лицензии.", OnConfirm = OpenMetaNotebook }
             };
             // На iOS приложения не закрывают себя сами (правила App Store) — пункт «Выйти» только на остальных платформах.
-            if (Application.platform != RuntimePlatform.IPhonePlayer)
-                entries.Add(new MenuEntry { Label = "Выйти", Note = "Прогресс сохраняется на устройстве.", OnConfirm = Quit });
+            if (Application.platform != RuntimePlatform.IPhonePlayer || app.Host.Active)
+                entries.Add(new MenuEntry { Label = "Выйти", Note = "Прогресс сохранён на этом устройстве.", OnConfirm = Quit });
             Signs.SelectionChanged += ShowFocus;
             Signs.Message += (text, co) => _ui.Toast(text, co);
+            _signsHome = Signs.transform.position;
             Signs.Build(entries);
+            RefreshHandLayout();
             Signs.Select(0);
 
             _settings = new SettingsScreen(_ui, CloseSettings);
+            _about = new AboutScreen(_ui, CloseAbout);
+            _meta = new MetaScreen(_ui, CloseMetaNotebook, OpenAbout);
+            _calibration = new CalibrationScreen(_ui);
+            app.SettingsChanged += RefreshTerms;
         }
+
+        void RefreshTerms() { if (_mastheadLine != null) _mastheadLine.text = ControlTerms.Current.Masthead; RefreshHandLayout(); }
+
+        void RefreshHandLayout()
+        {
+            _layoutScreen = new Vector2Int(Screen.width, Screen.height);
+            var camera = UnityEngine.Camera.main;
+            if (!camera || !Signs) return;
+            Signs.transform.position = _signsHome;
+            if (!_ui.TouchInput || RostokApp.Instance.Settings.HealthyHand != HealthyHand.Right || camera.aspect >= 1.7f) return;
+            float depth = Vector3.Dot(Signs.Top.position - camera.transform.position, camera.transform.forward);
+            Vector3 delta = camera.ViewportToWorldPoint(new Vector3(.34f, .5f, depth)) - camera.ViewportToWorldPoint(new Vector3(.5f, .5f, depth));
+            Signs.transform.position = _signsHome + delta;
+        }
+
+        void OnDestroy() { RostokApp.Instance.SettingsChanged -= RefreshTerms; }
 
         void ShowFocus(MenuEntry e)
         {
@@ -106,12 +147,67 @@ namespace Rostok.UI
             return it;
         }
 
+        void StartTutorial()
+        {
+            if (!ControlTerms.Current.CalibrationApplies || RostokApp.Instance.Progress.CalibrationOffered)
+            {
+                SceneManager.LoadScene(TutorialScene);
+                return;
+            }
+            SetNotebookVisible(true);
+            _calibration.Show(() => SceneManager.LoadScene(TutorialScene), () => SetNotebookVisible(false), "Назад в меню", true);
+        }
+
+        void SetNotebookVisible(bool visible)
+        {
+            _masthead.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
+            _legend.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
+            _version.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
+            Signs.SetVisible(!visible);
+            _settingsY = 0f;
+            _bootstrapInput = new CalibrationGestureDetector();
+            _bootstrapNavigator.Reset();
+            _bootstrapGesture = _bootstrapWeak = false;
+        }
+
+        public void OpenMetaNotebook()
+        {
+            _metaOpen = true;
+            SetNotebookVisible(true);
+            _meta.Show();
+        }
+
+        public void ShowMetaMissions() { OpenMetaNotebook(); _meta.ShowMissions(); }
+        public void ShowMetaAchievements() { OpenMetaNotebook(); _meta.ShowAchievements(); }
+
+        void CloseMetaNotebook()
+        {
+            _metaOpen = false;
+            _meta.Hide();
+            SetNotebookVisible(false);
+            Signs.Select(3);
+        }
+
+        void OpenAbout()
+        {
+            _metaOpen = false;
+            _meta.Hide();
+            _aboutOpen = true;
+            SetNotebookVisible(true);
+            _about.Show();
+        }
+
+        void CloseAbout()
+        {
+            _aboutOpen = false;
+            _about.Hide();
+            OpenMetaNotebook();
+        }
+
         void OpenSettings()
         {
             _settingsOpen = true;
-            _masthead.style.display = DisplayStyle.None;
-            Signs.SetVisible(false);
-            _settingsY = 0f;
+            SetNotebookVisible(true);
             _settings.Show();
         }
 
@@ -119,13 +215,13 @@ namespace Rostok.UI
         {
             _settingsOpen = false;
             _settings.Hide();
-            _masthead.style.display = DisplayStyle.Flex;
-            Signs.SetVisible(true);
+            SetNotebookVisible(false);
             Signs.Select(2);
         }
 
         void Quit()
         {
+            if (RostokApp.Instance.Host.ReturnToHost()) return;
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -133,13 +229,58 @@ namespace Rostok.UI
 #endif
         }
 
+        void HandleMenuNavigation(SignalHub hub)
+        {
+            var normal = hub.Navigator;
+            if (!ControlTerms.Current.CalibrationApplies || RostokApp.Instance.Progress.CalibrationOffered)
+            {
+                Signs.Handle(hub.NavThisFrame, normal.HoldProgress, normal.HeldChannel);
+                return;
+            }
+
+            // A weak real EMG contraction must be able to reach calibration before thresholds exist.
+            // Ordinary signals retain the normal navigator, including its capture/hold feedback.
+            float dt = Time.unscaledDeltaTime;
+            var rawState = _bootstrapInput.Step(hub.Raw, dt);
+            if (!_bootstrapInput.IsReady)
+            {
+                Signs.Handle(hub.NavThisFrame, normal.HoldProgress, normal.HeldChannel);
+                return;
+            }
+            if (!_bootstrapGesture && rawState != ControlState.Rest)
+            {
+                var channels = RostokApp.Instance.Settings.Channels;
+                _bootstrapGesture = true;
+                _bootstrapWeak = hub.Current.State == ControlState.Rest &&
+                    ((rawState == ControlState.Up && MathUtil.Clean(hub.Raw.Channel1) < channels.Threshold1) ||
+                     (rawState == ControlState.Down && MathUtil.Clean(hub.Raw.Channel2) < channels.Threshold2));
+                _bootstrapNavigator.Reset();
+            }
+            if (_bootstrapWeak)
+            {
+                // Keep a gesture on one route until release; suppress delayed normal events if it grows.
+                normal.WaitForRelease();
+                _bootstrapNavigator.HoldSeconds = RostokApp.Instance.Settings.Channels.HoldToConfirmSeconds;
+                var e = _bootstrapNavigator.Step(rawState, dt);
+                Signs.Handle(e, _bootstrapNavigator.HoldProgress, _bootstrapNavigator.HeldChannel);
+            }
+            else Signs.Handle(hub.NavThisFrame, normal.HoldProgress, normal.HeldChannel);
+            if (rawState == ControlState.Rest) _bootstrapGesture = _bootstrapWeak = false;
+        }
+
         void Update()
         {
+            if (_layoutScreen.x != Screen.width || _layoutScreen.y != Screen.height) RefreshHandLayout();
             var hub = RostokApp.Instance.Signals;
+            if (hub.Connection.Paused) return;
+            if (!_settingsOpen && !_aboutOpen && !(_calibration?.IsOpen ?? false) && UiRoot.BackPressedThisFrame && RostokApp.Instance.Host.Active) { Quit(); return; }
             var nav = hub.Navigator;
-            if (_settingsOpen)
+            if (_calibration != null && _calibration.IsOpen) { _calibration.Tick(); return; }
+            if (_settingsOpen || _aboutOpen || _metaOpen)
             {
-                _settings.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
+                if (_aboutOpen) _about.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
+                else if (_metaOpen) _meta.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
+                else _settings.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
                 // Пока открыт блокнот, робот рядом и показывает, как он слышит сигнал: поднимается и опускается.
                 var s = hub.Current;
                 float v = s.State == ControlState.Up ? 1.6f * s.Intensity1 : s.State == ControlState.Down ? -1.6f * s.Intensity2 : -_settingsY * 1.2f;
@@ -147,7 +288,7 @@ namespace Rostok.UI
                 if (Signs.Robot && SettingsRobotSpot)
                     Signs.Robot.Apply(SettingsRobotSpot.position + Vector3.up * _settingsY, v, s.State, s.ActiveIntensity, Time.unscaledDeltaTime);
             }
-            else Signs.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
+            else HandleMenuNavigation(hub);
         }
     }
 }

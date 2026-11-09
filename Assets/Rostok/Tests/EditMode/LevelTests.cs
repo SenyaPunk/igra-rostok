@@ -38,6 +38,21 @@ namespace Rostok.Tests
             var s = Spec(); s.Flowers.Add(new Flower(0f, 3f, from, until, 0.3f, 0.6f, 0.5f)); return s;
         }
 
+        [Test] public void TwoActions_NeutralAnchorShowsProgressFreezesAndReleasesOnDirection()
+        {
+            var spec = Spec(); spec.Action3Available = false;
+            spec.Anchors.Add(new Anchor(0f,3f)); spec.Currents.Add(new Current(0f,5f,.8f));
+            var sim = new LevelSimulation(spec);
+            Feed(sim,ControlState.Rest,.4f);
+            Assert.That(sim.IsAnchored,Is.False); Assert.That(sim.AnchorRestProgress,Is.EqualTo(.5f).Within(.02f));
+            Assert.That(sim.Flight.X,Is.Zero); Assert.That(sim.Flight.Y,Is.EqualTo(3f));
+            Feed(sim,ControlState.Rest,.4f);
+            Assert.That(sim.IsAnchored,Is.True); Assert.That(sim.Result.AnchorsGrabbed,Is.EqualTo(1));
+            Feed(sim,ControlState.Rest,3f); Assert.That(sim.IsPaused,Is.False);
+            Feed(sim,ControlState.Down,.1f);
+            Assert.That(sim.IsAnchored,Is.False); Assert.That(sim.Flight.X,Is.GreaterThan(0f));
+        }
+
         [Test] public void Anchor_HoldsPositionAndZeroVelocityDuringGust()
         {
             var spec = Spec(); spec.Anchors.Add(new Anchor(0f, 3f)); spec.Gusts.Add(new GustZone(0f, 5f, 2f, 0f));
@@ -269,6 +284,23 @@ namespace Rostok.Tests
                         Assert.That(bottom, Is.GreaterThan(top), id + " " + difficulty + " " + adaptation);
                     }
         }
+        [TestCase("seed-hall")]
+        [TestCase("water-channels")]
+        [TestCase("greenhouse-heart")]
+        public void Catalog_SeedsFitShortMobileLevelAndRemainOnRoute(string id)
+        {
+            var spec = LevelCatalog.Create(id);
+            Assert.That(spec.Seeds.Count, Is.InRange(8, 12));
+            float previous = -1f;
+            foreach (var seed in spec.Seeds)
+            {
+                Assert.That(seed.X, Is.GreaterThan(previous));
+                Assert.That(seed.X, Is.InRange(1f, spec.FinishX - 1f));
+                Assert.That(Math.Abs(seed.Y - spec.Route.CenterAt(seed.X)), Is.LessThan(spec.Profile.CorridorHalfHeight));
+                previous = seed.X;
+            }
+        }
+
         [Test] public void Catalog_AdaptationWidensCorridorAndForceBandsAndSlowsFlight()
         {
             var easier = LevelCatalog.Create("seed-hall", DifficultyLevel.Normal, 0f);

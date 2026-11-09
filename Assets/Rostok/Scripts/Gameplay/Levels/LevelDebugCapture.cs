@@ -8,6 +8,7 @@ using Rostok.Runtime;
 using Rostok.UI;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace Rostok.Gameplay.Levels
 {
@@ -28,9 +29,15 @@ namespace Rostok.Gameplay.Levels
         [Serializable] sealed class Shot
         {
             public string level, file, phase, method="staged position, real LevelSimulation state";
-            public int width,height, missingMaterials, missingScripts, renderers, staticRenderers;
-            public string staticMethod="Renderer.isPartOfStaticBatch (GameObject.isStatic is an editor flag)";
-            public float x,y,simulationSeconds,channel1,channel2;
+            public int width,height, missingMaterials, missingScripts, renderers, staticRenderers, activeVisualRenderers, visualSourceRenderers, manualCombinedRenderers, seedsCollected, seedsTotal, finalCommandsCompleted, finalCommandsTotal;
+            public string staticMethod="Renderer.isPartOfStaticBatch; manualCombinedRenderers counts enabled meshes named Оранжерея: секция; visualSourceRenderers counts disabled source renderers retained after merging";
+            public float gripErrorMeters=-1f;
+            public Vector3 robotWorldPosition, cameraWorldPosition, robotViewportPosition;
+            public bool robotCenterInViewport;
+            public bool selectionFitsViewport, captionOverlapsSeedHud;
+            public float selectionViewportMaxX;
+            public Rect captionTitleBounds, seedHudBounds;
+            public float x,y,simulationSeconds,channel1,channel2,robotViewportHeight,forwardFlightSeconds;
             public bool anchored,watering,completed;
         }
         [Serializable] sealed class Perf
@@ -42,7 +49,9 @@ namespace Rostok.Gameplay.Levels
         }
         [Serializable] sealed class Manifest
         {
-            public string status="running", error, unityVersion;
+            public string status="running", error, unityVersion, graphicsDevice, graphicsApi;
+            public bool developmentBuild;
+            public int requestedWidth,requestedHeight;
             public string staging="All captures are staged visual QA. Flight.Teleport sets camera positions; gate/flower/anchor/final commands use the real simulation. No complete player playthrough is implied.";
             public List<Shot> shots=new List<Shot>();
             public List<Perf> performance=new List<Perf>();
@@ -52,6 +61,7 @@ namespace Rostok.Gameplay.Levels
         readonly Dictionary<string,(bool existed,int value)> _progress=new Dictionary<string,(bool,int)>();
         string _folder;
         bool _performanceOnly, _restored;
+        int _captureWidth=2400,_captureHeight=1080;
         bool _savedTutorial,_savedTutorialCaptured;
         ProfilerRecorder _drawCalls,_batches;
 
@@ -65,10 +75,18 @@ namespace Rostok.Gameplay.Levels
             LevelSession.ShowSelection=false;LevelSession.SelectedId="seed-hall";
             UiRoot.ForceTouch=true;
             var go=new GameObject("[LevelDebugCapture]");DontDestroyOnLoad(go);var capture=go.AddComponent<LevelDebugCapture>();capture._folder=args[index+1];capture._performanceOnly=perf;
+            capture._captureWidth=ReadDimension(args,"-screen-width",2400);capture._captureHeight=ReadDimension(args,"-screen-height",1080);
+        }
+        static int ReadDimension(string[] args,string key,int fallback)
+        {
+            int index=Array.IndexOf(args,key);
+            return index>=0 && index+1<args.Length && int.TryParse(args[index+1],out int result) && result>0 ? result : fallback;
         }
         IEnumerator Start()
         {
             Directory.CreateDirectory(_folder);_manifest.unityVersion=Application.unityVersion;
+            _manifest.graphicsDevice=SystemInfo.graphicsDeviceName;_manifest.graphicsApi=SystemInfo.graphicsDeviceType.ToString();_manifest.developmentBuild=Debug.isDebugBuild;
+            _manifest.requestedWidth=_captureWidth;_manifest.requestedHeight=_captureHeight;
             foreach(var id in LevelCatalog.Ids)foreach(var suffix in new[]{"stars","complete"})
             {string key="rostok.levels.v1."+id+"."+suffix;_progress[key]=(PlayerPrefs.HasKey(key),PlayerPrefs.GetInt(key));}
             try { _drawCalls=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Draw Calls Count",1);_batches=ProfilerRecorder.StartNew(ProfilerCategory.Render,"Batches Count",1); }
@@ -85,8 +103,15 @@ namespace Rostok.Gameplay.Levels
         }
         IEnumerator Run()
         {
+            if(Debug.isDebugBuild)throw new Exception("D2 visual and performance QA requires a non-Development player.");
             yield return new WaitForSecondsRealtime(1.6f);
             var app=RostokApp.Instance;app.Settings.Difficulty=DifficultyLevel.Normal;
+            if (!FindFirstObjectByType<LevelController>())
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(LevelSession.SceneName);
+                yield return null;
+                yield return new WaitForSecondsRealtime(.5f);
+            }
             Application.targetFrameRate=60;QualitySettings.vSyncCount=0;
             if(!_performanceOnly)
             {
@@ -94,7 +119,7 @@ namespace Rostok.Gameplay.Levels
                 var selection=FindFirstObjectByType<LevelController>();if(!selection)throw new Exception("Selection controller not found");
                 var method=typeof(LevelController).GetMethod("ShowSelection",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
                 if(method==null)throw new Exception("Level selection debug entry not found");method.Invoke(selection,null);
-                app.Signals.UseSource(_source);Screen.SetResolution(2400,1080,FullScreenMode.Windowed);yield return new WaitForSecondsRealtime(1.2f);
+                app.Signals.UseSource(_source);Screen.SetResolution(_captureWidth,_captureHeight,FullScreenMode.Windowed);yield return new WaitForSecondsRealtime(3f);
                 yield return Capture(selection,"00_selection");app.Progress.TutorialCompleted=_savedTutorial;
             }
             foreach(var id in LevelCatalog.Ids)
@@ -103,13 +128,16 @@ namespace Rostok.Gameplay.Levels
                 _source.ResetSignals();controller.DebugBeginLevel(id);app.Signals.UseSource(_source);
                 if(!_performanceOnly)
                 {
-                    Screen.SetResolution(2400,1080,FullScreenMode.Windowed);yield return SettleCamera(controller,1.2f);
+                    Screen.SetResolution(_captureWidth,_captureHeight,FullScreenMode.Windowed);yield return SettleCamera(controller,1.2f);
                     yield return Capture(controller,"01_start");
                     yield return StageMechanic(controller);
                     yield return Capture(controller,"02_mechanic");
+                    yield return StageMiddle(controller);
+                    yield return Capture(controller,"02b_middle");
+                    Time.timeScale = 1f;
                     Set(ControlState.Rest,0);yield return new WaitForSecondsRealtime(.2f);
                     var sim=controller.Simulation;var spec=controller.Spec;
-                    if(sim.Mode==LevelMode.Watering){yield return Signal(ControlState.Both,.7f,.25f);yield return Signal(ControlState.Rest,0,.2f);}
+                    if(sim.Mode==LevelMode.Watering) yield return EnsureFlightMode(controller);
                     if(spec.Anchors.Count>0)
                     {
                         var anchor=spec.Anchors[0];OpenEarlierGates(sim,anchor.X);sim.Flight.Teleport(anchor.X-.55f,anchor.Y-.3f);
@@ -121,6 +149,7 @@ namespace Rostok.Gameplay.Levels
                     // Signal confirmation chooses "Продолжить" on the pause page.
                     yield return new WaitForSecondsRealtime(.25f);yield return Signal(ControlState.Up,.7f,1.05f);yield return Signal(ControlState.Rest,0,.3f);
                     if(!controller.IsPlaying)throw new Exception("Pause did not resume through signal confirmation.");
+                    if(sim.Mode==LevelMode.Watering) yield return EnsureFlightMode(controller);
                     OpenEarlierGates(sim,spec.FinishX+1);sim.Flight.Teleport(spec.FinishX-1.4f,spec.FinishY);
                     if(sim.Mode==LevelMode.Watering)throw new Exception("Staged finish remained in watering mode.");
                     Set(ControlState.Both,.7f);yield return SettleCamera(controller,.85f);yield return Capture(controller,"05_finish");Set(ControlState.Rest,0);yield return new WaitForSecondsRealtime(.15f);
@@ -133,18 +162,63 @@ namespace Rostok.Gameplay.Levels
                         if(command.Channel==ControlState.Both)yield return Signal(ControlState.Rest,0,.15f);
                     }
                     if(guard>=32)throw new Exception("Final command sequence did not complete.");
+                    if(spec.FinalCommands.Count>0)
+                    {
+                        sim.Flight.Teleport(spec.FinishX-1f,spec.FinishY);Set(ControlState.Both,.7f);
+                        yield return SettleCamera(controller,.65f);yield return Capture(controller,"05b_bloom");
+                    }
                     sim.Flight.Teleport(spec.FinishX,spec.FinishY);Set(ControlState.Rest,0);
                     float deadline=Time.realtimeSinceStartup+6f;while(!sim.Finished && Time.realtimeSinceStartup<deadline)yield return null;
                     if(!sim.Finished)throw new Exception("Finish receiver did not complete.");
                     yield return new WaitForSecondsRealtime(.6f);yield return Capture(controller,"06_result");
+                    if (id == "greenhouse-heart")
+                    {
+                        controller.DebugShowSessionResults();
+                        yield return new WaitForSecondsRealtime(.4f);
+                        yield return Capture(controller,"07_session_result");
+                    }
                 }
-                // A fresh real simulation is used for the independent perf window.
-                _source.ResetSignals();controller.DebugBeginLevel(id);app.Signals.UseSource(_source);
-                yield return Measure(controller);
-                _source.ResetSignals();controller.DebugBeginLevel(id);app.Signals.UseSource(_source);
-                yield return Measure(controller,true);
+                if(_performanceOnly)
+                {
+                    // Separate player runs keep screenshot I/O out of the GPU measurements.
+                    _source.ResetSignals();controller.DebugBeginLevel(id);app.Signals.UseSource(_source);
+                    yield return Measure(controller);
+                    _source.ResetSignals();controller.DebugBeginLevel(id);app.Signals.UseSource(_source);
+                    yield return Measure(controller,true);
+                }
             }
         }
+        IEnumerator EnsureFlightMode(LevelController controller)
+        {
+            var sim = controller.Simulation;
+            if (sim.Mode != LevelMode.Watering) yield break;
+            var flower = controller.Spec.Flowers[0];
+            sim.Flight.Teleport(flower.X, flower.Y);
+            Set(ControlState.Rest, 0f);
+            yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Rest, 3f, "release before watering toggle");
+            Set(ControlState.Both, .7f);
+            yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Both, 3f, "watering toggle activation");
+            float began = sim.Time;
+            yield return Until(() => sim.Time >= began + .25f, 3f, "watering toggle hold");
+            Set(ControlState.Rest, 0f);
+            yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Rest, 3f, "watering toggle release");
+            yield return null;
+            if (sim.Mode != LevelMode.Flight) throw new Exception("Real watering toggle did not restore flight");
+        }
+
+        IEnumerator StageMiddle(LevelController controller)
+        {
+            var sim = controller.Simulation; var spec = controller.Spec;
+            if(sim.Mode==LevelMode.Watering) yield return EnsureFlightMode(controller);
+            float x = spec.FinishX * .5f;
+            OpenEarlierGates(sim,x);
+            sim.Flight.Teleport(x,spec.Route.CenterAt(x));
+            controller.DebugRefreshHud();
+            Set(ControlState.Rest,0);
+            Time.timeScale = 0f;
+            yield return SettleCamera(controller,.1f);
+        }
+
         IEnumerator StageMechanic(LevelController controller)
         {
             var sim=controller.Simulation;var spec=controller.Spec;
@@ -155,9 +229,20 @@ namespace Rostok.Gameplay.Levels
             }
             else if(spec.Flowers.Count>0)
             {
-                var flower=spec.Flowers[0];AdvanceClock(sim,Mathf.Max(sim.Time,flower.OpenFrom+.1f));sim.Flight.Teleport(flower.X-.7f,flower.Y);
-                yield return Signal(ControlState.Both,.7f,.25f);yield return Signal(ControlState.Rest,0,.2f);
-                if(sim.Mode!=LevelMode.Watering)throw new Exception("Short Both did not switch to watering.");
+                var flower=spec.Flowers[0];AdvanceClock(sim,Mathf.Max(sim.Time,flower.OpenFrom+.1f));
+                Set(ControlState.Rest,0f);
+                yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Rest, 5f, "release before staged watering");
+                float releasedAt = sim.Time;
+                yield return Until(() => sim.Time > releasedAt, 5f, "simulation observes watering release");
+                sim.Flight.Teleport(flower.X-.7f,flower.Y);
+                Set(ControlState.Both,.7f);
+                yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Both, 5f, "staged watering activation");
+                float activatedAt = sim.Time;
+                yield return Until(() => sim.Time >= activatedAt + .25f, 5f, "staged watering simulation hold");
+                Set(ControlState.Rest,0f);
+                yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Rest, 5f, "staged watering release");
+                yield return Until(() => sim.Mode == LevelMode.Watering, 5f, "staged watering mode switched on processed release");
+                Debug.Log("[RostokLevelsCapture] Watering pulse processed: activation="+activatedAt+", release="+sim.Time);
                 Set(ControlState.Up,(flower.Min+flower.Max)*.5f);yield return SettleCamera(controller,.6f);
             }
             else if(spec.Sprinklers.Count>0)
@@ -173,7 +258,19 @@ namespace Rostok.Gameplay.Levels
         {
             Screen.SetResolution(1920,1080,FullScreenMode.Windowed);var sim=controller.Simulation;var spec=controller.Spec;
             float x=atFinish?spec.FinishX-2f:spec.Flowers.Count>0?spec.Flowers[0].X:spec.Sluices.Count>0?spec.Sluices[0].X-4f:spec.Sprinklers.Count>0?spec.Sprinklers[0].X-3f:10f;
-            OpenEarlierGates(sim,x);sim.Flight.Teleport(x,spec.Route.CenterAt(x));Set(ControlState.Rest,0);yield return SettleCamera(controller,2f);
+            OpenEarlierGates(sim,x);
+            if(atFinish && spec.FinalCommands.Count>0)CompleteFinalForPerformance(sim);
+            sim.Flight.Teleport(x,spec.Route.CenterAt(x));Set(ControlState.Rest,0);
+            var follow=controller.World.FollowCamera;var point=controller.World.Point(x,spec.Route.CenterAt(x));
+            if(follow) follow.Snap(point);
+            controller.World.Robot?.Apply(point, 0f, ControlState.Rest, 0f, 1f);
+            float warmupEnd=Time.realtimeSinceStartup+2f;
+            while(Time.realtimeSinceStartup<warmupEnd)
+            {
+                if(atFinish && sim.Flight.X>spec.FinishX-.7f)sim.Flight.Teleport(x,spec.FinishY);
+                yield return null;
+            }
+            if(!controller.IsPlaying || sim.IsPaused || sim.Finished)throw new Exception("Performance warmup must retain a live, unpaused simulation.");
             AssertResolution(1920,1080,"performance");
             var result=new Perf{level=spec.Id,segment=atFinish?"finish":"mechanic",width=Screen.width,height=Screen.height,drawCounterValid=_drawCalls.Valid,batchCounterValid=_batches.Valid,minimumDrawCalls=double.PositiveInfinity,minimumFps=double.PositiveInfinity};
             var timings=new FrameTiming[1];double drawSum=0,batchSum=0,cpuSum=0;float started=Time.realtimeSinceStartup;
@@ -191,13 +288,31 @@ namespace Rostok.Gameplay.Levels
             }
             result.averageFps=result.frames/Math.Max(.001,result.seconds);result.averageDrawCalls=result.drawCounterFrames>0?drawSum/result.drawCounterFrames:0;result.averageBatches=result.batchCounterFrames>0?batchSum/result.batchCounterFrames:0;result.averageCpuFrameMs=result.cpuTimingFrames>0?cpuSum/result.cpuTimingFrames:0;
             if(double.IsInfinity(result.minimumDrawCalls))result.minimumDrawCalls=0;if(double.IsInfinity(result.minimumFps))result.minimumFps=0;
-            result.passedDrawBudget=result.drawCounterFrames>0 && result.maximumDrawCalls<=300;result.passedAverageFps=result.averageFps>=59;
+            result.passedDrawBudget=result.drawCounterValid && result.frames>0 && result.drawCounterFrames==result.frames && result.maximumDrawCalls<=300;result.passedAverageFps=result.averageFps>=59;
             _manifest.performance.Add(result);WriteManifest();Debug.Log("[RostokLevelsPerf] "+JsonUtility.ToJson(result));Set(ControlState.Rest,0);
+            if(!result.passedDrawBudget)throw new Exception("Draw-call QA failed for "+result.level+"/"+result.segment+": max="+result.maximumDrawCalls+", valid frames="+result.drawCounterFrames+"/"+result.frames);
+        }
+        static void CompleteFinalForPerformance(LevelSimulation sim)
+        {
+            sim.Flight.Teleport(sim.Spec.FinishX-1.4f,sim.Spec.FinishY);
+            int guard=0;
+            while(sim.CurrentCommandIndex<sim.Spec.FinalCommands.Count && guard++<32)
+            {
+                var command=sim.Spec.FinalCommands[sim.CurrentCommandIndex];
+                int index=sim.CurrentCommandIndex;
+                for(int step=0;step<100 && sim.CurrentCommandIndex==index;step++)sim.Step(Exact(command.Channel,(command.Min+command.Max)*.5f),.02f);
+                if(sim.CurrentCommandIndex==index)throw new Exception("Could not stage final plant command "+index);
+                sim.Step(Exact(ControlState.Rest,0),.02f);
+            }
+            if(sim.CurrentCommandIndex!=sim.Spec.FinalCommands.Count)throw new Exception("Final bloom performance staging failed.");
         }
         IEnumerator SettleCamera(LevelController controller,float seconds)
         {
             var follow=controller.World.FollowCamera;var point=controller.World.Point(controller.Simulation.Flight.X,controller.Simulation.Flight.Y);
-            if(follow){follow.Follow(point);follow.transform.position=new Vector3(point.x+follow.Offset.x,follow.BaseY+(point.y-follow.BaseY)*follow.VerticalFollow+follow.Offset.y,point.z+follow.Offset.z);}
+            // A frozen simulation cannot move a smoothed RobotRig with Time.deltaTime.
+            // Snap the visual pose and camera together before any staged screenshot.
+            if (controller.World.Robot) controller.World.Robot.Apply(point, 0f, ControlState.Rest, 0f, 1f);
+            if(follow) follow.Snap(point);
             float end=Time.realtimeSinceStartup+seconds;while(Time.realtimeSinceStartup<end){controller.World.FollowCamera.Follow(controller.World.Point(controller.Simulation.Flight.X,controller.Simulation.Flight.Y));yield return null;}
         }
         IEnumerator Signal(ControlState state,float intensity,float seconds){Set(state,intensity);yield return new WaitForSecondsRealtime(seconds);}
@@ -235,16 +350,182 @@ namespace Rostok.Gameplay.Levels
             var sim=controller.Simulation;
             if(name=="03_anchor" && !sim.IsAnchored)throw new Exception("Anchor screenshot requires a captured hook.");
             if(name=="04_pause" && (!sim.IsPaused || controller.PhaseName!="Paused"))throw new Exception("Pause screenshot requires the visible pause notebook and paused simulation.");
+            if(name=="05b_bloom" && (sim.CurrentCommandIndex!=controller.Spec.FinalCommands.Count || controller.PhaseName!="Playing"))throw new Exception("Bloom screenshot requires the completed command sequence before the results overlay.");
             if(name=="06_result" && (!sim.Finished || controller.PhaseName!="Results"))throw new Exception("Result screenshot requires completed simulation and visible results.");
             if(name=="02_mechanic" && controller.Spec.Id=="greenhouse-heart" && sim.Mode!=LevelMode.Watering)throw new Exception("Heart mechanic screenshot requires watering mode.");
         }
         IEnumerator Capture(LevelController controller,string name)
         {
-            AssertResolution(2400,1080,"capture");AssertShotState(controller,name);
+            AssertResolution(_captureWidth,_captureHeight,"capture");AssertShotState(controller,name);
+            bool contrast = name=="01_start" || name=="00_selection";
+            bool frozen = contrast || name=="02b_middle";
+            float previousScale=Time.timeScale;
+            if(frozen) Time.timeScale=0f;
+            // Let UI Toolkit finish wrapping and commit worldBound after staged HUD updates.
+            yield return null;
             yield return new WaitForEndOfFrame();AssertShotState(controller,name);string file=controller.Spec.Id+"_"+name+".png";string path=Path.Combine(_folder,file);if(File.Exists(path))File.Delete(path);ScreenCapture.CaptureScreenshot(path);
-            var sim=controller.Simulation;var shot=new Shot{level=controller.Spec.Id,file=file,phase=controller.PhaseName,width=Screen.width,height=Screen.height,x=sim.Flight.X,y=sim.Flight.Y,simulationSeconds=sim.Time,anchored=sim.IsAnchored,watering=sim.Mode==LevelMode.Watering,completed=sim.Finished,channel1=RostokApp.Instance.Signals.Current.Smoothed1,channel2=RostokApp.Instance.Signals.Current.Smoothed2};
-            foreach(var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)){shot.renderers++;if(r.isPartOfStaticBatch)shot.staticRenderers++;foreach(var m in r.sharedMaterials)if(!m || !m.shader || m.shader.name=="Hidden/InternalErrorShader")shot.missingMaterials++;}
-            _manifest.shots.Add(shot);WriteManifest();float deadline=Time.realtimeSinceStartup+8f;while(!File.Exists(path) && Time.realtimeSinceStartup<deadline)yield return null;if(!File.Exists(path))throw new IOException("Screenshot was not written: "+path);yield return null;yield return null;
+            var sim=controller.Simulation;var shot=new Shot{level=controller.Spec.Id,file=file,phase=controller.PhaseName,width=Screen.width,height=Screen.height,x=sim.Flight.X,y=sim.Flight.Y,simulationSeconds=sim.Time,anchored=sim.IsAnchored,watering=sim.Mode==LevelMode.Watering,completed=sim.Finished,channel1=RostokApp.Instance.Signals.Current.Smoothed1,channel2=RostokApp.Instance.Signals.Current.Smoothed2,seedsCollected=sim.Result.SeedsCollected,seedsTotal=controller.Spec.Seeds.Count,finalCommandsCompleted=sim.CurrentCommandIndex,finalCommandsTotal=controller.Spec.FinalCommands.Count};
+            MeasureFraming(controller,shot);
+            AssertCaptureLayout(controller,shot,name);
+            if(name=="02b_middle" && !shot.robotCenterInViewport)
+                throw new Exception("Staged middle robot is outside camera: world="+shot.robotWorldPosition+", camera="+shot.cameraWorldPosition+", viewport="+shot.robotViewportPosition);
+            if(sim.IsAnchored)
+            {
+                var target=controller.World.AnchorTarget(sim.ActiveAnchorIndex);var robot=controller.World.Robot;
+                if(!target || !robot || !robot.GripPoint)throw new Exception("Anchored screenshot requires a hook target and the robot GripPoint.");
+                shot.gripErrorMeters=Vector3.Distance(robot.GripPoint.position,target.position);
+                if(shot.gripErrorMeters>.01f)throw new Exception("GripPoint misses the hook by "+shot.gripErrorMeters+"m in "+file);
+            }
+            foreach(var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)){shot.renderers++;if(r.enabled && r.gameObject.activeInHierarchy)shot.activeVisualRenderers++;else if(!r.enabled)shot.visualSourceRenderers++;if(r.enabled && r.name.StartsWith("Оранжерея: секция "))shot.manualCombinedRenderers++;if(r.isPartOfStaticBatch)shot.staticRenderers++;foreach(var m in r.sharedMaterials)if(!m || !m.shader || m.shader.name=="Hidden/InternalErrorShader")shot.missingMaterials++;}
+            foreach(var root in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())foreach(var behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))if(!behaviour)shot.missingScripts++;
+            if(shot.missingMaterials>0 || shot.missingScripts>0)throw new Exception("Capture contains missing scripts or materials: "+file);
+            _manifest.shots.Add(shot);WriteManifest();float deadline=Time.realtimeSinceStartup+8f;while(!File.Exists(path) && Time.realtimeSinceStartup<deadline)yield return null;if(!File.Exists(path))throw new IOException("Screenshot was not written: "+path);
+            bool validPng=false;
+            while(!validPng && Time.realtimeSinceStartup<deadline)
+            {
+                byte[] bytes=File.ReadAllBytes(path);
+                if(bytes.Length>=24)
+                {
+                    int width=(bytes[16]<<24)|(bytes[17]<<16)|(bytes[18]<<8)|bytes[19],height=(bytes[20]<<24)|(bytes[21]<<16)|(bytes[22]<<8)|bytes[23];
+                    if(width!=_captureWidth || height!=_captureHeight)throw new IOException("PNG dimensions do not match the requested output: "+file);
+                    validPng=bytes.Length>=12 && bytes[bytes.Length-8]==73 && bytes[bytes.Length-7]==69 && bytes[bytes.Length-6]==78 && bytes[bytes.Length-5]==68;
+                }
+                if(!validPng)yield return null;
+            }
+            if(!validPng)throw new IOException("Screenshot was not fully written: "+path);
+            if(contrast)yield return CaptureContrast(controller,file,path);
+            Time.timeScale=previousScale;
+            yield return null;yield return null;
+        }
+        [Serializable] sealed class ContrastLabel
+        {
+            public string text, className;
+            public float x,y,width,height,opacity;
+            public float[] color;
+        }
+        [Serializable] sealed class ContrastLabels
+        {
+            public string method="Paired frozen frame, hidden glyph ink with Label backing retained, white glyph mask";
+            public int width,height;
+            public List<ContrastLabel> labels=new List<ContrastLabel>();
+        }
+        static void SaveFrame(string path)
+        {
+            var texture=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(path,texture.EncodeToPNG());Destroy(texture);
+        }
+        IEnumerator CaptureContrast(LevelController controller,string file,string mainPath)
+        {
+            var ui=controller.GetComponent<UiRoot>();var root=ui.Root;
+            var labels=new List<Label>();var record=new ContrastLabels{width=Screen.width,height=Screen.height};
+            float sx=Screen.width/root.resolvedStyle.width,sy=Screen.height/root.resolvedStyle.height;
+            foreach(var label in root.Query<Label>().ToList())
+            {
+                var rect=label.worldBound;
+                if(label.resolvedStyle.display==DisplayStyle.None || label.resolvedStyle.visibility!=Visibility.Visible || string.IsNullOrEmpty(label.text) || rect.width<=0 || rect.height<=0)continue;
+                bool visible=true;float opacity=1;
+                for(VisualElement e=label;e!=null;e=e.parent){if(e.resolvedStyle.display==DisplayStyle.None)visible=false;opacity*=e.resolvedStyle.opacity;}
+                if(!visible || opacity<.01f)continue;
+                var color=label.resolvedStyle.color;
+                labels.Add(label);record.labels.Add(new ContrastLabel{text=label.text,className=string.Join(" ",label.GetClasses()),x=rect.x*sx,y=rect.y*sy,width=rect.width*sx,height=rect.height*sy,color=new[]{color.r,color.g,color.b,color.a},opacity=opacity});
+            }
+            string folder=Path.Combine(_folder,"contrast");Directory.CreateDirectory(folder);
+            string stem=Path.Combine(folder,Path.GetFileNameWithoutExtension(file));
+            // The normal frame, background and mask share a stopped simulation and camera.
+            yield return new WaitForEndOfFrame();SaveFrame(mainPath);
+            // Hide only glyph ink, preserving each Label's own backing and border.
+            var backgroundColors=new List<StyleColor>();var backgroundShadows=new List<StyleTextShadow>();
+            foreach(var label in labels){backgroundColors.Add(label.style.color);backgroundShadows.Add(label.style.textShadow);label.style.color=Color.clear;label.style.textShadow=new TextShadow{color=Color.clear};}
+            yield return new WaitForEndOfFrame();SaveFrame(stem+".background.png");
+            var whiteScene=new VisualElement{pickingMode=PickingMode.Ignore};
+            whiteScene.style.position=Position.Absolute;whiteScene.style.left=0;whiteScene.style.right=0;whiteScene.style.top=0;whiteScene.style.bottom=0;whiteScene.style.backgroundColor=Color.white;root.Insert(0,whiteScene);
+            yield return new WaitForEndOfFrame();SaveFrame(stem+".white-background.png");
+            whiteScene.RemoveFromHierarchy();
+            for(int i=0;i<labels.Count;i++){labels[i].style.color=backgroundColors[i];labels[i].style.textShadow=backgroundShadows[i];}
+            var blackout=new VisualElement{pickingMode=PickingMode.Ignore};
+            blackout.style.position=Position.Absolute;blackout.style.left=0;blackout.style.right=0;blackout.style.top=0;blackout.style.bottom=0;blackout.style.backgroundColor=Color.black;root.Insert(0,blackout);
+            var colors=new List<StyleColor>();var shadows=new List<StyleTextShadow>();var opacities=new List<StyleFloat>();
+            foreach(var label in labels)
+            {
+                colors.Add(label.style.color);shadows.Add(label.style.textShadow);opacities.Add(label.style.opacity);
+                label.style.color=Color.white;label.style.opacity=1;label.style.textShadow=new TextShadow{color=Color.clear};
+            }
+            yield return new WaitForEndOfFrame();SaveFrame(stem+".mask.png");
+            for(int i=0;i<labels.Count;i++){labels[i].style.color=colors[i];labels[i].style.textShadow=shadows[i];labels[i].style.opacity=opacities[i];}
+            blackout.RemoveFromHierarchy();File.WriteAllText(stem+".json",JsonUtility.ToJson(record,true));
+            yield return null;
+        }
+
+        static void AssertCaptureLayout(LevelController controller, Shot shot, string name)
+        {
+            if (name == "00_selection")
+            {
+                var menu = controller.World.LevelSigns;
+                var camera = controller.World.SceneCamera;
+                float right = float.NegativeInfinity;
+                if (menu && camera)
+                    foreach (var sign in menu.GetComponentsInChildren<MenuSign>())
+                    {
+                        if (menu.IndexOf(sign) < 0) continue;
+                        foreach (var renderer in sign.GetComponentsInChildren<Renderer>())
+                        {
+                            if (!renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer is ParticleSystemRenderer) continue;
+                            var bounds = renderer.bounds;
+                            for (int i = 0; i < 8; i++)
+                            {
+                                var corner = bounds.center + Vector3.Scale(bounds.extents,new Vector3((i&1)==0?-1:1,(i&2)==0?-1:1,(i&4)==0?-1:1));
+                                var viewport = camera.WorldToViewportPoint(corner);
+                                if (viewport.z > 0f) right = Mathf.Max(right,viewport.x);
+                            }
+                        }
+                    }
+                shot.selectionViewportMaxX = right;
+                shot.selectionFitsViewport = !float.IsInfinity(right) && right <= .87f;
+                if (!shot.selectionFitsViewport)
+                    throw new Exception("Level selection boards exceed viewport right limit .87: " + right);
+            }
+            if (!controller.IsPlaying) return;
+            var ui = controller.GetComponent<UiRoot>();
+            var title = ui.Content.Q<Label>(className:"caption__title");
+            var hudField = typeof(LevelController).GetField("_seedHud",System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var hud = hudField?.GetValue(controller) as VisualElement;
+            if (title == null || hud == null || title.worldBound.width <= 0f || hud.worldBound.width <= 0f)
+                throw new Exception("Playing capture requires laid-out caption title and seed HUD");
+            shot.captionTitleBounds = title.worldBound; shot.seedHudBounds = hud.worldBound;
+            float overlapX = Mathf.Min(shot.captionTitleBounds.xMax,shot.seedHudBounds.xMax) - Mathf.Max(shot.captionTitleBounds.xMin,shot.seedHudBounds.xMin);
+            float overlapY = Mathf.Min(shot.captionTitleBounds.yMax,shot.seedHudBounds.yMax) - Mathf.Max(shot.captionTitleBounds.yMin,shot.seedHudBounds.yMin);
+            shot.captionOverlapsSeedHud = overlapX > 1f && overlapY > 1f;
+            if (shot.captionOverlapsSeedHud)
+                throw new Exception("Caption title overlaps seed HUD: title="+shot.captionTitleBounds+", HUD="+shot.seedHudBounds);
+        }
+
+        static void MeasureFraming(LevelController controller,Shot shot)
+        {
+            var world=controller.World;var camera=world.SceneCamera;var robot=world.Robot;
+            if(!camera || !robot)return;
+            float minY=float.PositiveInfinity,maxY=float.NegativeInfinity;Vector3 center=robot.transform.position;
+            shot.robotWorldPosition = center;
+            shot.cameraWorldPosition = camera.transform.position;
+            shot.robotViewportPosition = camera.WorldToViewportPoint(center);
+            var viewportCenter = shot.robotViewportPosition;
+            shot.robotCenterInViewport = viewportCenter.z > camera.nearClipPlane && viewportCenter.z < camera.farClipPlane
+                && viewportCenter.x >= 0f && viewportCenter.x <= 1f && viewportCenter.y >= 0f && viewportCenter.y <= 1f;
+            foreach(var renderer in robot.GetComponentsInChildren<Renderer>())
+            {
+                if(!renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer is ParticleSystemRenderer)continue;
+                var bounds=renderer.bounds;
+                for(int corner=0;corner<8;corner++)
+                {
+                    var point=bounds.center+Vector3.Scale(bounds.extents,new Vector3((corner&1)==0?-1:1,(corner&2)==0?-1:1,(corner&4)==0?-1:1));
+                    var viewport=camera.WorldToViewportPoint(point);
+                    if(viewport.z<=0)continue;
+                    minY=Mathf.Min(minY,viewport.y);maxY=Mathf.Max(maxY,viewport.y);
+                }
+            }
+            if(!float.IsInfinity(minY))shot.robotViewportHeight=maxY-minY;
+            var ray=camera.ViewportPointToRay(new Vector3(1,camera.WorldToViewportPoint(center).y,0));
+            var plane=new Plane(Vector3.forward,world.Point(0,0));
+            if(plane.Raycast(ray,out float distance))shot.forwardFlightSeconds=Mathf.Max(0,(ray.GetPoint(distance).x-world.Point(controller.Simulation.Flight.X,0).x)/controller.Spec.Profile.ForwardSpeed);
         }
         static void AssertResolution(int width,int height,string context)
         {

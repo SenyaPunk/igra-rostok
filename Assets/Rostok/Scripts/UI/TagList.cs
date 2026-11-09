@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Rostok.Core;
 using Rostok.Runtime;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace Rostok.UI
@@ -13,6 +14,8 @@ namespace Rostok.UI
         public Label Label, Note, Value;
         public VisualElement Mark, Fill;
         public bool Enabled = true;
+        public bool IsBack;
+        internal NotebookBackRing BackRing;
         public string DisabledReason;
         public Action OnConfirm;
         /// <summary>Для настраиваемых значений: шаг +1 / −1. Если задан, удержание входит в режим правки.</summary>
@@ -37,6 +40,8 @@ namespace Rostok.UI
         public bool Editing { get; private set; }
         public event Action<TagItem> SelectionChanged;
         readonly UiRoot _ui;
+        Action _onBack;
+        readonly NotebookBackInput _backInput = new NotebookBackInput();
 
         public TagList(UiRoot ui, bool scrollable = false)
         {
@@ -47,6 +52,10 @@ namespace Rostok.UI
                 Scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
                 Scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                 Scroll.AddToClassList("rows");
+                Scroll.AddToClassList("rows--scroll");
+                // Reflow (including large text) must preserve the selected row in the viewport.
+                Scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => ScrollToSelection());
+                Scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => ScrollToSelection());
                 Container = Scroll;
             }
             else
@@ -80,6 +89,43 @@ namespace Rostok.UI
             return it;
         }
 
+        /// <summary>The first row of every notebook. The chevron and hold ring are vector UI geometry.</summary>
+        public TagItem AddBack(string label, Action onBack)
+        {
+            _onBack = onBack;
+            var it = Add(label, null, onBack);
+            it.IsBack = true;
+            it.Root.AddToClassList("row--back");
+            var arrow = new NotebookChevron();
+            arrow.AddToClassList("row__back-chevron");
+            it.Root.Insert(0, arrow);
+            it.BackRing = new NotebookBackRing();
+            it.BackRing.AddToClassList("row__back-ring");
+            it.Root.Add(it.BackRing);
+            return it;
+        }
+
+        public void SelectFirstContent() => Select(_items.Count > 1 && _items[0].IsBack ? 1 : 0);
+
+        public void SetBackProgress(float progress)
+        {
+            foreach (var it in _items) if (it.BackRing != null) it.BackRing.Progress = progress;
+        }
+
+        public bool HandleBack(ControlState state, float dt, bool escape = false)
+        {
+            if (_onBack == null) return false;
+            bool triggered = _backInput.Step(state, dt, escape);
+            SetBackProgress(_backInput.Progress);
+            if (triggered)
+            {
+                if (Editing) ExitEdit();
+                else { RostokApp.Instance.Signals.Navigator.WaitForRelease(); RostokApp.Instance.Audio.Play("ui_back"); _onBack(); }
+                return true;
+            }
+            return state == ControlState.Both;
+        }
+
         public TagItem AddValue(string label, Func<string> getValue, Action<int> onAdjust, string note = null)
         {
             var it = Add(label, note);
@@ -103,8 +149,14 @@ namespace Rostok.UI
             if (_items.Count == 0) return;
             Index = (index % _items.Count + _items.Count) % _items.Count;
             Highlight();
-            Scroll?.ScrollTo(_items[Index].Root);
+            ScrollToSelection();
+            Scroll?.schedule.Execute(ScrollToSelection);
             SelectionChanged?.Invoke(_items[Index]);
+        }
+
+        void ScrollToSelection()
+        {
+            if (Scroll != null && Scroll.panel != null && _items.Count > 0) Scroll.ScrollTo(_items[Index].Root);
         }
 
         void Highlight()
@@ -129,6 +181,10 @@ namespace Rostok.UI
         /// <summary>Обработать навигационное событие кадра. Возвращает true, если событие использовано.</summary>
         public bool Handle(NavEvent e, float holdProgress, ControlState heldChannel)
         {
+            var hub = RostokApp.Instance.Signals;
+            if (HandleBack(hub.Current.State, Time.unscaledDeltaTime, UiRoot.BackPressedThisFrame)) return true;
+            var cue = hub.CoachThisFrame;
+            if (_onBack == null && cue != CoachCue.None) { _ui.Toast(CoActivationCoach.TextFor(cue), true); RostokApp.Instance.Audio.Play("coactivation_soft", 0.7f); }
             if (_items.Count == 0) return false;
             var cur = _items[Index];
             SetFill(cur, holdProgress, heldChannel);
@@ -147,8 +203,7 @@ namespace Rostok.UI
                     if (Editing) ExitEdit(); else Confirm();
                     return true;
                 case NavEvent.CoActivation:
-                    _ui.Toast("Обе мышцы сразу не считаются. Расслабься и напряги одну.", true);
-                    audio.Play("coactivation_soft", 0.7f);
+                        // Coaching is emitted only through SignalHub.CoachThisFrame.
                     return true;
             }
             return false;
@@ -169,7 +224,7 @@ namespace Rostok.UI
                 Editing = true;
                 Highlight();
                 audio.Play("ui_toggle");
-                _ui.Toast("Канал 1 — больше, канал 2 — меньше. Удержи, чтобы сохранить.");
+                _ui.Toast(ControlTerms.Current.EditHint);
                 return;
             }
             audio.Play("ui_confirm");
@@ -196,4 +251,71 @@ namespace Rostok.UI
 
         public void RefreshValues() { foreach (var i in _items) i.RefreshValue(); }
     }
+
+    /// <summary>One back action per gesture, with release required on entry and after returning.</summary>
+    public sealed class NotebookBackInput
+    {
+        float _held;
+        bool _ready;
+        public float Progress => Mathf.Clamp01(_held / 2f);
+        public void Reset() { _held = 0f; _ready = false; }
+        public bool Step(ControlState state, float dt, bool escape = false)
+        {
+            if (escape) { Reset(); return true; }
+            if (state == ControlState.Rest) { _held = 0f; _ready = true; return false; }
+            if (!_ready || state != ControlState.Both) { _held = 0f; return false; }
+            _held += Mathf.Max(0, dt);
+            if (_held < 2f) return false;
+            Reset();
+            return true;
+        }
+    }
+
+    sealed class NotebookChevron : VisualElement
+    {
+        public NotebookChevron()
+        {
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += context =>
+            {
+                var p = context.painter2D;
+                p.strokeColor = new Color(.15f, .27f, .18f);
+                p.lineWidth = 3f;
+                p.BeginPath();
+                p.MoveTo(new Vector2(18, 5)); p.LineTo(new Vector2(7, 16)); p.LineTo(new Vector2(18, 27));
+                p.Stroke();
+            };
+        }
+    }
+
+    sealed class NotebookBackRing : VisualElement
+    {
+        float _progress;
+        public float Progress { get => _progress; set { _progress = Mathf.Clamp01(value); MarkDirtyRepaint(); } }
+        public NotebookBackRing()
+        {
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += context =>
+            {
+                var p = context.painter2D;
+                p.lineWidth = 3f;
+                const int steps = 40;
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    p.strokeColor = pass == 0 ? new Color(.2f, .3f, .17f, .2f) : new Color(.16f, .35f, .22f);
+                    int n = pass == 0 ? steps : Mathf.CeilToInt(steps * _progress);
+                    if (n == 0) continue;
+                    p.BeginPath();
+                    for (int i = 0; i <= n; i++)
+                    {
+                        float a = (-90 + 360f * i / steps) * Mathf.Deg2Rad;
+                        var point = new Vector2(18 + Mathf.Cos(a) * 14, 18 + Mathf.Sin(a) * 14);
+                        if (i == 0) p.MoveTo(point); else p.LineTo(point);
+                    }
+                    p.Stroke();
+                }
+            };
+        }
+    }
+
 }

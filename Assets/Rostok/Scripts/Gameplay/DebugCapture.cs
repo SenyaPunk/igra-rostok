@@ -20,7 +20,7 @@ namespace Rostok.Gameplay
     /// reflection only observes lesson state and never completes or teleports a lesson.
     /// </summary>
     [DefaultExecutionOrder(-950)]
-    public sealed class DebugCapture : MonoBehaviour
+    public sealed partial class DebugCapture : MonoBehaviour
     {
         const string CaptureArgument = "-rostokCapture";
         const string SettingsKey = "rostok.settings.v1";
@@ -40,10 +40,28 @@ namespace Rostok.Gameplay
         sealed class Shot
         {
             public string file, scene, phase, lesson, source, sourceSetting;
+            public string level, levelMode;
+            public float simulationSeconds, anchorProgress;
+            public bool anchored, levelCompleted;
+            public int gatesOpened, flowersWatered, commandsCompleted, missingMaterials, missingScripts;
+            public string captionTitle, captionText, captionHint, expectedHint;
+            public string notebookTitle, notebookSelectedLabel, notebookSelectedNote, notebookSelectedValue;
+            public int lessonIndex = -1, notebookSelectedIndex = -1;
+            public float lessonElapsed, targetY, targetStartSeparation;
+            public bool topScrimOnRoot, topScrimFullWidth;
+            public Rect topScrimBounds, rootPanelBounds;
+            public Vector3 cameraPosition;
+            public string calibrationPhase;
+            public float calibrationRest1, calibrationRest2, calibrationMaximum1, calibrationMaximum2;
+            public bool tutorialHintVisible, captionHintVisible;
+            public bool notebookSelectionFullyVisible, notebookHintOverlap;
+            public Rect notebookSelectedBounds, notebookViewportBounds, notebookHintBounds;
             public int width, height, patternPackets, seeds;
             public float seconds, x, y, channel1, channel2;
+            public float previewHalfHeight, previewExpectedSpeed, previewMeasuredSpeed;
             public Vector3 robotPosition, shoulderPosition, innerFingerPosition, outerFingerPosition;
-            public Vector3 podAxis, shoulderAxis, fingerAxis;
+            public Vector3 podAxis, shoulderAxis, fingerAxis, wristAxis, payloadPosition;
+            public float reachWeight, celebrateTime, shoulderAimDeg;
             public Quaternion shoulderRotation, innerFingerRotation, outerFingerRotation, podRotation;
             public bool touchUi, safeUiBoundsPassed, pauseCaptionOverlap, gaugeTextOverlap;
             public Rect safeScreenPixels, safePanelBounds;
@@ -80,6 +98,9 @@ namespace Rostok.Gameplay
             public List<Shot> screenshots = new List<Shot>();
         }
 
+        bool _contractOnly;
+        bool _corridorOnly;
+        bool _controlTermsOnly, _capturePattern, _sproutsOnly, _difficultyChoiceOnly;
         string _folder, _savedSettings, _savedProgress;
         bool _hadSettings, _hadProgress, _restored;
         bool _selectedSourceMode;
@@ -121,8 +142,21 @@ namespace Rostok.Gameplay
             var go = new GameObject("[RostokCapture]");
             DontDestroyOnLoad(go);
             var capture = go.AddComponent<DebugCapture>();
+            capture._rcOnly = Array.IndexOf(args, "-rostokRc") >= 0;
+            capture._flowOnly = Array.IndexOf(args, "-rostokTutorialFlow") >= 0;
+            capture._notebookOnly = Array.IndexOf(args, "-rostokNotebookCapture") >= 0;
+            capture._corridorOnly = Array.IndexOf(args, "-rostokCorridorReveal") >= 0;
+            capture._difficultyChoiceOnly = Array.IndexOf(args, "-rostokDifficultyChoice") >= 0;
+            capture._contractOnly = Array.IndexOf(args, "-rostokContract") >= 0;
+            capture._controlTermsOnly = Array.IndexOf(args, "-rostokControlTerms") >= 0;
+            capture._capturePattern = Array.IndexOf(args, "-rostokPattern") >= 0;
+            capture._sproutsOnly = Array.IndexOf(args, "-rostokSprouts") >= 0;
+            capture._signsOnly = Array.IndexOf(args, "-rostokSigns") >= 0;
+            capture._signLayoutsOnly = Array.IndexOf(args, "-rostokSignLayouts") >= 0;
+            capture._animationsOnly = Array.IndexOf(args, "-rostokAnimations") >= 0;
             capture._folder = Path.GetFullPath(args[index + 1]);
             Directory.CreateDirectory(capture._folder);
+            capture.BackupRcPreferences();
             capture.BackupPreferences();
             Application.quitting += capture.RestorePreferences;
         }
@@ -157,6 +191,7 @@ namespace Rostok.Gameplay
         {
             if (_restored) return;
             _restored = true;
+            RestoreRcPreferences();
             if (_hadSettings) PlayerPrefs.SetString(SettingsKey, _savedSettings); else PlayerPrefs.DeleteKey(SettingsKey);
             if (_hadProgress) PlayerPrefs.SetString(ProgressKey, _savedProgress); else PlayerPrefs.DeleteKey(ProgressKey);
             PlayerPrefs.Save();
@@ -167,7 +202,7 @@ namespace Rostok.Gameplay
             _started = Time.realtimeSinceStartup;
             // Manually unwind nested enumerators so an acceptance failure is reported and exits nonzero.
             var stack = new Stack<IEnumerator>();
-            stack.Push(Run());
+            stack.Push(_rcOnly ? RunRc() : _contractOnly ? RunContract() : _corridorOnly ? RunCorridorReveal() : _flowOnly ? RunTutorialFlow() : _notebookOnly ? RunNotebook() : _sproutsOnly ? CaptureSproutPaging() : (_controlTermsOnly || _difficultyChoiceOnly) ? RunControlTerms() : _signsOnly ? RunSigns() : _signLayoutsOnly ? RunSignLayouts() : _animationsOnly ? RunAnimations() : Run());
             while (stack.Count > 0)
             {
                 object next = null;
@@ -207,6 +242,7 @@ namespace Rostok.Gameplay
             if (_folder == null) return;
             if (!_selectedSourceMode) AttachSource();
             ApplyIntent();
+            ApplyAnimationRig();
         }
 
         IEnumerator Run()
@@ -241,6 +277,7 @@ namespace Rostok.Gameplay
             yield return Capture("05_settings_edit", CancelHold);
             yield return Confirm(); // Leave editing.
             yield return Tap(true); // Source row 0.
+            yield return SettingsCopyScreenshots(menu);
             // An upward notebook tap wraps Control to Back, then Sections to Close.
             yield return Tap(true);
             yield return Confirm();
@@ -249,6 +286,7 @@ namespace Rostok.Gameplay
             yield return Tap(true);
             yield return Tap(true);
             yield return Confirm();
+            yield return FirstRunCalibration(menu);
             yield return Until(() => SceneManager.GetActiveScene().name == "Tutorial", 12f, "Tutorial scene");
             yield return new WaitForSecondsRealtime(0.7f);
             yield return Capture("06_tutorial_intro");
@@ -270,7 +308,9 @@ namespace Rostok.Gameplay
             var controller = UnityEngine.Object.FindFirstObjectByType<TutorialController>();
             if (!controller) throw new InvalidOperationException("TutorialController is missing from Tutorial scene.");
             var tutorial = Read<TutorialRunner>(controller, "_tutorial");
+            bool targetStartShot = false, downTargetShot = false, bandGestureShot = false;
             bool upShot = false, bandShot = false, bothShot = false, deliveryShot = false, bloomShot = false;
+            bool exploreHintShot = false, bandHintShot = false, bothHintShot = false;
             int lastLesson = -2;
             string lastPhase = null;
             float lessonStarted = Time.unscaledTime, phaseStarted = Time.unscaledTime;
@@ -298,12 +338,31 @@ namespace Rostok.Gameplay
                     switch (tutorial.Current.Kind)
                     {
                         case LessonKind.Explore:
+                            if (!exploreHintShot)
+                            {
+                                SetIntent(0f, 0f);
+                                if (tutorial.HintVisible)
+                                {
+                                    yield return CaptureLessonHint("06c_hint_explore", controller, tutorial);
+                                    exploreHintShot = true;
+                                    lessonStarted = Time.unscaledTime;
+                                }
+                                break;
+                            }
                             if (elapsed < 0.55f) SetIntent(0.7f, 0f);
                             else if (elapsed < 0.85f) SetIntent(0f, 0f);
                             else if (elapsed < 1.4f) SetIntent(0f, 0.7f);
                             else SetIntent(0f, 0f);
                             break;
                         case LessonKind.ReachHeight:
+                            if ((!targetStartShot && tutorial.Current.Id == "up") || (!downTargetShot && tutorial.Current.Id == "down"))
+                            {
+                                Require(Mathf.Abs(tutorial.TargetY - flight.Y) >= TutorialRunner.MinimumTargetSeparation - .01f,
+                                    "Height goal starts too close to the robot.");
+                                string goalShot = tutorial.Current.Id == "up" ? "07a_target_start" : "07b_target_down_start";
+                                if (tutorial.Current.Id == "up") targetStartShot = true; else downTargetShot = true;
+                                yield return Capture(goalShot);
+                            }
                             SteerTo(flight, tutorial.TargetY, 1.2f);
                             if (tutorial.Current.Id == "up" && !upShot && Mathf.Abs(flight.Y - tutorial.TargetY) < 0.40f)
                             {
@@ -315,6 +374,22 @@ namespace Rostok.Gameplay
                             SetIntent(0f, 0f);
                             break;
                         case LessonKind.HoldBand:
+                            if (UiRoot.ForceTouch && !bandGestureShot && elapsed > .45f)
+                            {
+                                bandGestureShot = true;
+                                yield return Capture("08a_touch_slide");
+                            }
+                            if (!bandHintShot)
+                            {
+                                SetIntent(0f, 0f);
+                                if (tutorial.HintVisible)
+                                {
+                                    yield return CaptureLessonHint("08b_hint_band", controller, tutorial);
+                                    bandHintShot = true;
+                                    lessonStarted = Time.unscaledTime;
+                                }
+                                break;
+                            }
                             SetIntent(0.42f, 0f);
                             if (!bandShot && elapsed > 0.55f)
                             {
@@ -323,6 +398,17 @@ namespace Rostok.Gameplay
                             }
                             break;
                         case LessonKind.CoActivationDemo:
+                            if (!bothHintShot)
+                            {
+                                SetIntent(0f, 0f);
+                                if (tutorial.HintVisible)
+                                {
+                                    yield return CaptureLessonHint("09b_hint_both", controller, tutorial);
+                                    bothHintShot = true;
+                                    lessonStarted = Time.unscaledTime;
+                                }
+                                break;
+                            }
                             if (elapsed < 0.95f) SetIntent(0.65f, 0.65f); else SetIntent(0f, 0f);
                             if (!bothShot && elapsed > 0.5f)
                             {
@@ -353,7 +439,8 @@ namespace Rostok.Gameplay
                     }
                     if (phase == "Results")
                     {
-                        if (!upShot || !bandShot || !bothShot || !deliveryShot || !bloomShot)
+                        if (!upShot || !bandShot || !bothShot || !deliveryShot || !bloomShot
+                            || !exploreHintShot || !bandHintShot || !bothHintShot)
                             throw new InvalidOperationException("One or more tutorial capture checkpoints were skipped.");
                         Require(_perfFinished && _performance.frames > 30, "Delivery performance window was not captured.");
                         yield return new WaitForSecondsRealtime(0.4f);
@@ -364,6 +451,8 @@ namespace Rostok.Gameplay
                         yield return Capture("13_difficulty");
                         yield return RigCloseups(controller);
                         yield return PatternScreenshots();
+                        yield return AboutScreenshots();
+                        yield return CalibrationEdgeScreenshots();
                         Require(_manifest.screenshots.Count >= 16, "The acceptance run did not produce every requested frame.");
                         yield break;
                     }
@@ -371,6 +460,86 @@ namespace Rostok.Gameplay
                 yield return null;
             }
             throw new TimeoutException("Tutorial signal scenario did not reach Results within 150 seconds.");
+        }
+
+        // These probes navigate the same shipped notebook callbacks as the base scenario.
+        // They finish at Control/source row 0, preserving the original 22-frame route.
+        IEnumerator SettingsCopyScreenshots(MainMenuScreen menu)
+        {
+            Require(SettingsList(menu).Index == 0 && !SettingsList(menu).Editing,
+                "Copy probes must start at the Control signal-source row.");
+            for (int i = 0; i < 5; i++) yield return Tap(false);
+            Require(SettingsList(menu).Index == 5
+                && SettingsList(menu).Items[5].Label.text == "Задержка срабатывания", "Activation delay row was not selected.");
+            yield return CaptureNotebook("04b_activation_delay", menu);
+            yield return Tap(false);
+            yield return CaptureNotebook("04c_hold_to_select", menu);
+            yield return Tap(false);
+            yield return Tap(false);
+            yield return CaptureNotebook("04i_calibration_entry", menu);
+            yield return Tap(false);
+            Require(SettingsList(menu).Index == SettingsList(menu).Items.Count - 1, "Control bottom row was not selected.");
+            yield return CaptureNotebook("04d_control_bottom", menu);
+            yield return Confirm(); // Back to Sections / Control.
+
+            yield return Tap(false);
+            yield return Confirm(); // Training.
+            yield return CaptureNotebook("04e_training_settings", menu);
+            yield return Tap(true); // First row wraps to Back.
+            yield return Confirm();
+            yield return Tap(false);
+            yield return Confirm(); // Sound.
+            yield return CaptureNotebook("04f_sound_settings", menu);
+            yield return Tap(true);
+            yield return Confirm();
+            yield return Tap(false);
+            yield return Confirm(); // Accessibility.
+            yield return CaptureNotebook("04g_comfort_settings", menu);
+            yield return Tap(true);
+            yield return CaptureNotebook("04h_comfort_bottom", menu);
+            yield return Confirm();
+            for (int i = 0; i < 3; i++) yield return Tap(true);
+            yield return Confirm(); // Control/source row 0 again.
+            Require(SettingsList(menu).Index == 0 && !SettingsList(menu).Editing,
+                "Copy probes did not restore Control/source row 0.");
+        }
+
+        IEnumerator CaptureNotebook(string name, MainMenuScreen menu)
+        {
+            SetIntent(0f, 0f);
+            yield return new WaitForSecondsRealtime(.25f); // Allow scheduled ScrollTo and layout to settle.
+            Require(!SettingsList(menu).Editing, "Notebook copy capture unexpectedly edits a setting.");
+            yield return Capture(name);
+            var shot = _manifest.screenshots[_manifest.screenshots.Count - 1];
+            Require(shot.notebookSelectedIndex >= 0 && shot.notebookSelectionFullyVisible,
+                "Selected notebook row is clipped in " + name);
+            Require(!shot.notebookHintOverlap, "Selected notebook row overlaps its bottom instruction in " + name);
+        }
+
+        IEnumerator CaptureLessonHint(string name, TutorialController controller, TutorialRunner tutorial)
+        {
+            var ui = UnityEngine.Object.FindFirstObjectByType<UiRoot>();
+            string expected = ui.TouchInput && !string.IsNullOrEmpty(tutorial.Current.TouchHint)
+                ? tutorial.Current.TouchHint : tutorial.Current.Hint;
+            var hint = ui.Safe.Q<Label>(className: "caption__hint");
+            yield return Until(() => tutorial.HintVisible && IsVisible(hint) && hint.text == expected,
+                2f, "naturally delayed lesson hint " + tutorial.Current.Id);
+            Require(Read<float>(controller, "_lessonClock") >= TutorialRunner.HintDelay,
+                "Lesson hint appeared before its real inactivity delay.");
+            yield return new WaitForSecondsRealtime(.15f);
+            yield return Capture(name);
+            var shot = _manifest.screenshots[_manifest.screenshots.Count - 1];
+            Require(shot.captionHintVisible && shot.captionHint == expected,
+                "Rendered caption does not contain the expected input-specific hint in " + name);
+        }
+
+        static bool IsVisible(VisualElement element)
+        {
+            if (element == null || element.panel == null) return false;
+            for (var current = element; current != null; current = current.parent)
+                if (current.resolvedStyle.display == DisplayStyle.None || current.resolvedStyle.visibility != Visibility.Visible
+                    || current.resolvedStyle.opacity <= .01f) return false;
+            return element.worldBound.width > 0f && element.worldBound.height > 0f;
         }
 
         static void SubmitPauseButton()
@@ -634,6 +803,80 @@ namespace Rostok.Gameplay
             SetIntent(0f, 0f);
         }
 
+        IEnumerator FirstRunCalibration(MainMenuScreen menu)
+        {
+            var calibration = Read<CalibrationScreen>(menu, "_calibration");
+            Require(calibration.IsOpen, "First launch must offer calibration before the tutorial.");
+            SetIntent(0f, 0f);
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return Capture("05a_calibration_offer");
+            SetIntent(.85f, 0f);
+            yield return Until(() => calibration.Session != null, 5f, "calibration begin via first channel");
+            SetIntent(0f, 0f);
+            yield return Until(() => calibration.IsMeasuring, 3f, "release before rest sample");
+            yield return CaptureCalibration("05b_calibration_rest", calibration);
+            yield return Until(() => calibration.Session.Phase == CalibrationPhase.Channel1, 5f, "3 second rest measurement");
+            SetIntent(.92f, 0f);
+            yield return new WaitForSecondsRealtime(.25f);
+            yield return CaptureCalibration("05c_calibration_channel1", calibration);
+            yield return Until(() => calibration.Session.Phase == CalibrationPhase.Channel2, 4f, "2 second first muscle measurement");
+            SetIntent(0f, .88f);
+            yield return new WaitForSecondsRealtime(.25f);
+            yield return CaptureCalibration("05d_calibration_channel2", calibration);
+            yield return Until(() => calibration.Session.IsComplete, 4f, "2 second second muscle measurement");
+            SetIntent(0f, 0f);
+            yield return new WaitForSecondsRealtime(.3f);
+            Require(calibration.Session.HasUsableRange, "Emulator calibration must have a usable range.");
+            var measured = calibration.Session.BuildSettings();
+            Require(Mathf.Abs(RostokApp.Instance.Settings.Channels.Threshold1 - measured.Threshold1) < .0001f &&
+                Mathf.Abs(RostokApp.Instance.Settings.Channels.Threshold2 - measured.Threshold2) < .0001f,
+                "Calibration must save both independently calculated thresholds.");
+            yield return CaptureCalibration("05e_calibration_saved", calibration);
+            SetIntent(.8f, 0f);
+            yield return Until(() => SceneManager.GetActiveScene().name == "Tutorial", 6f, "continue after calibration");
+            SetIntent(0f, 0f);
+        }
+
+        IEnumerator CaptureCalibration(string name, CalibrationScreen calibration)
+        {
+            yield return Capture(name);
+            var shot = _manifest.screenshots[_manifest.screenshots.Count - 1];
+            shot.calibrationPhase = calibration.Session.Phase.ToString();
+            shot.calibrationRest1 = calibration.Session.Rest1; shot.calibrationRest2 = calibration.Session.Rest2;
+            shot.calibrationMaximum1 = calibration.Session.Maximum1; shot.calibrationMaximum2 = calibration.Session.Maximum2;
+            WriteManifest();
+        }
+
+        IEnumerator AboutScreenshots()
+        {
+            _selectedSourceMode = false;
+            SetIntent(0f, 0f);
+            SceneManager.LoadScene("MainMenu");
+            yield return new WaitForSecondsRealtime(1f);
+            AttachSource();
+            for (int i = 0; i < 3; i++) yield return Tap(false);
+            yield return Confirm();
+            var menu = UnityEngine.Object.FindFirstObjectByType<MainMenuScreen>();
+            yield return Tap(false);
+            yield return Tap(false);
+            yield return Confirm(); // Notebook -> About.
+            Require(Read<bool>(menu, "_aboutOpen"), "Signals must open About from the main menu notebook.");
+            yield return Capture("17_about");
+            yield return Confirm(); // Team / purpose document.
+            yield return Capture("17a_about_purpose");
+            yield return Confirm(); // Contents.
+            yield return Tap(false);
+            yield return Confirm(); // Assets credit document.
+            yield return Tap(false); // Scroll through the actual document.
+            yield return Capture("17b_about_licenses");
+            yield return Confirm(); // Contents.
+            var about = Read<AboutScreen>(menu, "_about");
+            var list = Read<TagList>(about, "_list");
+            while (list.Index < list.Items.Count - 1) yield return Tap(false);
+            yield return Confirm();
+            Require(!Read<bool>(menu, "_aboutOpen"), "About must close via a signal hold.");
+        }
+
         static TagList SettingsList(MainMenuScreen menu) => Read<TagList>(Read<SettingsScreen>(menu, "_settings"), "_list");
 
         static void Require(bool condition, string message)
@@ -674,15 +917,48 @@ namespace Rostok.Gameplay
                 shot.phase = Read<object>(controller, "_phase").ToString();
                 var tutorial = Read<TutorialRunner>(controller, "_tutorial");
                 shot.lesson = tutorial.Current?.Id;
+                shot.lessonIndex = tutorial.Index;
+                shot.lessonElapsed = Read<float>(controller, "_lessonClock");
+                shot.targetY = tutorial.TargetY;
+                shot.targetStartSeparation = Mathf.Abs(tutorial.TargetY - Read<FlightModel>(controller, "_flight").Y);
+                shot.tutorialHintVisible = tutorial.HintVisible;
+                var lessonUi = controller.GetComponent<UiRoot>();
+                if (tutorial.Current != null)
+                    shot.expectedHint = lessonUi != null && lessonUi.TouchInput && !string.IsNullOrEmpty(tutorial.Current.TouchHint)
+                        ? tutorial.Current.TouchHint : tutorial.Current.Hint;
                 var flight = Read<FlightModel>(controller, "_flight");
                 shot.x = flight.X; shot.y = flight.Y;
                 shot.seeds = flight.Seeds.FindAll(seed => seed.Collected).Count;
+            }
+            var level = UnityEngine.Object.FindFirstObjectByType<Rostok.Gameplay.Levels.LevelController>();
+            if (level && level.Simulation != null && level.Spec != null)
+            {
+                var sim = level.Simulation;
+                shot.level = level.Spec.Id; shot.phase = level.PhaseName; shot.levelMode = sim.Mode.ToString();
+                shot.simulationSeconds = sim.Time; shot.x = sim.Flight.X; shot.y = sim.Flight.Y;
+                shot.anchored = sim.IsAnchored; shot.anchorProgress = sim.AnchorRestProgress;
+                shot.levelCompleted = sim.Finished; shot.seeds = sim.Result.SeedsCollected;
+                shot.gatesOpened = sim.Result.GatesOpened; shot.flowersWatered = sim.Result.FlowersWatered;
+                shot.commandsCompleted = sim.Result.CommandsCompleted;
+            }
+            if (_rcOnly)
+            {
+                foreach (var renderer in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    foreach (var material in renderer.sharedMaterials)
+                        if (!material || !material.shader || material.shader.name == "Hidden/InternalErrorShader") shot.missingMaterials++;
+                foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
+                    foreach (var component in root.GetComponentsInChildren<Component>(true)) if (!component) shot.missingScripts++;
             }
             var rig = UnityEngine.Object.FindFirstObjectByType<RobotRig>();
             if (rig)
             {
                 shot.robotPosition = rig.transform.position;
-                shot.podAxis = rig.PodTiltAxis; shot.shoulderAxis = rig.ShoulderAxis; shot.fingerAxis = rig.FingerAxis;
+                shot.podAxis = rig.PodTiltAxis; shot.fingerAxis = rig.FingerAxis;
+                Read<Quaternion>(rig, "_shoulderAim").ToAngleAxis(out shot.shoulderAimDeg, out shot.shoulderAxis);
+                shot.wristAxis = rig.WristAxis;
+                shot.reachWeight = Read<float>(rig, "_reachWeight");
+                shot.celebrateTime = Read<float>(rig, "_celebrateT");
+                if (rig.PayloadSocket) shot.payloadPosition = rig.PayloadSocket.position;
                 var shoulder = Read<Transform>(rig, "_shoulder");
                 var inner = Read<Transform>(rig, "_fingerIn");
                 var outer = Read<Transform>(rig, "_fingerOut");
@@ -692,6 +968,21 @@ namespace Rostok.Gameplay
                 if (outer) { shot.outerFingerPosition = outer.position; shot.outerFingerRotation = outer.localRotation; }
                 if (pod) shot.podRotation = pod.localRotation;
             }
+            var rootUi = UnityEngine.Object.FindFirstObjectByType<UiRoot>();
+            if (rootUi != null)
+            {
+                shot.rootPanelBounds = rootUi.Root.worldBound;
+                var top = rootUi.Root.Q<VisualElement>(className: "scrim--top");
+                if (top != null && IsVisible(top))
+                {
+                    shot.topScrimBounds = top.worldBound;
+                    shot.topScrimOnRoot = top.parent == rootUi.Root;
+                    shot.topScrimFullWidth = Mathf.Abs(top.worldBound.xMin - rootUi.Root.worldBound.xMin) < 1f &&
+                        Mathf.Abs(top.worldBound.xMax - rootUi.Root.worldBound.xMax) < 1f;
+                    Require(shot.topScrimOnRoot && shot.topScrimFullWidth, "Lesson scrim must cover the root display width.");
+                }
+            }
+            if (UnityEngine.Camera.main) shot.cameraPosition = UnityEngine.Camera.main.transform.position;
             AuditUi(shot);
             afterRequest?.Invoke();
             _manifest.screenshots.Add(shot);
@@ -710,7 +1001,13 @@ namespace Rostok.Gameplay
             shot.safeScreenPixels = UiRoot.EffectiveSafeArea;
             shot.safePanelBounds = ui.Safe.worldBound;
             Require(shot.safeScreenPixels.width > 0 && shot.safeScreenPixels.height > 0, "Safe insets consume the entire screen.");
+            shot.captionTitle = ui.Safe.Q<Label>(className: "caption__title")?.text;
+            shot.captionText = ui.Safe.Q<Label>(className: "caption__text")?.text;
+            var hint = ui.Safe.Q<Label>(className: "caption__hint");
+            shot.captionHintVisible = IsVisible(hint);
+            shot.captionHint = shot.captionHintVisible ? hint.text : null;
             AuditElement(ui.Safe, shot, true);
+            AuditNotebook(shot);
             var caption = ui.Safe.Q(className: "caption");
             var pause = ui.Safe.Q<Button>(className: "pause-button");
             shot.pauseCaptionOverlap = caption != null && pause != null && caption.worldBound.Overlaps(pause.worldBound);
@@ -730,6 +1027,75 @@ namespace Rostok.Gameplay
             shot.safeUiBoundsPassed = shot.uiBoundsIssues.Count == 0;
             if (!shot.safeUiBoundsPassed)
                 Debug.LogWarning("[RostokCapture] UI_BOUNDS " + shot.file + ": " + string.Join("; ", shot.uiBoundsIssues));
+        }
+
+        static void AuditNotebook(Shot shot)
+        {
+            TagList list = null;
+            CalibrationScreen calibrationOpen = null;
+            var menu = UnityEngine.Object.FindFirstObjectByType<MainMenuScreen>();
+            if (menu && Read<bool>(menu, "_settingsOpen")) list = SettingsList(menu);
+            if (menu && Read<bool>(menu, "_metaOpen")) list = menu.MetaNotebook.List;
+            if (menu)
+            {
+                var calibration = Read<CalibrationScreen>(menu, "_calibration");
+                if (Read<bool>(menu, "_settingsOpen"))
+                    calibration = Read<CalibrationScreen>(Read<SettingsScreen>(menu, "_settings"), "_calibration");
+                if (calibration != null && calibration.IsOpen) { calibrationOpen = calibration; list = Read<TagList>(calibration, "_backList"); }
+            }
+            var controller = UnityEngine.Object.FindFirstObjectByType<TutorialController>();
+            if (controller && Read<object>(controller, "_phase").ToString() == "Paused")
+                list = Read<TagList>(controller, "_pauseList");
+            var level = UnityEngine.Object.FindFirstObjectByType<Rostok.Gameplay.Levels.LevelController>();
+            if (level && level.PhaseName != "Playing" && level.PhaseName != "Selection")
+                list = Read<TagList>(level, "_choices");
+            if (list == null || list.Items.Count == 0) return;
+            var item = list.Items[list.Index];
+            if (!IsVisible(item.Root)) return;
+            shot.notebookSelectedIndex = list.Index;
+            shot.notebookSelectedLabel = item.Label?.text;
+            shot.notebookSelectedNote = item.Note?.text;
+            shot.notebookSelectedValue = item.Value?.text;
+            shot.notebookSelectedBounds = item.Root.worldBound;
+            var viewport = calibrationOpen != null ? Read<ScrollView>(calibrationOpen, "_scroll").contentViewport.worldBound
+                : list.Scroll != null ? list.Scroll.contentViewport.worldBound : list.Container.worldBound;
+            shot.notebookViewportBounds = viewport;
+            shot.notebookSelectionFullyVisible = item.Root.worldBound.xMin >= viewport.xMin - 1f
+                && item.Root.worldBound.xMax <= viewport.xMax + 1f
+                && item.Root.worldBound.yMin >= viewport.yMin - 1f
+                && item.Root.worldBound.yMax <= viewport.yMax + 1f;
+            VisualElement page = item.Root;
+            while (page != null && !page.ClassListContains("notebook")) page = page.parent;
+            if (page != null)
+            {
+                shot.notebookTitle = page.Q<Label>(className: "notebook__title")?.text;
+                var hint = page.Q<Label>(className: "notebook__hint");
+                if (IsVisible(hint))
+                {
+                    shot.notebookHintBounds = hint.worldBound;
+                    var overlap = Intersect(item.Root.worldBound, hint.worldBound);
+                    shot.notebookHintOverlap = overlap.width > 1f && overlap.height > 1f;
+                }
+            }
+            if (calibrationOpen != null && page != null)
+            {
+                foreach (var footer in page.Query<Label>(className: "calibration-footer").ToList())
+                {
+                    var bounds = footer.worldBound; var paper = page.worldBound;
+                    if (bounds.xMin < paper.xMin || bounds.xMax > paper.xMax || bounds.yMax > paper.yMax)
+                        shot.uiBoundsIssues.Add("Calibration footer outside notebook: " + footer.text);
+                    var intersection = Intersect(item.Root.worldBound, bounds);
+                    if (intersection.width > 1 && intersection.height > 1) shot.notebookHintOverlap = true;
+                }
+                foreach (var label in page.Query<Label>().ToList())
+                    if (IsVisible(label) && label.resolvedStyle.whiteSpace == WhiteSpace.NoWrap)
+                    {
+                        float required = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined).x;
+                        if (required > label.contentRect.width + 2) shot.uiBoundsIssues.Add("Calibration text exceeds its line: " + label.text);
+                    }
+            }
+            if (!shot.notebookSelectionFullyVisible) shot.uiBoundsIssues.Add("Selected notebook row is clipped: " + shot.notebookSelectedLabel);
+            if (shot.notebookHintOverlap) shot.uiBoundsIssues.Add("Selected notebook row overlaps bottom instruction: " + shot.notebookSelectedLabel);
         }
 
         static void AuditElement(VisualElement element, Shot shot, bool ancestorsVisible, Rect? ancestorClip = null)

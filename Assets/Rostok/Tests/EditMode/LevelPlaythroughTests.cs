@@ -40,6 +40,30 @@ namespace Rostok.Tests
             Assert.That(first.Result.Stars, Is.EqualTo(second.Result.Stars));
         }
 
+        [TestCase(DifficultyLevel.Gentle, true)]
+        [TestCase(DifficultyLevel.Normal, true)]
+        [TestCase(DifficultyLevel.Precise, true)]
+        [TestCase(DifficultyLevel.Gentle, false)]
+        [TestCase(DifficultyLevel.Normal, false)]
+        [TestCase(DifficultyLevel.Precise, false)]
+        public void AllRoutes_FinishAndBalanceBothChannels(DifficultyLevel difficulty, bool action3Available)
+        {
+            foreach (string id in LevelCatalog.Ids)
+            {
+                var sim = Play(LevelCatalog.Create(id, difficulty, .5f, action3Available));
+                var result = sim.Result;
+                TestContext.Progress.WriteLine($"BALANCE,{difficulty},{action3Available},{id},time={result.Time:0.00},channel1={result.Channel1Seconds:0.00},channel2={result.Channel2Seconds:0.00},both={result.BothSeconds:0.00},rest={result.RestSeconds:0.00},fraction1={result.Channel1Fraction:0.0000}");
+                Assert.That(sim.Finished, Is.True, id);
+                Assert.That(result.Channel1Fraction, Is.InRange(.35f,.65f), id);
+                Assert.That(result.FlowersWatered, Is.EqualTo(sim.Spec.Flowers.Count), id);
+                Assert.That(result.GatesOpened, Is.EqualTo(sim.Spec.Sluices.Count), id);
+                Assert.That(result.CommandsCompleted, Is.EqualTo(sim.Spec.FinalCommands.Count), id);
+                Assert.That(result.AnchorsGrabbed, Is.GreaterThanOrEqualTo(sim.Spec.Anchors.Count), id);
+                Assert.That(result.Channel1Seconds + result.Channel2Seconds + result.BothSeconds + result.RestSeconds, Is.EqualTo(result.Time).Within(.1f), id);
+                if (!action3Available) Assert.That(result.BothSeconds, Is.Zero, id);
+            }
+        }
+
         public static LevelSimulation Play(LevelSpec spec)
         {
             var sim = new LevelSimulation(spec);
@@ -49,18 +73,19 @@ namespace Rostok.Tests
             int frames = 0;
             while (!sim.Finished && !sim.IsPaused && sim.Time < 240f && frames++ < 12020)
             {
+                if (!spec.Action3Available) while (flower < spec.Flowers.Count && sim.FlowerWatered[flower]) flower++;
                 ProcessedSignal signal;
                 if (heldAnchor >= 0)
                 {
                     anchorTime += Dt;
-                    if (anchorTime < 0.72f) signal = Signal(ControlState.Both);
-                    else { heldAnchor = -1; signal = Signal(ControlState.Rest); }
+                    if (anchorTime < (spec.Action3Available ? 0.72f : 1.2f)) signal = Signal(spec.Action3Available ? ControlState.Both : ControlState.Rest);
+                    else { heldAnchor = -1; signal = Signal(spec.Action3Available ? ControlState.Rest : ControlState.Up); }
                 }
                 else if (TryAnchor(sim, anchorsUsed, out heldAnchor))
                 {
                     anchorTime = Dt;
                     anchorsUsed[heldAnchor] = true;
-                    signal = Signal(ControlState.Both);
+                    signal = Signal(spec.Action3Available ? ControlState.Both : ControlState.Rest);
                 }
                 else if (sim.NearbySluiceIndex >= 0)
                 {
@@ -70,9 +95,11 @@ namespace Rostok.Tests
                 else if (spec.FinalCommands.Count > 0 && sim.Flight.X >= spec.FinishX - 1.5f && sim.CurrentCommandIndex < spec.FinalCommands.Count)
                 {
                     var command = spec.FinalCommands[sim.CurrentCommandIndex];
-                    signal = Signal(command.Channel, (command.Min + command.Max) * 0.5f);
+                    signal = Signal(sim.CurrentCommandChannel, (command.Min + command.Max) * 0.5f);
                 }
-                else if (flower < spec.Flowers.Count && (flowerStage > 0 ||
+                else if (!spec.Action3Available && sim.Mode == LevelMode.Watering && sim.NearbyFlowerIndex >= 0)
+                { var target = spec.Flowers[sim.NearbyFlowerIndex]; signal = Signal(ControlState.Up, (target.Min + target.Max) * .5f); }
+                else if (spec.Action3Available && flower < spec.Flowers.Count && (flowerStage > 0 ||
                     Math.Abs(sim.Flight.X - spec.Flowers[flower].X) <= 1f && Math.Abs(sim.Flight.Y - spec.Flowers[flower].Y) < 0.65f))
                 {
                     var target = spec.Flowers[flower];

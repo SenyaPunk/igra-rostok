@@ -1,9 +1,9 @@
-# Asset provenance
+# Модели, растения и графика
 
-Models, plants, environment, UI textures and robot beauty render are supplied by the Росток Claude handoff. Only scene-used optimized GLB files are included. Blender/FBX authoring originals remain outside this project.
+Модели, растения, окружение, текстуры интерфейса и рендер робота мы получили в исходном комплекте «Ростка». В проект включены оптимизированные GLB, которые используются в сценах. Исходники Blender/FBX хранятся отдельно.
 
-Music and effects attribution is in Audio-CREDITS.md; bundled font licenses are Lora-OFL.txt and Nunito-OFL.txt. Catalog excerpts preserve native Blender bounds, sockets and interaction metadata; the GLB files are already exported as glTF Y-up. Robot material metadata is retained in robot-material-manifest.json.
+Авторы музыки и звуков указаны в Audio-CREDITS.md. Лицензии шрифтов: Lora-OFL.txt и Nunito-OFL.txt. В каталогах сохранены размеры объектов Blender, точки крепления и параметры взаимодействий. GLB экспортированы в glTF Y-up. Параметры материалов робота перечислены в robot-material-manifest.json.
 
-AppIcon.png is a centered square crop of the handoff robot beauty render, resized to 1024×1024.
+Для AppIcon.png мы взяли центральный квадрат рендера робота и изменили размер до 1024×1024.
 
-Audio license text from the Kenney distribution is bundled as [Kenney-Interface-Sounds-LICENSE.txt](Kenney-Interface-Sounds-LICENSE.txt). Per-file processing, attribution and SHA256 are retained in [Audio-processing-summary.json](Audio-processing-summary.json). Original audio/source-page archives remain in the external `rostok-game-assets/_src/audio/` provenance folder.
+Текст лицензии из комплекта Kenney: [Kenney-Interface-Sounds-LICENSE.txt](Kenney-Interface-Sounds-LICENSE.txt). Обработка каждого аудиофайла, авторство и SHA256: [Audio-processing-summary.json](Audio-processing-summary.json). Оригиналы звука и сохранённые страницы источников находятся в отдельном комплекте `rostok-game-assets/_src/audio/`.

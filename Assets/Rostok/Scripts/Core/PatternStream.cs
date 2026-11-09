@@ -123,13 +123,16 @@ namespace Rostok.Core
     public sealed class PatternStreamDecoder
     {
         public const float StaleSeconds = 0.2f;
+        public bool HoldLastWhenStale;
+        public bool AllowAction3 = true;
         public float FollowSeconds = 0.06f;   // постоянная интерполяции к цели
         public float DecaySeconds = 0.25f;    // гашение при потере связи
 
-        readonly Queue<(float up, float down)> _window = new Queue<(float, float)>(3);
+        readonly Queue<(float extension, float flexion, float turn)> _window = new Queue<(float, float, float)>(3);
         long _lastDeviceTs = long.MinValue;
         float _sinceLastPacket = 999f;
         float _targetUp, _targetDown;
+        float _axis, _turn;
         public float Up { get; private set; }
         public float Down { get; private set; }
         public int PacketsAccepted { get; private set; }
@@ -140,7 +143,7 @@ namespace Rostok.Core
         public void Reset()
         {
             _window.Clear(); _lastDeviceTs = long.MinValue; _sinceLastPacket = 999f;
-            _targetUp = _targetDown = Up = Down = 0f; LastDeviceDeltaMs = 0f;
+            _targetUp = _targetDown = _axis = _turn = Up = Down = 0f; LastDeviceDeltaMs = 0f;
         }
 
         /// <summary>Принять пакет. Пакеты со старым или повторным временем МК отбрасываются.</summary>
@@ -153,18 +156,27 @@ namespace Rostok.Core
 
             float sum = p.Neutral + p.Flexion + p.Extension + p.Pronation + p.Supination + p.Adduction + p.Abduction;
             if (sum <= 1e-4f) { PacketsRejected++; return false; }
-            float ext = p.Extension / sum, flex = p.Flexion / sum;
-            // Softmax-доли: управление пропорционально уверенности, а вектор — разности (ТЗ).
-            float axis = flex - ext;                         // + вниз, − вверх
-            float strength = Math.Max(ext, flex);
-            float up = axis < 0 ? Remap(strength, -axis) : 0f;
-            float down = axis > 0 ? Remap(strength, axis) : 0f;
-            // Совместная активация в потоке СПППР не выражается разностью; её моделирует высокая доля обоих классов.
-            if (ext > 0.3f && flex > 0.3f) { up = Remap(ext, ext); down = Remap(flex, flex); }
-
             if (_window.Count == 3) _window.Dequeue();
-            _window.Enqueue((up, down));
-            _targetUp = Median(0); _targetDown = Median(1);
+            _window.Enqueue((p.Extension / sum, p.Flexion / sum, AllowAction3 ? Math.Max(p.Pronation, p.Supination) / sum : 0f));
+            // Wait for three samples after reset; a classifier error in the first
+            // or second packet must not become an immediate turn command either.
+            if (_window.Count < 3)
+            {
+                _targetUp = _targetDown = 0f;
+                PacketsAccepted++;
+                return true;
+            }
+            // Median in class-confidence space: one turn error cannot create Both even
+            // when its neighbours are different (extension followed by flexion).
+            float ext = Median(0), flex = Median(1), turn = Median(2);
+            float axis = flex - ext;
+            float strength = Math.Max(ext, flex);
+            _targetUp = axis < 0 ? Remap(strength, -axis) : 0f;
+            _targetDown = axis > 0 ? Remap(strength, axis) : 0f;
+            // Действие 3 — пронация или супинация, а не смесь противоположных классов.
+            if (turn >= 0.45f && turn > ext && turn > flex)
+                _targetUp = _targetDown = Remap(turn, turn);
+
             PacketsAccepted++;
             return true;
         }
@@ -182,7 +194,7 @@ namespace Rostok.Core
         {
             var arr = new float[_window.Count];
             int i = 0;
-            foreach (var w in _window) arr[i++] = which == 0 ? w.up : w.down;
+            foreach (var w in _window) arr[i++] = which == 0 ? w.extension : which == 1 ? w.flexion : w.turn;
             Array.Sort(arr);
             return arr[arr.Length / 2];
         }
@@ -192,18 +204,22 @@ namespace Rostok.Core
         {
             if (!(dt > 0f)) return new SignalFrame(Up, Down);
             _sinceLastPacket += dt;
-            if (Stale)
+            if (HoldLastWhenStale && _sinceLastPacket > SignalConnection.HoldAfter) return new SignalFrame(Up, Down);
+            bool decay = Stale && !HoldLastWhenStale;
+            float k = MathUtil.ExpAlpha(dt, decay ? DecaySeconds : FollowSeconds);
+            float targetAxis = decay ? 0f : _targetUp - _targetDown;
+            float targetTurn = decay ? 0f : Math.Min(_targetUp, _targetDown);
+            // A signed axis passes through zero on a change of direction. Smoothing
+            // two exclusive channels independently would invent a third gesture.
+            _axis += (targetAxis - _axis) * k;
+            _turn += (targetTurn - _turn) * k;
+            if (decay)
             {
-                float k = MathUtil.ExpAlpha(dt, DecaySeconds);
-                Up += (0f - Up) * k; Down += (0f - Down) * k;
-                if (Up < 0.002f) Up = 0f;
-                if (Down < 0.002f) Down = 0f;
+                if (Math.Abs(_axis) < 0.002f) _axis = 0f;
+                if (_turn < 0.002f) _turn = 0f;
             }
-            else
-            {
-                float k = MathUtil.ExpAlpha(dt, FollowSeconds);
-                Up += (_targetUp - Up) * k; Down += (_targetDown - Down) * k;
-            }
+            Up = _turn + Math.Max(0f, _axis);
+            Down = _turn + Math.Max(0f, -_axis);
             return new SignalFrame(Up, Down);
         }
     }
@@ -257,6 +273,14 @@ namespace Rostok.Core
             float rest = Math.Max(0.05f, 1f - Math.Max(ext, flex));
             p.Neutral = rest; p.Extension = ext; p.Flexion = flex;
             p.Pronation = 0.03f; p.Supination = 0.03f; p.Adduction = 0.02f; p.Abduction = 0.02f;
+            // W+S или касание обеих колб выражает один распознаваемый жест — супинацию.
+            if (_intentUp > 0f && _intentDown > 0f)
+            {
+                float turn = 0.02f + 0.9f * Math.Min(_intentUp, _intentDown);
+                p.Extension = p.Flexion = 0.02f;
+                p.Supination = turn;
+                p.Neutral = Math.Max(0.05f, 1f - turn);
+            }
             if (_rng.NextDouble() < MisclassProbability)
             {
                 var wrong = (Gesture)_rng.Next(0, 7);

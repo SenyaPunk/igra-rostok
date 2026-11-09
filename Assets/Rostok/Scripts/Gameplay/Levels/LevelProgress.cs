@@ -6,8 +6,8 @@ using UnityEngine;
 namespace Rostok.Gameplay.Levels
 {
     /// <summary>
-    /// Локальное открытие комнат. Ключи отделены от PlayerProgress, чтобы ветка мета-систем
-    /// могла заменить хранилище без миграции общих полей и сцены.
+    /// Локальное открытие комнат и лучшие звёзды. Отдельные ключи сохраняют
+    /// совместимость с PlayerProgress, где хранится прогресс обучения.
     /// </summary>
     public static class LevelProgress
     {

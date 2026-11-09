@@ -51,15 +51,19 @@ namespace Rostok.Gameplay
         {
             foreach (var s in _signs) if (s) Destroy(s.gameObject);
             _signs.Clear(); _entries.Clear();
+            // Keep a fifth main-menu entry above the footer, including its suspension hooks.
+            float fit = entries.Count > 4 ? 0.85f : 1f;
             for (int i = 0; i < entries.Count; i++)
             {
                 var e = entries[i];
-                var sign = Instantiate(SignPrefab, Top.position + Vector3.down * Spacing * i, Top.rotation, transform);
+                var sign = Instantiate(SignPrefab, Top.position + Vector3.down * (Spacing * fit) * i, Top.rotation, transform);
+                sign.transform.localScale *= fit;
                 sign.name = "Sign_" + i;
-                sign.SetText(e.Label, e.Note);
+                // Пояснение к пункту показывается крупно слева (masthead), на табличке — только название: без обрезанных строк.
+                sign.SetText(e.Label, e.Note); // Note stays hidden; recommendation still styles the rim.
                 sign.SetEnabled(e.Enabled);
-                // Лёгкая асимметрия: таблички висят чуть вразнобой, как в настоящей оранжерее.
-                sign.transform.position += new Vector3(((i * 37) % 5 - 2) * 0.04f, 0f, ((i * 53) % 3 - 1) * 0.05f);
+                // Aligned fixed posts form one continuous bracket from the top sign to the floor.
+                sign.ConfigureSupport(Spacing * fit, i == entries.Count - 1, 0f);
                 _signs.Add(sign); _entries.Add(e);
             }
             Index = 0;
@@ -114,13 +118,21 @@ namespace Rostok.Gameplay
                         ConfirmCurrent();
                         break;
                     case NavEvent.CoActivation:
-                        Message?.Invoke("Обе мышцы сразу не считаются. Расслабься и напряги одну.", true);
-                        audio.Play("coactivation_soft", 0.7f);
+                        // Coaching is emitted only through SignalHub.CoachThisFrame.
                         break;
                 }
             }
+            var cue = RostokApp.Instance.Signals.CoachThisFrame;
+            if (cue != CoachCue.None) { Message?.Invoke(CoActivationCoach.TextFor(cue), true); audio.Play("coactivation_soft", 0.7f); }
             for (int i = 0; i < _signs.Count; i++) _signs[i].SetProgress(i == Index ? holdProgress : 0f, held == ControlState.Down);
-            if (Robot) { Robot.SetReach(_pendingAction >= 0f ? 1f : holdProgress); }
+            // Клешня тянется к краю выбранной таблички по мере удержания; после подтверждения держит её до действия.
+            if (Robot)
+            {
+                var sign = _signs[Index];
+                Vector3 grip = sign.GripPoint ? sign.GripPoint.position : sign.transform.position;
+                float w = _pendingAction >= 0f ? 1f : Mathf.SmoothStep(0f, 1f, holdProgress);
+                Robot.SetReachTarget(w > 0.001f ? grip : (Vector3?)null, w);
+            }
         }
 
         /// <summary>Касание таблички (для сопровождающего, если разрешено).</summary>
@@ -144,7 +156,7 @@ namespace Rostok.Gameplay
                 Message?.Invoke(entry.DisabledReason ?? "Пока недоступно", false);
                 return;
             }
-            _signs[Index].Confirmed();
+            _signs[Index].Confirmed(Robot ? Robot.transform.position : _signs[Index].transform.position);
             Robot?.Grip(true);
             audio.Play("ui_confirm");
             _pending = entry.OnConfirm;
@@ -160,6 +172,7 @@ namespace Rostok.Gameplay
                 if (_pendingAction < 0f)
                 {
                     Robot?.Grip(false);
+                    Robot?.SetReachTarget(null, 0f);
                     var a = _pending; _pending = null;
                     a?.Invoke();
                 }

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "runtime": ".NET 8.0.33",
+  "sample_hz": 60,
+  "dt_seconds": 0.016666668,
+  "timing": "First post-step sample is t=dt. Input changes just after t=0 sample; worst sampling phase. Warmup=120 frames. No render, sensor or transport wall-clock delay.",
+  "core_sha256": "0ff583f5181092ec7161c89f9e350dbdaa06afa8e525851a0529895f552c8be1",
+  "results": [
+    {
+      "scenario": "channel_up_0.80",
+      "state_frame": 4,
+      "velocity_frame": 4,
+      "state_ms": 66.66667014360428,
+      "velocity_ms": 66.66667014360428
+    },
+    {
+      "scenario": "channel_down_0.80",
+      "state_frame": 4,
+      "velocity_frame": 4,
+      "state_ms": 66.66667014360428,
+      "velocity_ms": 66.66667014360428
+    },
+    {
+      "scenario": "channel_up_0.40",
+      "state_frame": 4,
+      "velocity_frame": 4,
+      "state_ms": 66.66667014360428,
+      "velocity_ms": 66.66667014360428
+    },
+    {
+      "scenario": "channel_up_0.15",
+      "state_frame": 7,
+      "velocity_frame": 7,
+      "state_ms": 116.66667275130749,
+      "velocity_ms": 116.66667275130749
+    },
+    {
+      "scenario": "channel_both_0.80",
+      "state_frame": 4,
+      "velocity_frame": null,
+      "state_ms": 66.66667014360428,
+      "velocity_ms": null
+    },
+    {
+      "scenario": "channel_up_hold_300ms",
+      "state_frame": 18,
+      "velocity_frame": 18,
+      "state_ms": 300.00001564621925,
+      "velocity_ms": 300.00001564621925
+    },
+    {
+      "scenario": "pattern_clean_20ms",
+      "state_frame": 7,
+      "velocity_frame": 7,
+      "state_ms": 116.66667275130749,
+      "velocity_ms": 116.66667275130749
+    },
+    {
+      "scenario": "pattern_clean_100ms",
+      "state_frame": 11,
+      "velocity_frame": 11,
+      "state_ms": 183.33334289491177,
+      "velocity_ms": 183.33334289491177
+    },
+    {
+      "scenario": "pattern_emulator_seed_12345",
+      "state_frame": 13,
+      "velocity_frame": 13,
+      "state_ms": 216.6666779667139,
+      "velocity_ms": 216.6666779667139
+    }
+  ]
+}

@@ -182,19 +182,21 @@ namespace Rostok.Tests
             Assert.IsTrue(m.Blocked);
         }
 
-        [Test] public void FullRoute_CanBeCompleted_WithSimpleController()
+        [TestCase(30)]
+        [TestCase(60)]
+        public void FullRoute_CanBeCompleted_WithSimpleController(int fps)
         {
             var m = Make();
             m.Seeds.Add(new FlightSeed(15f, 1.5f));
             var p = new SignalProcessor(new ChannelSettings());
             bool delivered = false;
-            for (int i = 0; i < 60 * 120 && !delivered; i++)
+            for (int i = 0; i < fps * 120 && !delivered; i++)
             {
                 float lookAhead = m.Route.CenterAt(System.Math.Min(m.Route.Length, m.X + 1.2f));
                 float err = lookAhead - m.Y;
                 var raw = err > 0.15f ? new SignalFrame(0.55f, 0f) : err < -0.15f ? new SignalFrame(0f, 0.55f) : SignalFrame.Rest;
-                var s = p.Step(raw, 1f / 60f);
-                m.Step(s, 1f / 60f);
+                var s = p.Step(raw, 1f / fps);
+                m.Step(s, 1f / fps);
                 foreach (var e in m.Events) if (e == FlightEvent.Delivered) delivered = true;
             }
             Assert.IsTrue(delivered, $"Маршрут не пройден: x={m.X:F2}, y={m.Y:F2}");
@@ -223,7 +225,7 @@ namespace Rostok.Tests
                     case LessonKind.Explore: raw = (guard % 120) < 30 ? new SignalFrame(0.5f, 0) : (guard % 120) < 60 ? SignalFrame.Rest : (guard % 120) < 90 ? new SignalFrame(0, 0.5f) : SignalFrame.Rest; break;
                     case LessonKind.ReachHeight: raw = System.Math.Abs(tut.TargetY - y) > 0.2f ? (tut.TargetY > y ? new SignalFrame(0.6f, 0) : new SignalFrame(0, 0.6f)) : SignalFrame.Rest; break;
                     case LessonKind.HoldRest: raw = SignalFrame.Rest; break;
-                    case LessonKind.HoldBand: raw = new SignalFrame((profile.BandMin + profile.BandMax) / 2f, 0); break;
+                    case LessonKind.HoldBand: raw = l.Channel == ControlState.Up ? new SignalFrame((profile.BandMin + profile.BandMax) / 2f, 0) : new SignalFrame(0, (profile.BandMin + profile.BandMax) / 2f); break;
                     case LessonKind.CoActivationDemo: raw = tut.Progress < 0.5f ? new SignalFrame(0.6f, 0.6f) : SignalFrame.Rest; break;
                 }
                 var s = proc.Step(raw, dt);
@@ -234,6 +236,84 @@ namespace Rostok.Tests
                 if (e == TutorialEvent.LessonCompleted) tut.Advance(y);
             }
             Assert.IsTrue(tut.Finished, $"Обучение застряло на уроке {tut.Current?.Id}");
+
+            // Reaction starts at the task prompt and waits for the requested signal.
+            tut = new TutorialRunner(new System.Collections.Generic.List<Lesson> {
+                new Lesson { Kind = LessonKind.HoldBand, Channel = ControlState.Up, HoldSeconds = .2f },
+                new Lesson { Kind = LessonKind.CoActivationDemo, HoldSeconds = .2f }
+            });
+            tut.Begin(0f);
+            var rest = new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0);
+            var wrongForce = new ProcessedSignal(.95f, 0, true, false, ControlState.Up, 1f, 0);
+            float band = (profile.BandMin + profile.BandMax) * .5f;
+            var correct = new ProcessedSignal(band, 0, true, false, ControlState.Up, .5f, 0);
+            tut.Step(rest, 0f, .4f, profile);
+            tut.Step(wrongForce, 0f, .2f, profile);
+            Assert.IsNull(tut.LastReaction, "Слишком сильный сигнал ещё не является правильным ответом");
+            tut.Step(correct, 0f, .1f, profile);
+            Assert.AreEqual(.7f, tut.LastReaction.Value, .00001f);
+            tut.Step(correct, 0f, .1f, profile);
+            tut.Advance(0f);
+            Assert.IsNull(tut.LastReaction, "Новый урок сбрасывает реакцию");
+            tut.Step(correct, 0f, .3f, profile);
+            Assert.IsNull(tut.LastReaction, "Для задания двух мышц одиночный канал не является ответом");
+            var both = new ProcessedSignal(.6f, .6f, true, true, ControlState.Both, .6f, .6f);
+            tut.Step(both, 0f, .1f, profile);
+            Assert.AreEqual(.4f, tut.LastReaction.Value, .00001f);
+
+        }
+
+        [Test] public void ReachTarget_StaysInsideStation()
+        {
+            var lessons = new System.Collections.Generic.List<Lesson> { new Lesson { Id = "up", Kind = LessonKind.ReachHeight, Channel = ControlState.Up, TargetOffset = 1.6f } };
+            var tut = new TutorialRunner(lessons) { MinTargetY = 1.25f, MaxTargetY = 3.95f };
+            tut.Begin(3.9f);
+            Assert.LessOrEqual(tut.TargetY, 3.95f, "Кольцо не должно уходить выше станции");
+            var up = new ProcessedSignal(0.6f, 0, true, false, ControlState.Up, 0.6f, 0);
+            bool done = false;
+            for (int i = 0; i < 120 && !done; i++) done = tut.Step(up, 3.95f, 1f / 60f, DifficultyProfile.For(DifficultyLevel.Normal)) == TutorialEvent.LessonCompleted;
+            Assert.IsTrue(done, "Урок «Вверх» должен проходиться, даже если робот начал высоко");
+            lessons[0] = new Lesson { Id = "down", Kind = LessonKind.ReachHeight, Channel = ControlState.Down, TargetOffset = -1.6f };
+            tut = new TutorialRunner(lessons) { MinTargetY = 1.25f, MaxTargetY = 3.95f };
+            tut.Begin(0.95f);
+            Assert.GreaterOrEqual(tut.TargetY, 1.25f, "Кольцо не должно уходить ниже станции");
+            var down = new ProcessedSignal(0, 0.6f, false, true, ControlState.Down, 0, 0.6f);
+            done = false;
+            for (int i = 0; i < 120 && !done; i++) done = tut.Step(down, 1.25f, 1f / 60f, DifficultyProfile.For(DifficultyLevel.Normal)) == TutorialEvent.LessonCompleted;
+            Assert.IsTrue(done, "Урок «Вниз» должен проходиться, даже если робот начал низко");
+        }
+
+        [Test] public void Coach_IgnoresShortOverlaps_AndRateLimits()
+        {
+            var c = new CoActivationCoach();
+            int warns = 0;
+            // 20 коротких перекрытий по 0.2 с — без текста
+            for (int k = 0; k < 20; k++) { for (int i = 0; i < 12; i++) if (c.Step(ControlState.Both, 1f / 60f) != CoachCue.None) warns++; c.Step(ControlState.Up, 0.3f); }
+            Assert.AreEqual(0, warns, "Короткие перекрытия не должны вызывать предупреждение");
+            // два долгих эпизода подряд с интервалом 2 с — одно предупреждение (кулдаун 8 с)
+            for (int k = 0; k < 2; k++) { for (int i = 0; i < 40; i++) if (c.Step(ControlState.Both, 1f / 60f) == CoachCue.Warn) warns++; c.Step(ControlState.Rest, 2f); }
+            Assert.AreEqual(1, warns);
+            // третий долгий эпизод в окне 45 с — развёрнутый совет
+            CoachCue last = CoachCue.None;
+            for (int i = 0; i < 40; i++) { var q = c.Step(ControlState.Both, 1f / 60f); if (q != CoachCue.None) last = q; }
+            Assert.AreEqual(CoachCue.None, last, "Развёрнутый совет тоже должен соблюдать интервал 8 с");
+            c.Step(ControlState.Rest, 4f);
+            for (int i = 0; i < 40; i++) { var q = c.Step(ControlState.Both, 1f / 60f); if (q != CoachCue.None) last = q; }
+            Assert.AreEqual(CoachCue.Tip, last);
+            c.Step(ControlState.Rest, 8f);
+            for (int i = 0; i < 40; i++) Assert.AreNotEqual(CoachCue.Tip, c.Step(ControlState.Both, 1f / 60f), "Совет показывается один раз за сессию");
+        }
+
+        [Test] public void Processor_SwitchOverlap_IsNotBoth()
+        {
+            var p = new SignalProcessor(new ChannelSettings { SmoothingSeconds = 0f, MinActivationSeconds = 0f });
+            for (int i = 0; i < 10; i++) p.Step(new SignalFrame(0.6f, 0f), 1f / 60f);
+            // 3 кадра (50 мс) обе мышцы — переключение, остаётся Up
+            for (int i = 0; i < 3; i++) Assert.AreEqual(ControlState.Up, p.Step(new SignalFrame(0.6f, 0.6f), 1f / 60f).State);
+            // дольше 0.1 с — уже совместное сокращение
+            ControlState s = ControlState.Up;
+            for (int i = 0; i < 6; i++) s = p.Step(new SignalFrame(0.6f, 0.6f), 1f / 60f).State;
+            Assert.AreEqual(ControlState.Both, s);
         }
 
         [Test] public void WrongInput_DoesNotCompleteRestLesson()

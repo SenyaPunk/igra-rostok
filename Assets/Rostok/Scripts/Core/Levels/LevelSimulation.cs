@@ -8,6 +8,14 @@ namespace Rostok.Core.Levels
     public sealed class LevelSimulation
     {
         public LevelSpec Spec { get; }
+        public bool Action3Available => Spec.Action3Available;
+        public bool UsesHoverHooks => Spec.UsesHoverHooks;
+        public bool UsesAction3Commands => Spec.UsesAction3Commands;
+        public const float NeutralAnchorSeconds = 0.8f;
+        public float AnchorRestProgress => MathUtil.Clamp01(_neutralAnchorTime / NeutralAnchorSeconds);
+        public int NearbyAnchorIndex { get; private set; } = -1;
+        public ControlState CurrentCommandChannel => CurrentCommandIndex >= Spec.FinalCommands.Count ? ControlState.Rest : !UsesAction3Commands && Spec.FinalCommands[CurrentCommandIndex].Channel == ControlState.Both ? ControlState.Rest : Spec.FinalCommands[CurrentCommandIndex].Channel;
+        public float CurrentCommandHoldSeconds => CurrentCommandIndex >= Spec.FinalCommands.Count ? 0f : !UsesAction3Commands && Spec.FinalCommands[CurrentCommandIndex].Channel == ControlState.Both ? NeutralAnchorSeconds : Spec.FinalCommands[CurrentCommandIndex].HoldSeconds;
         public FlightModel Flight { get; }
         public DifficultyProfile Profile => Spec.Profile;
         public float Time { get; private set; }
@@ -27,15 +35,19 @@ namespace Rostok.Core.Levels
         public int NearbySluiceIndex { get; private set; } = -1;
         public int NearbyFlowerIndex { get; private set; } = -1;
         public IReadOnlyList<GameEvent> Events => _events;
+        public bool GateFirstTry(int index) => index >= 0 && index < _gateFailed.Length && !_gateFailed[index];
 
         readonly IGameEventSink _sink;
         readonly float _sessionTimeOffset;
         readonly SignalPauseDetector _pause = new SignalPauseDetector();
+        readonly CoContractionResolver _movementPolicy = new CoContractionResolver();
         readonly List<GameEvent> _events = new List<GameEvent>();
-        readonly float[] _sprinklerCooldown, _anchorReachTime, _flowerAccuracy;
+        readonly float[] _sprinklerCooldown, _anchorReachTime, _flowerAccuracy, _gateRest;
+        readonly bool[] _gateRestSent;
         readonly bool[] _anchorSlipped, _gateAttempted, _gateFailed, _flowerMissed;
         bool _previousBoth, _bothIntentional, _bothPaused, _bothCommand, _commandReacted;
-        float _bothSeconds, _anchorStarted, _commandClock;
+        float _bothSeconds, _anchorStarted, _commandClock, _neutralAnchorTime;
+        int _neutralAnchor = -1, _anchorMustLeave = -1;
 
         public LevelSimulation(LevelSpec spec, IGameEventSink sink = null, float sessionTimeOffset = 0f)
         {
@@ -52,6 +64,7 @@ namespace Rostok.Core.Levels
             _anchorReachTime = new float[spec.Anchors.Count]; _anchorSlipped = new bool[spec.Anchors.Count];
             for (int i = 0; i < _anchorReachTime.Length; i++) _anchorReachTime[i] = -1f;
             _gateAttempted = new bool[spec.Sluices.Count]; _gateFailed = new bool[spec.Sluices.Count];
+            _gateRest = new float[spec.Sluices.Count]; _gateRestSent = new bool[spec.Sluices.Count];
             Result.SeedsTotal = spec.Seeds.Count; Result.FlowersTotal = spec.Flowers.Count;
             Emit(GameEventType.LevelStarted);
         }
@@ -75,9 +88,21 @@ namespace Rostok.Core.Levels
         void Tick(ProcessedSignal signal, float dt)
         {
             Time += dt; Result.Time = Time;
+            switch (signal.State)
+            {
+                case ControlState.Up: Result.Channel1Seconds += dt; break;
+                case ControlState.Down: Result.Channel2Seconds += dt; break;
+                case ControlState.Both: Result.BothSeconds += dt; break;
+                default: Result.RestSeconds += dt; break;
+            }
+            // Movement policy does not change the physical signal recorded above or used by precision tasks.
+            var flightSignal = _movementPolicy.Resolve(signal, Spec.CoContraction);
             int anchor = FindAnchor();
+            NearbyAnchorIndex = anchor;
+            if (_anchorMustLeave >= 0 && !WithinAnchor(_anchorMustLeave)) _anchorMustLeave = -1;
+            bool neutralAnchorPending = UsesHoverHooks && UpdateNeutralAnchor(anchor, signal.State, dt);
             bool finalStation = AtFinalStation();
-            bool both = signal.State == ControlState.Both;
+            bool both = UsesAction3Commands && signal.State == ControlState.Both;
             if (both)
             {
                 if (!_previousBoth)
@@ -88,7 +113,7 @@ namespace Rostok.Core.Levels
                 if (!IsAnchored && anchor >= 0)
                 {
                     ActiveAnchorIndex = anchor; _anchorStarted = Time; _bothIntentional = true;
-                    Result.IntentionalCoActivations++;
+                    Result.IntentionalCoActivations++; Result.AnchorsGrabbed++;
                     Emit(GameEventType.AnchorGrab, Math.Max(0f, Time - _anchorReachTime[anchor]));
                 }
                 if (finalStation && CurrentCommandIndex < Spec.FinalCommands.Count &&
@@ -96,10 +121,12 @@ namespace Rostok.Core.Levels
             }
             else
             {
-                if (IsAnchored)
+                if (IsAnchored && (!UsesHoverHooks || signal.State != ControlState.Rest))
                 {
+                    if (UsesHoverHooks) _anchorMustLeave = ActiveAnchorIndex;
                     Emit(GameEventType.AnchorRelease, Time - _anchorStarted);
                     ActiveAnchorIndex = -1;
+                    _neutralAnchor = -1; _neutralAnchorTime = 0f;
                 }
                 if (_previousBoth && !_bothIntentional && !_bothPaused && !_bothCommand)
                 {
@@ -117,29 +144,37 @@ namespace Rostok.Core.Levels
                 }
             }
             _previousBoth = both;
-            if (_pause.Step(signal.State, dt, IsAnchored))
+            if (Action3Available && _pause.Step(signal.State, dt, IsAnchored))
             {
                 _bothPaused = true; IsPaused = true; Emit(GameEventType.PauseOpened); return;
             }
 
             float force = ExternalForce();
-            if (!IsAnchored && anchor >= 0 && Math.Abs(force) > 0.05f && !_anchorSlipped[anchor])
+            if (!IsAnchored && !neutralAnchorPending && anchor >= 0 && Math.Abs(force) > 0.05f && !_anchorSlipped[anchor])
             {
                 _anchorSlipped[anchor] = true; Result.AnchorSlips++; Emit(GameEventType.AnchorSlip);
             }
             NearbySluiceIndex = FindSluice();
             bool atGate = NearbySluiceIndex >= 0;
+            for (int i = 0; i < Spec.Sluices.Count; i++)
+            {
+                if (SluiceOpen[i] || _gateRestSent[i] || Math.Abs(Flight.X - Spec.Sluices[i].X) > 5f) continue;
+                _gateRest[i] = signal.State == ControlState.Rest ? _gateRest[i] + dt : 0f;
+                if (_gateRest[i] + .00001f < 3f) continue;
+                _gateRestSent[i] = true; Emit(GameEventType.RestHoldCompleted, _gateRest[i]);
+            }
             if (atGate) UpdateSluice(NearbySluiceIndex, signal, dt);
+            if (!UsesAction3Commands) UpdateAutomaticWateringMode();
             UpdateFlowers(signal, dt);
             if (finalStation) UpdateFinal(signal, dt);
 
-            Flight.ExternalVerticalVelocity = IsAnchored || Mode == LevelMode.Watering ? 0f : force;
+            Flight.ExternalVerticalVelocity = IsAnchored || neutralAnchorPending || Mode == LevelMode.Watering ? 0f : force;
             Flight.ForwardEnabled = !atGate && !finalStation;
             float allowed = Spec.Profile.CorridorHalfHeight - FlightModel.RobotRadius;
             Flight.MinY = Spec.Route.CenterAt(Flight.X) - allowed;
             Flight.MaxY = Spec.Route.CenterAt(Flight.X) + allowed;
-            bool freeze = IsAnchored || Mode == LevelMode.Watering || both;
-            ProcessedSignal movement = freeze ? BothSignal : atGate || finalStation ? RestSignal : signal;
+            bool freeze = IsAnchored || neutralAnchorPending || Mode == LevelMode.Watering || both;
+            ProcessedSignal movement = freeze ? BothSignal : atGate || finalStation ? RestSignal : flightSignal;
             Flight.Step(movement, dt);
             // Ни один шаг не может проскочить сквозь закрытый шлюз.
             for (int i = 0; i < Spec.Sluices.Count; i++)
@@ -161,6 +196,40 @@ namespace Rostok.Core.Levels
                 Result.CalculateStars();
                 Emit(GameEventType.LevelCompleted, stars: Result.Stars);
             }
+        }
+
+        bool UpdateNeutralAnchor(int anchor, ControlState state, float dt)
+        {
+            if (anchor < 0 || anchor == _anchorMustLeave || state != ControlState.Rest || Mode == LevelMode.Watering)
+            { _neutralAnchor = -1; _neutralAnchorTime = 0f; return false; }
+            if (_neutralAnchor != anchor) { _neutralAnchor = anchor; _neutralAnchorTime = 0f; }
+            _neutralAnchorTime += dt;
+            if (!IsAnchored && _neutralAnchorTime + 0.00001f >= NeutralAnchorSeconds)
+            {
+                ActiveAnchorIndex = anchor; _anchorStarted = Time; Result.AnchorsGrabbed++;
+                Emit(GameEventType.AnchorGrab, Math.Max(0f, Time - _anchorReachTime[anchor]));
+            }
+            return true;
+        }
+
+        void UpdateAutomaticWateringMode()
+        {
+            var next = LevelMode.Flight;
+            for (int i = 0; i < Spec.Flowers.Count; i++)
+            {
+                var f = Spec.Flowers[i];
+                if (!FlowerWatered[i] && !_flowerMissed[i] && Time <= f.OpenUntil && Math.Abs(Flight.X - f.X) <= 1.4f && Math.Abs(Flight.Y - f.Y) <= 0.85f)
+                { next = LevelMode.Watering; break; }
+            }
+            if (Mode == next) return;
+            Mode = next; Emit(GameEventType.ModeSwitched, Mode == LevelMode.Watering ? 1f : 0f);
+        }
+
+        bool WithinAnchor(int index)
+        {
+            var anchor = Spec.Anchors[index];
+            float dx = Flight.X - anchor.X, dy = Flight.Y - anchor.Y;
+            return dx * dx + dy * dy <= anchor.Radius * anchor.Radius;
         }
 
         int FindAnchor()
@@ -268,15 +337,16 @@ namespace Rostok.Core.Levels
                 // Окно пропущено: та же команда предлагается заново, растение не становится недостижимым.
                 _commandClock = 0f; CommandProgress = 0f; _commandReacted = false;
             }
-            float strength = command.Channel == ControlState.Up ? signal.Intensity1 : command.Channel == ControlState.Down ? signal.Intensity2 : 0f;
-            bool valid = signal.State == command.Channel && (command.Channel == ControlState.Rest || command.Channel == ControlState.Both ||
+            ControlState channel = CurrentCommandChannel;
+            float strength = channel == ControlState.Up ? signal.Intensity1 : channel == ControlState.Down ? signal.Intensity2 : 0f;
+            bool valid = signal.State == channel && (channel == ControlState.Rest || channel == ControlState.Both ||
                 strength >= command.Min && strength <= command.Max);
             if (!valid) { CommandProgress = 0f; return; }
             if (!_commandReacted) { Emit(GameEventType.Reaction, _commandClock); _commandReacted = true; }
             CommandProgress += dt;
-            if (CommandProgress + 0.00001f < command.HoldSeconds) return;
-            Emit(command.Channel == ControlState.Rest ? GameEventType.RestHoldCompleted : GameEventType.BandHoldCompleted, CommandProgress);
-            if (command.Channel == ControlState.Both) { Result.IntentionalCoActivations++; _bothIntentional = true; }
+            if (CommandProgress + 0.00001f < CurrentCommandHoldSeconds) return;
+            Emit(channel == ControlState.Rest ? GameEventType.RestHoldCompleted : GameEventType.BandHoldCompleted, CommandProgress);
+            if (channel == ControlState.Both) { Result.IntentionalCoActivations++; _bothIntentional = true; }
             CurrentCommandIndex++; Result.CommandsCompleted++; CommandProgress = 0f; _commandClock = 0f; _commandReacted = false;
         }
 

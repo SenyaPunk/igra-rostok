@@ -1,49 +1,164 @@
-using System.Collections.Generic;
 using Rostok.Core;
+using Rostok.Runtime;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Rostok.Gameplay
 {
-    /// <summary>
-    /// Показывает маршрут полёта: пунктир средней линии (как на концептах) и мягкие границы коридора.
-    /// Точки и границы — простые объекты из префабов, назначенных сценой.
-    /// </summary>
+    /// <summary>One route presentation for lessons and levels: permanent trail, local walls, touch flash.</summary>
     public sealed class CorridorView : MonoBehaviour
     {
+        // Retained so existing scenes and level builders keep their serialized references.
         public GameObject DotPrefab;
-        public LineRenderer TopEdge;
-        public LineRenderer BottomEdge;
-        public float DotSpacing = 0.45f;
-        public float Depth = 0f;
+        public LineRenderer TopEdge, BottomEdge, TopGlow, BottomGlow;
+        public MeshFilter Fill;
+        public float DotSpacing = .45f;
+        public float Depth;
 
-        readonly List<GameObject> _dots = new List<GameObject>();
+        const int Bands = 7; // fill, two glows, two edges, trail glow, dashed trail
+        Mesh _ribbon;
+        Material _material;
+        FlightRoute _route;
+        DifficultyLevel _mode;
+        bool _always, _shown, _outside;
+        float _halfHeight, _speed, _x, _y, _touchX, _touchTime;
+        bool _touchTop;
+        Vector3 _origin;
+        float[] _samples;
+        Color[] _colors;
+        CorridorAlpha[] _alphas;
+        static readonly Color Mint = new Color(.44f, .83f, .69f);
+        static readonly Color Amber = new Color(1f, .57f, .12f);
+
+        public float LocalEdgeAlpha => CorridorReveal.EdgeTarget(_route, _x, _x, _y,
+            _halfHeight - FlightModel.RobotRadius, _speed, _mode, _always);
+        public float TouchSecondsRemaining => _touchTime;
 
         public void Hide()
         {
-            foreach (var d in _dots) if (d) Destroy(d);
-            _dots.Clear();
+            _shown = false;
             if (TopEdge) TopEdge.enabled = false;
             if (BottomEdge) BottomEdge.enabled = false;
+            if (TopGlow) TopGlow.enabled = false;
+            if (BottomGlow) BottomGlow.enabled = false;
+            if (Fill) Fill.gameObject.SetActive(false);
         }
 
         public void Show(FlightRoute route, float halfHeight, Vector3 origin)
         {
-            Hide();
-            int steps = Mathf.Max(2, Mathf.CeilToInt(route.Length / 0.25f));
-            var top = new Vector3[steps + 1];
-            var bottom = new Vector3[steps + 1];
-            for (int i = 0; i <= steps; i++)
+            var settings = RostokApp.Instance.Settings;
+            Show(route, halfHeight, origin, settings.Difficulty, settings.Accessibility.ShowCorridor);
+        }
+
+        public void Show(FlightRoute route, float halfHeight, Vector3 origin, DifficultyLevel mode,
+            bool alwaysVisible = false, bool firstDelivery = false, float forwardSpeed = 0f)
+        {
+            _mode = mode; _speed = forwardSpeed > 0f ? forwardSpeed : DifficultyProfile.For(mode).ForwardSpeed;
+            _always = alwaysVisible || firstDelivery;
+            _x = 0; _y = route.CenterAt(0); _touchTime = 0; _outside = false;
+            Draw(route, halfHeight, origin);
+        }
+
+        public void ShowPreview(FlightRoute route, float halfHeight, Vector3 origin)
+        {
+            if (_shown && ReferenceEquals(_route, route) && Mathf.Abs(_halfHeight - halfHeight) < .0001f && _origin == origin && _always) return;
+            _mode = DifficultyLevel.Gentle; _speed = 1.4f; _always = true;
+            _x = 0; _y = route.CenterAt(0);
+            Draw(route, halfHeight, origin);
+        }
+
+        void Draw(FlightRoute route, float halfHeight, Vector3 origin)
+        {
+            Hide(); _route = route; _halfHeight = halfHeight; _origin = origin;
+            if (!Fill || !TopEdge) return;
+            if (!_material)
             {
-                float x = route.Length * i / steps;
-                float c = route.CenterAt(x);
-                top[i] = origin + new Vector3(x, c + halfHeight, Depth);
-                bottom[i] = origin + new Vector3(x, c - halfHeight, Depth);
+                _material = new Material(TopEdge.sharedMaterial) { name = "Corridor vertex tint" };
+                _material.SetInt("_Cull", (int)CullMode.Off);
+                var renderer = Fill.GetComponent<MeshRenderer>();
+                renderer.sharedMaterial = _material;
+                renderer.shadowCastingMode = ShadowCastingMode.Off; renderer.receiveShadows = false;
             }
-            if (TopEdge) { TopEdge.enabled = true; TopEdge.positionCount = top.Length; TopEdge.SetPositions(top); }
-            if (BottomEdge) { BottomEdge.enabled = true; BottomEdge.positionCount = bottom.Length; BottomEdge.SetPositions(bottom); }
-            if (DotPrefab)
-                for (float x = 0.8f; x < route.Length; x += DotSpacing)
-                    _dots.Add(Instantiate(DotPrefab, origin + new Vector3(x, route.CenterAt(x), Depth), Quaternion.identity, transform));
+            int steps = Mathf.Max(2, Mathf.CeilToInt(route.Length / .18f));
+            int count = steps + 1;
+            _samples = new float[count]; _alphas = new CorridorAlpha[count];
+            var vertices = new Vector3[count * 2 * Bands];
+            _colors = new Color[vertices.Length];
+            var triangles = new System.Collections.Generic.List<int>(steps * 6 * Bands);
+            for (int band = 0; band < Bands; band++)
+            {
+                float offset = band == 1 || band == 3 ? halfHeight : band == 2 || band == 4 ? -halfHeight : 0;
+                float width = band == 0 ? halfHeight * 2 : band <= 2 ? .11f : band <= 4 ? .024f : band == 5 ? .13f : .045f;
+                float z = band == 0 ? .06f : band <= 2 ? .03f : band >= 5 ? -.015f : 0;
+                for (int i = 0; i < count; i++)
+                {
+                    float x = route.Length * i / steps;
+                    _samples[i] = x;
+                    var center = origin + new Vector3(x, route.CenterAt(x) + offset, Depth + z);
+                    int v = (band * count + i) * 2;
+                    vertices[v] = Fill.transform.InverseTransformPoint(center + Vector3.up * width * .5f);
+                    vertices[v + 1] = Fill.transform.InverseTransformPoint(center - Vector3.up * width * .5f);
+                    if (i == steps || (band >= 5 && i % 3 == 2)) continue;
+                    triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 1);
+                    triangles.Add(v + 2); triangles.Add(v + 3); triangles.Add(v + 1);
+                }
+            }
+            for (int i = 0; i < count; i++) _alphas[i] = new CorridorAlpha(TargetAt(_samples[i]));
+            if (!_ribbon) { _ribbon = new Mesh { name = "Flight corridor and pollen trail" }; _ribbon.MarkDynamic(); }
+            _ribbon.Clear(); _ribbon.vertices = vertices; _ribbon.SetTriangles(triangles, 0); _ribbon.RecalculateBounds();
+            Fill.sharedMesh = _ribbon; Fill.gameObject.SetActive(true); _shown = true;
+            UpdateFlight(_x, _y, 0);
+        }
+
+        float TargetAt(float x) => CorridorReveal.EdgeTarget(_route, x, _x, _y,
+            _halfHeight - FlightModel.RobotRadius, _speed, _mode, _always);
+
+        /// <summary>Coordinates are route-local. Call once per simulation step; dt=0 preserves a paused flash.</summary>
+        public void UpdateFlight(float x, float y, float dt)
+        {
+            _x = x; _y = y;
+            if (!_shown) return;
+            _touchTime = Mathf.Max(0, _touchTime - dt);
+            int count = _samples.Length;
+            for (int i = 0; i < count; i++)
+            {
+                float sx = _samples[i];
+                float edge = _alphas[i].Step(TargetAt(sx), dt);
+                float flash = _touchTime > 0 ? 1f - CorridorReveal.SmoothStep(.45f, 1.4f, Mathf.Abs(sx - _touchX)) : 0;
+                // Flash lasts 0.4 s, with a short fade on release.
+                flash *= Mathf.Min(1, _touchTime / .08f);
+                for (int band = 0; band < Bands; band++)
+                {
+                    float touch = band == 0 || (band == 1 || band == 3 ? _touchTop : !_touchTop) ? flash : 0;
+                    float alpha = Mathf.Max(edge, touch * .8f);
+                    if (band == 0) alpha *= .13f;
+                    else if (band <= 2) alpha *= .20f;
+                    else if (band >= 5) alpha = CorridorReveal.TrailAlpha(sx, _x, _speed, _mode) * (band == 5 ? .22f : 1f);
+                    var color = band >= 5 ? Mint : Color.Lerp(Mint, Amber, touch);
+                    color.a = alpha;
+                    int v = (band * count + i) * 2;
+                    _colors[v] = _colors[v + 1] = color;
+                }
+            }
+            _ribbon.colors = _colors;
+        }
+
+        public void NotifyTouch(float x, float y)
+        {
+            _touchX = x; _touchTop = y >= _route.CenterAt(x); _touchTime = .4f;
+        }
+
+        // Compatibility for level clients; a contact onset flashes once, not for the entire blocked period.
+        public void SetOutside(bool outside)
+        {
+            if (outside && !_outside && _route != null) NotifyTouch(_x, _y);
+            _outside = outside;
+        }
+
+        void OnDestroy()
+        {
+            if (_ribbon) Destroy(_ribbon);
+            if (_material) Destroy(_material);
         }
     }
 }
