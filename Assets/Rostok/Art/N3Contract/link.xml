@@ -1,0 +1,7 @@
+<linker>
+  <assembly fullname="Rostok.Core">
+    <type fullname="Rostok.Core.Levels.LevelSimulation" preserve="all" />
+    <type fullname="Rostok.Core.Levels.LevelSpec" preserve="all" />
+    <type fullname="Rostok.Core.Levels.GripSpot" preserve="all" />
+  </assembly>
+</linker>

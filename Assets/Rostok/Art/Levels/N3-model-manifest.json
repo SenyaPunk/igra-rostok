@@ -1,0 +1,404 @@
+[
+  {
+    "file": "Models/Environment/01-floor-tile.glb",
+    "triangles": 1088,
+    "bytes": 41240,
+    "sha256": "2a08d27c9823651aeea3f976c93fd05977b50a0be74a485a2c43fb5d67178257"
+  },
+  {
+    "file": "Models/Environment/02-floor-border.glb",
+    "triangles": 842,
+    "bytes": 40108,
+    "sha256": "ebb2cfeb6024f41813075382c09f39a798dcac6b5a9976a89c40918b8eae8431"
+  },
+  {
+    "file": "Models/Environment/03-platform-short.glb",
+    "triangles": 936,
+    "bytes": 41288,
+    "sha256": "dd8b9aebcd79bc491b0e064cf7fd3691707b369d694859475259d921f4662fcf"
+  },
+  {
+    "file": "Models/Environment/04-platform-long.glb",
+    "triangles": 1172,
+    "bytes": 54520,
+    "sha256": "2ac13bb42dfe7c49720eb091e7099778dc73661b97c5d209491b2256d4ad1d30"
+  },
+  {
+    "file": "Models/Environment/05-platform-corner.glb",
+    "triangles": 974,
+    "bytes": 45328,
+    "sha256": "4e5002f90177bca2d0c8f411af10c3a5c833de87f91707e8a636131b2c5dba41"
+  },
+  {
+    "file": "Models/Environment/06-platform-ramp.glb",
+    "triangles": 116,
+    "bytes": 10944,
+    "sha256": "955872b3aa35900ed1830c3e4137fd99c0baca08287d93edd1fd6cd079f627ea"
+  },
+  {
+    "file": "Models/Environment/07-platform-endcap.glb",
+    "triangles": 570,
+    "bytes": 28812,
+    "sha256": "9125bd16cf6baa13ab915da71bbb96a3d417f7b4f055fb85a516dfc01aadccb5"
+  },
+  {
+    "file": "Models/Environment/08-bridge-arch.glb",
+    "triangles": 1300,
+    "bytes": 59864,
+    "sha256": "e510157d1cea661ada5834ce87aa0b3a3c45fc61e7541a7235ee5086b2fc28d4"
+  },
+  {
+    "file": "Models/Environment/09-platform-floating.glb",
+    "triangles": 1476,
+    "bytes": 63804,
+    "sha256": "66ea670b5cdfca1494cb1efcc6ebe159b9c3a7e093d6ff57feb8839666237573"
+  },
+  {
+    "file": "Models/Environment/10-stairs.glb",
+    "triangles": 508,
+    "bytes": 19296,
+    "sha256": "c4acb75cc4c0e06afb2dfb1ec0f597986ebab5581da3b41012234ecda47ecac8"
+  },
+  {
+    "file": "Models/Environment/11-column-short.glb",
+    "triangles": 1000,
+    "bytes": 42936,
+    "sha256": "b06103b77df083178a814a47e1654bcc20b5bcc7c2c2fab4c5d2055407e699f2"
+  },
+  {
+    "file": "Models/Environment/12-column-tall.glb",
+    "triangles": 770,
+    "bytes": 36000,
+    "sha256": "41318e64cf4a5585842729cad707eb0683a1cace7f6a118fc10504621f39042d"
+  },
+  {
+    "file": "Models/Environment/13-beam-horizontal.glb",
+    "triangles": 248,
+    "bytes": 14576,
+    "sha256": "c0c77637925d5caa227e2d910bad57a098f33d0e8e4a72b997cbed4db42c57d5"
+  },
+  {
+    "file": "Models/Environment/14-greenhouse-arch.glb",
+    "triangles": 798,
+    "bytes": 40872,
+    "sha256": "8d83be7416d783815486f7c7e3c0de8792a9c2353b340a35dd8dd5de5648db7e"
+  },
+  {
+    "file": "Models/Environment/15-window-wall.glb",
+    "triangles": 3090,
+    "bytes": 112972,
+    "sha256": "308ea93492a3ed746f3c83f3ec4954647ed4ce14f3107e3e45e23f44d606aa11"
+  },
+  {
+    "file": "Models/Environment/16-wall-base.glb",
+    "triangles": 930,
+    "bytes": 33252,
+    "sha256": "f2ed0bf3c2302ed6fa1d300bc74537d9998d89840b69749d3a6f40e722dd03df"
+  },
+  {
+    "file": "Models/Environment/17-roof-vault.glb",
+    "triangles": 686,
+    "bytes": 33976,
+    "sha256": "c96ca95a3ac557611a0a3889fe2cdde3b814d24331058d9c84f52d197f9aff7a"
+  },
+  {
+    "file": "Models/Environment/18-railing.glb",
+    "triangles": 592,
+    "bytes": 25624,
+    "sha256": "48852ca2b1f7e61897477f50991db2c0df8b2c88c028d719b2eb4348d81b70e0"
+  },
+  {
+    "file": "Models/Environment/19-stone-portal.glb",
+    "triangles": 1230,
+    "bytes": 53500,
+    "sha256": "0321f617225dafb45a5807d7d6d794d1b20eb0de34d754313bdb61c2253601c2"
+  },
+  {
+    "file": "Models/Environment/20-seed-bank-niche.glb",
+    "triangles": 3234,
+    "bytes": 146008,
+    "sha256": "fab430b0c880e5329245e73ae4e2b0fe0146aa72ad53a14f2859cf78931e2549"
+  },
+  {
+    "file": "Models/Environment/21-dock-start.glb",
+    "triangles": 824,
+    "bytes": 39416,
+    "sha256": "42387f22251eff6e4ce13721bac1544703dc69913746d43964340fc8fd5396c4"
+  },
+  {
+    "file": "Models/Environment/22-dock-finish.glb",
+    "triangles": 984,
+    "bytes": 48012,
+    "sha256": "844eecc7f4f361ea209af4d04f36f5c7734cfff4ae872515dcdaf0af74f4ee57"
+  },
+  {
+    "file": "Models/Environment/23-seed-receiver.glb",
+    "triangles": 1930,
+    "bytes": 84756,
+    "sha256": "3d11ce0d9a9a6a0cef6f6041aad3f868b2d304a5893b9c8a342583a8ce8ddce2"
+  },
+  {
+    "file": "Models/Environment/24-checkpoint-beacon.glb",
+    "triangles": 722,
+    "bytes": 32300,
+    "sha256": "7bf2a376ab4b72d254adfa6bbcbf2f46a2bfae409906d69b1cbd1e88ea77c6c5"
+  },
+  {
+    "file": "Models/Environment/25-gate-emitter.glb",
+    "triangles": 1040,
+    "bytes": 44824,
+    "sha256": "1aa169632b77ba7658c447f3d3118333e0001f2dd720fb05e03233add668f391"
+  },
+  {
+    "file": "Models/Environment/26-seed-pickup.glb",
+    "triangles": 280,
+    "bytes": 12184,
+    "sha256": "fac787b3ba2cd9a01754f9f3c20f19b7d8cf9fcf9e199414cc61c82e3861d783"
+  },
+  {
+    "file": "Models/Environment/27-seed-pod.glb",
+    "triangles": 1414,
+    "bytes": 54044,
+    "sha256": "746758154a311d84cc0ff6d3798f197d1b4b460a4b39c5d1ab61062da4fc7946"
+  },
+  {
+    "file": "Models/Environment/28-seed-jar.glb",
+    "triangles": 1872,
+    "bytes": 76884,
+    "sha256": "fdbc2b34c60d4f08848c2c070a13e44987b31712d5b8c8c36a4e2358bb1beb7b"
+  },
+  {
+    "file": "Models/Environment/29-lamp-hanging.glb",
+    "triangles": 1726,
+    "bytes": 71120,
+    "sha256": "7a40f5c5bb281ef57f6160b56bbcf330eaef87268f79e08075977d6c961f904b"
+  },
+  {
+    "file": "Models/Environment/30-lamp-wall.glb",
+    "triangles": 1224,
+    "bytes": 51328,
+    "sha256": "518765a117eaf30cbc70cc51cb0627d2fe7a09164228e23e775b266b78876f98"
+  },
+  {
+    "file": "Models/Environment/31-planting-bench.glb",
+    "triangles": 754,
+    "bytes": 31472,
+    "sha256": "9f7906ef1f4cccb5f548592abd225c4fc9093c53dd15bc778f6f3bed89d21761"
+  },
+  {
+    "file": "Models/Environment/32-seed-shelf.glb",
+    "triangles": 1050,
+    "bytes": 40900,
+    "sha256": "d8eb808a7f8b734e003cc69b0d54151a3a31ded8ce6e4d6d29ddf3611aeeb25a"
+  },
+  {
+    "file": "Models/Environment/33-seed-crate.glb",
+    "triangles": 2540,
+    "bytes": 97724,
+    "sha256": "c8d07d8bd072223b1fe6a2af85b33abbc26a52e70fb074a24d52bacbbae23a34"
+  },
+  {
+    "file": "Models/Environment/34-signpost.glb",
+    "triangles": 502,
+    "bytes": 24196,
+    "sha256": "78266c9f7349d31350c181d57545a2169798d3ca5ecdb10ef59fda1b2a9cef3c"
+  },
+  {
+    "file": "Models/Environment/35-water-tank.glb",
+    "triangles": 2518,
+    "bytes": 100080,
+    "sha256": "097bc31368c7618d4e1c70ef17350e5a349122efe6034bb8af03ef1c942a7fb5"
+  },
+  {
+    "file": "Models/Environment/36-pipe-straight.glb",
+    "triangles": 1170,
+    "bytes": 59432,
+    "sha256": "c6130c0e672bf7d241a6e8c5fd0829b359e1206d8c54c6d673ecbb3ec23ea340"
+  },
+  {
+    "file": "Models/Environment/37-pipe-elbow.glb",
+    "triangles": 2230,
+    "bytes": 91380,
+    "sha256": "6d2d66f8f7218b54d89a00d0df99b073153fdee2036dc919bc12df3db651a1f8"
+  },
+  {
+    "file": "Models/Environment/38-pipe-tee.glb",
+    "triangles": 1958,
+    "bytes": 94868,
+    "sha256": "40a138d3e45b6d734235787e6937a635a7c00afe0cda0164327b05ee19b23197"
+  },
+  {
+    "file": "Models/Environment/39-root-straight.glb",
+    "triangles": 1686,
+    "bytes": 80708,
+    "sha256": "030971916050e5b30c49e19875614472372f81d4fd95149096185176a60e5e04"
+  },
+  {
+    "file": "Models/Environment/40-root-curve.glb",
+    "triangles": 1652,
+    "bytes": 78828,
+    "sha256": "ab7ad0e71d5baebcc677a8840497224b27a3d7e6ab5d9b12e2651b543cf4004a"
+  },
+  {
+    "file": "Models/Environment/41-root-fork.glb",
+    "triangles": 2756,
+    "bytes": 136448,
+    "sha256": "628016b1d97ba201ceb43db039a4b14353ea069ca55803cd76ec472cab3b91f0"
+  },
+  {
+    "file": "Models/Environment/42-vine-garland.glb",
+    "triangles": 2983,
+    "bytes": 156048,
+    "sha256": "9707afd9fff4bbbddbe0c0d8ca3253c243ace06abb514c69a44caf0eb5073a45"
+  },
+  {
+    "file": "Models/Environment/43-pipe-endcap.glb",
+    "triangles": 1178,
+    "bytes": 51408,
+    "sha256": "f60ec283f5ae4e6fa5a39f534e927b0b877031d8d08d9ef33842294e7941aeba"
+  },
+  {
+    "file": "Models/Plants/01-seedling-two.glb",
+    "triangles": 1304,
+    "bytes": 42164,
+    "sha256": "934038ce8c568d6d59745f6591ce03c6e973a72b81fe55a687b21072b44a0f3e"
+  },
+  {
+    "file": "Models/Plants/02-seedling-four.glb",
+    "triangles": 1678,
+    "bytes": 58564,
+    "sha256": "1ab9fa8e2d2a55f653e568a74cb82baede1937d55dfb8c63201f0e067640469a"
+  },
+  {
+    "file": "Models/Plants/03-daisy-white.glb",
+    "triangles": 1999,
+    "bytes": 87116,
+    "sha256": "c3af98fa504186dc66f0f198955abe89e03c084b0367d149fd275c2842c611ab"
+  },
+  {
+    "file": "Models/Plants/04-daisy-pink.glb",
+    "triangles": 1988,
+    "bytes": 87564,
+    "sha256": "dbb184d31ebe0c78e6d8f7c46cfe12c38e3d495aa17c1cff8af3b384e979cc3a"
+  },
+  {
+    "file": "Models/Plants/05-lily-cream.glb",
+    "triangles": 1984,
+    "bytes": 81436,
+    "sha256": "0580ae82d727c455c535b663eddc0d68d16935f921845377e7b30c71d5507c1e"
+  },
+  {
+    "file": "Models/Plants/06-bell-lilac.glb",
+    "triangles": 1981,
+    "bytes": 92700,
+    "sha256": "8a3f993ae3a5e0db3bec4ac30d8bb8bb39e9ff3db1531a5ad567b00e078b7b34"
+  },
+  {
+    "file": "Models/Plants/07-flower-bud.glb",
+    "triangles": 1992,
+    "bytes": 80252,
+    "sha256": "2dd10b66e97f0906495134a1766fba2e08c747420c2275c63b5a2427823633be"
+  },
+  {
+    "file": "Models/Plants/08-meadow-cluster.glb",
+    "triangles": 5972,
+    "bytes": 280156,
+    "sha256": "cf3d6543a55de903e3c2669b89ee568dadbb9b920db25698b0fb95ad74c32261"
+  },
+  {
+    "file": "Models/Plants/09-shrub-round.glb",
+    "triangles": 5963,
+    "bytes": 261096,
+    "sha256": "6cad193e29eacf1468b6f7080551f5d17a4780778040596dad87a6c60a2112f8"
+  },
+  {
+    "file": "Models/Plants/10-shrub-wide.glb",
+    "triangles": 5304,
+    "bytes": 235696,
+    "sha256": "9aa57d463b4c80ce3ff31d90e1364fb9c925e05cbf8c810f2e7542bbbe7669f3"
+  },
+  {
+    "file": "Models/Plants/11-shrub-flowering.glb",
+    "triangles": 5964,
+    "bytes": 326672,
+    "sha256": "6061a2f74d7b60d42761cc3dd5bdf54a48b183bdca3ff3c0b4d9a3b4b8cfec4b"
+  },
+  {
+    "file": "Models/Plants/12-fern-rosette.glb",
+    "triangles": 5974,
+    "bytes": 266872,
+    "sha256": "42447cca2377012c7dda13449c6f15c499099d28540ec94e9f4785bf3d89e432"
+  },
+  {
+    "file": "Models/Plants/13-hosta-rosette.glb",
+    "triangles": 1832,
+    "bytes": 79820,
+    "sha256": "faba039f88597d69ab7eff3393ae3d9940978c6e15a338e5631d15557dc0c58e"
+  },
+  {
+    "file": "Models/Plants/14-grass-tuft.glb",
+    "triangles": 1613,
+    "bytes": 57092,
+    "sha256": "72de8cb0249eb0c8ee02bccab4c57e4a2c55ed542612552b44343369c0b90411"
+  },
+  {
+    "file": "Models/Plants/15-moss-patch.glb",
+    "triangles": 1988,
+    "bytes": 106952,
+    "sha256": "a30cf9b11b0db2ce85d142df73c53d115642ec007460c96781abd13559cd8dc1"
+  },
+  {
+    "file": "Models/Plants/16-vine-short.glb",
+    "triangles": 1611,
+    "bytes": 72444,
+    "sha256": "bec49d2e909ee23719ec130d466b8899b1ce40ca5a6efe60201b3bd119088988"
+  },
+  {
+    "file": "Models/Plants/17-vine-long.glb",
+    "triangles": 5032,
+    "bytes": 246352,
+    "sha256": "5590ad6422111a5b67e129a1c7c01eeea491a5231a38e2f385e055554ec8733e"
+  },
+  {
+    "file": "Models/Plants/18-hanging-pot-empty.glb",
+    "triangles": 5512,
+    "bytes": 183832,
+    "sha256": "fd5e590b390d3f8f67fc523421f82dc99d93d68b2900190eff2077a139ea24f1"
+  },
+  {
+    "file": "Models/Plants/19-hanging-pot-ivy.glb",
+    "triangles": 5970,
+    "bytes": 304772,
+    "sha256": "5069d75cbd34f1fa275eaa646d5fb44b70531a466aacda62123b30cc73f33b5c"
+  },
+  {
+    "file": "Models/Plants/20-hanging-pot-flowers.glb",
+    "triangles": 5943,
+    "bytes": 296756,
+    "sha256": "4671d8fd53153ac996a9a5282434bf3a16050128556ff48970da02fc0c5c2439"
+  },
+  {
+    "file": "Models/Plants/21-hanging-pot-fern.glb",
+    "triangles": 5993,
+    "bytes": 240600,
+    "sha256": "fe7295c9b942f21545ee3f5495ff4951b1828893dbc38147ae14a84e5c6517ea"
+  },
+  {
+    "file": "Models/Plants/22-planter-round.glb",
+    "triangles": 5985,
+    "bytes": 251372,
+    "sha256": "994359b288ffc1a9e2daa98a576e39c3c5d3d86180e979114cff5c6ee1de8b40"
+  },
+  {
+    "file": "Models/Plants/23-planter-box.glb",
+    "triangles": 5958,
+    "bytes": 272468,
+    "sha256": "91dca394e9d6eaee1344068f8d11106eff65800295d28e0dbe63bef841596b23"
+  },
+  {
+    "file": "Models/Plants/24-lavender-cluster.glb",
+    "triangles": 5977,
+    "bytes": 272176,
+    "sha256": "f6da7933352d24f0306290566d23d811a2d35fd91234333bce848250b612dd0f"
+  }
+]

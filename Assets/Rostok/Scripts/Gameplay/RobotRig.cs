@@ -50,6 +50,7 @@ namespace Rostok.Gameplay
         Transform _podL, _podR, _shoulder, _wrist, _fingerIn, _fingerOut, _payload;
         Transform _eyePivotL, _eyePivotR, _leafPivot;
         Transform _hookTarget, _gripPoint, _innerTip, _outerTip;
+        bool _stationArmTarget;
         Quaternion _podL0, _podR0, _shoulder0, _wrist0, _fingerIn0, _fingerOut0, _leaf0, _body0;
         Vector3 _bodyScale0 = Vector3.one;
         Vector3 _armRestLocal, _wristPos0, _wristExtendAxis; // плечо → сокет и ход телескопического предплечья
@@ -62,6 +63,8 @@ namespace Rostok.Gameplay
         MaterialPropertyBlock _mpb;
         static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
         static readonly int EmissiveFactorId = Shader.PropertyToID("emissiveFactor");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int BaseColorFactorId = Shader.PropertyToID("baseColorFactor");
 
         Vector3 _pos; bool _hasPos;
         float _clock, _tilt, _podTilt, _shake, _glowLevel, _blink, _nextBlink = 2f;
@@ -71,6 +74,12 @@ namespace Rostok.Gameplay
         Quaternion _shoulderAim = Quaternion.identity;
         // Радость
         float _joy, _celebrateT = -1f; bool _bigCelebrate;
+        Color _modeGlow, _modeGlowFrom, _modeGlowTarget;
+        float _modeGlowT = 1f;
+        bool _usesModeGlow;
+        float _effortPitch, _effortWeight, _effortShown, _flinchTime = -1f;
+        float _wristPourTarget, _wristPourShown, _stationHeadingTarget, _stationHeading;
+        Vector3 _flinchDirection;
         // Переносимый предмет и бросок
         GameObject _carried;
         GameObject _dropping; Vector3 _dropFrom, _dropTo, _dropScale; float _dropT = -1f; Transform _dropTarget;
@@ -196,6 +205,7 @@ namespace Rostok.Gameplay
 
         public void SetReachTarget(Transform target)
         {
+            _stationArmTarget = false;
             _hookTarget = target;
             SetReachTarget(target ? (Vector3?)target.position : null, target ? 1f : 0f);
         }
@@ -264,6 +274,56 @@ namespace Rostok.Gameplay
             _dropTo = target.position; _dropScale = c.transform.localScale; _dropT = 0f;
         }
 
+        /// <summary>Continuous level-station aim. Unlike a hanging hook this never teleports the body to the contact.</summary>
+        public void SetArmTarget(Vector3? worldTarget, float weight = 1f)
+        {
+            _hookTarget = null; _stationArmTarget = worldTarget.HasValue;
+            SetReachTarget(worldTarget, weight);
+        }
+
+        /// <summary>Close the actual finger pivots proportionally to the second channel.</summary>
+        public void SetGripForce(float force)
+        {
+            _gripTarget = Mathf.Clamp01(force);
+            _anticipate = 0f;
+        }
+
+        /// <summary>Change the mode colour over 0.3 seconds while preserving the tutorial's joy and blink animation.</summary>
+        public void SetModeGlow(Color colour)
+        {
+            if (!_usesModeGlow)
+            {
+                _usesModeGlow = true; _modeGlow = GlowCalm;
+                _modeGlowTarget = GlowCalm;
+            }
+            if ((_modeGlowTarget - colour).maxColorComponent < .0001f && (colour - _modeGlowTarget).maxColorComponent < .0001f) return;
+            _modeGlowFrom = _modeGlow; _modeGlowTarget = colour; _modeGlowT = 0f;
+        }
+
+        /// <summary>Small body lean for watering or turning a gate handle, layered on the authored joint rig.</summary>
+        public void SetEffortPose(float pitchDegrees, float weight)
+        { _effortPitch = pitchDegrees; _effortWeight = Mathf.Clamp01(weight); }
+
+        public void SetWristPour(float amount) { _wristPourTarget = Mathf.Clamp01(amount); }
+
+        public void SetStationFacing(Vector3? worldTarget)
+        {
+            _stationHeadingTarget = 0f;
+            if (!worldTarget.HasValue) return;
+            Vector3 delta = worldTarget.Value - transform.position;
+            if (new Vector2(delta.x, delta.z).sqrMagnitude > .005f)
+                _stationHeadingTarget = Mathf.Clamp(Mathf.Atan2(-delta.z, Mathf.Abs(delta.x) + .15f) * Mathf.Rad2Deg, -18f, 18f);
+        }
+
+        public void Flinch(Vector3 away)
+        {
+            _flinchDirection = away.sqrMagnitude > .001f ? away.normalized : -Forward.normalized;
+            _flinchTime = 0f;
+            _reachWeight = 0f;
+            _hookTarget = null;
+            Grip(false);
+        }
+
         // ------------------------------------------------------------------ Кадр
 
         /// <summary>Главный вызов каждый кадр.</summary>
@@ -286,7 +346,20 @@ namespace Rostok.Gameplay
 
             bool rest = state == ControlState.Rest;
             float bob = (rest ? 1f : 0.3f) * Mathf.Sin(_clock * 2.1f) * BobAmplitude;
-            transform.position = _pos + Vector3.up * bob + celebrateOffset;
+            Vector3 recoil = Vector3.zero;
+            float recoilTilt = 0f;
+            if (_flinchTime >= 0f)
+            {
+                _flinchTime += dt;
+                float t = Mathf.Clamp01(_flinchTime / .5f);
+                float kick = Mathf.Sin(t * Mathf.PI) * (1f - t);
+                recoil = _flinchDirection * (.22f * kick);
+                recoilTilt = -13f * kick;
+                if (t >= 1f) _flinchTime = -1f;
+            }
+            _effortShown = Mathf.Lerp(_effortShown, _effortWeight, 1f - Mathf.Exp(-dt * 8f));
+            _stationHeading = Mathf.Lerp(_stationHeading, _stationHeadingTarget, 1f - Mathf.Exp(-dt * 7f));
+            transform.position = _pos + Vector3.up * bob + celebrateOffset + recoil;
 
             // ---- Корпус: наклон по вертикальной скорости, дрожь при совместной активации, оборот при победе
             float targetTilt = Mathf.Clamp(verticalVelocity / 2.6f, -1f, 1f) * MaxTiltDeg;
@@ -296,7 +369,7 @@ namespace Rostok.Gameplay
             Vector3 fwd = Forward.normalized;
             Vector3 pitchAxis = Vector3.Cross(Vector3.up, fwd);
             Body.localRotation = _body0;
-            Body.rotation = Quaternion.AngleAxis(spin, Vector3.up) * Quaternion.AngleAxis(-_tilt + wobble, pitchAxis) * Quaternion.AngleAxis(wobble * 0.6f, fwd) * Body.rotation;
+            Body.rotation = Quaternion.AngleAxis(spin + _stationHeading, Vector3.up) * Quaternion.AngleAxis(-_tilt + wobble + _effortPitch * _effortShown + recoilTilt, pitchAxis) * Quaternion.AngleAxis(wobble * 0.6f, fwd) * Body.rotation;
             // Сжатие-растяжение с сохранением объёма.
             float sy = 1f + squash, sxz = 1f / Mathf.Sqrt(Mathf.Max(0.5f, sy));
             Body.localScale = new Vector3(_bodyScale0.x * sxz, _bodyScale0.y * sy, _bodyScale0.z * sxz);
@@ -326,6 +399,21 @@ namespace Rostok.Gameplay
             if (_hookTarget) SetReachTarget((Vector3?)_hookTarget.position, 1f);
             AnimateClaw(dt, armWave);
             AnimateDrop(dt);
+            if (_stationArmTarget && _reachTarget.HasValue && _shoulder && GripPoint && _reachShown > .001f)
+            {
+                // The socket used by the tutorial is behind the physical finger tips.
+                // Station contact is solved against those tips, while the body remains at
+                // its smoothly followed position. This is separate from a hanging hook lock.
+                RefreshGripPoint();
+                Vector3 arm = GripPoint.position - _shoulder.position;
+                Vector3 toward = _reachTarget.Value - _shoulder.position;
+                if (arm.sqrMagnitude > .00001f && toward.sqrMagnitude > .00001f)
+                {
+                    var correction = Quaternion.FromToRotation(arm, toward);
+                    _shoulder.rotation = Quaternion.Slerp(Quaternion.identity, correction, _reachShown) * _shoulder.rotation;
+                }
+                RefreshGripPoint();
+            }
             if (_hookTarget && _shoulder && GripPoint)
             {
                 RefreshGripPoint();
@@ -341,13 +429,26 @@ namespace Rostok.Gameplay
             _joy = Mathf.MoveTowards(_joy, 0f, dt * (_bigCelebrate ? 0.4f : 0.9f));
             float target = GlowBase + GlowBoost * (state == ControlState.Up || state == ControlState.Down ? intensity : 0f) + _joy * 2.5f;
             _glowLevel = Mathf.Lerp(_glowLevel, target, 1f - Mathf.Exp(-dt * 10f));
-            var col = Color.Lerp(Color.Lerp(GlowCalm, GlowJoy, _joy), GlowCoActivation, _shake) * _glowLevel;
+            _modeGlowT = Mathf.Min(1f, _modeGlowT + dt / .3f);
+            if (_usesModeGlow) _modeGlow = Color.Lerp(_modeGlowFrom, _modeGlowTarget, _modeGlowT * _modeGlowT * (3f - 2f * _modeGlowT));
+            var baseGlow = _usesModeGlow ? _modeGlow : GlowCalm;
+            var col = Color.Lerp(Color.Lerp(baseGlow, GlowJoy, _joy), GlowCoActivation, _shake) * _glowLevel;
             foreach (var r in _glow)
             {
                 if (r == null) continue;
                 r.GetPropertyBlock(_mpb);
-                _mpb.SetColor(EmissionId, col);
-                _mpb.SetColor(EmissiveFactorId, col);
+                bool modeEye = _usesModeGlow && r.name.IndexOf("eye", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                var emitted = modeEye ? Color.Lerp(baseGlow, GlowJoy, _joy * .35f) * 1.5f : col;
+                _mpb.SetColor(EmissionId, emitted);
+                _mpb.SetColor(EmissiveFactorId, emitted);
+                if (modeEye)
+                {
+                    // Distinct base tint survives bright greenhouse lighting; capped eye
+                    // emission preserves mint / amber / blue instead of clipping to white.
+                    var tint = Color.Lerp(baseGlow, GlowJoy, _joy * .3f);
+                    _mpb.SetColor(BaseColorId, tint);
+                    _mpb.SetColor(BaseColorFactorId, tint);
+                }
                 r.SetPropertyBlock(_mpb);
             }
         }
@@ -372,7 +473,8 @@ namespace Rostok.Gameplay
             if (_fingerOut) _fingerOut.localRotation = _fingerOut0 * Quaternion.AngleAxis(-finger, FingerAxis);
 
             // Запястье: лёгкое покачивание, при прицеливании выравнивается, при взмахе — крутится.
-            if (_wrist) _wrist.localRotation = _wrist0 * Quaternion.AngleAxis(Mathf.Sin(_clock * 1.1f) * 8f * (1f - _reachShown) + armWave * 0.8f, WristAxis);
+            _wristPourShown = Mathf.Lerp(_wristPourShown, _wristPourTarget, 1f - Mathf.Exp(-dt * 9f));
+            if (_wrist) _wrist.localRotation = _wrist0 * Quaternion.AngleAxis(Mathf.Sin(_clock * 1.1f) * 8f * (1f - _reachShown) + armWave * 0.8f + _wristPourShown * 32f, WristAxis);
 
             // Плечо: прицеливание на цель через направления в мире (не зависит от осей импорта).
             _reachShown = Mathf.Lerp(_reachShown, _reachWeight, 1f - Mathf.Exp(-dt * 9f));
@@ -390,7 +492,7 @@ namespace Rostok.Gameplay
                     float radius = (_reachTarget.Value - _shoulder.position).magnitude;
                     float along = Vector3.Dot(rest, extension / scale);
                     wanted = Mathf.Sqrt(Mathf.Max(0f, along * along + radius * radius - rest.sqrMagnitude)) - along;
-                    wanted = Mathf.Clamp(wanted, 0f, MaxReachExtension) * _reachShown;
+                    wanted = Mathf.Clamp(wanted, 0f, _stationArmTarget ? Mathf.Max(MaxReachExtension, .65f) : MaxReachExtension) * _reachShown;
                 }
                 _reachExtension = Mathf.Lerp(_reachExtension, wanted, 1f - Mathf.Exp(-dt * 12f));
                 float localExtension = _reachExtension / scale;

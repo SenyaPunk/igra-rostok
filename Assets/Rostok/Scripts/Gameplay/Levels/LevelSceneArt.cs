@@ -9,6 +9,7 @@ namespace Rostok.Gameplay.Levels
 {
     public sealed partial class LevelWorldView
     {
+        public Texture2D SeedsBackdrop, WaterBackdrop, HeartBackdrop;
         Transform _paintedBackdrop, _atmosphere, _routeArt, _contactShadow;
         public CorridorView Corridor { get; private set; }
         Material _contactShadowMaterial;
@@ -32,9 +33,11 @@ namespace Rostok.Gameplay.Levels
 
         void MakeSceneArt(bool channels, bool heart)
         {
-            var tint = channels ? new Color(.76f,.88f,.95f) : heart ? new Color(.96f,.84f,.66f) : new Color(.84f,.89f,.78f);
+            var tint = channels ? new Color(.8f,.91f,1f) : heart ? new Color(1f,.95f,.84f) : new Color(1f,.99f,.97f);
+            var backdrop = channels ? WaterBackdrop : heart ? HeartBackdrop : SeedsBackdrop;
+            if (!backdrop) backdrop = PaintedBackground;
             var material = new Material(BackgroundTemplate) { name = "Нарисованная оранжерея" };
-            material.SetTexture("_BaseMap", PaintedBackground); material.SetColor("_BaseColor", tint); _ownedMaterials.Add(material);
+            material.SetTexture("_BaseMap", backdrop); material.SetColor("_BaseColor", tint); _ownedMaterials.Add(material);
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(go.GetComponent<Collider>());
             go.name = "Живописные арки и сад"; go.transform.SetParent(_mechanics, false);
             go.transform.localPosition = new Vector3(10,7,29); go.transform.localScale = new Vector3(90,50.6f,1);
@@ -44,7 +47,7 @@ namespace Rostok.Gameplay.Levels
             var fog = new Mesh { name = "Мягкий стык сада" };
             var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
             float[] heights = { -1f, .2f, 1.4f, 3.1f, 5f };
-            float[] alpha = { 1f, .9f, .42f, .12f, 0f };
+            float[] alpha = { 1f, .8f, .3f, .06f, 0f };
             for (int i=0; i<heights.Length; i++)
             {
                 v.Add(new Vector3(-45,heights[i],0)); v.Add(new Vector3(45,heights[i],0));
@@ -54,16 +57,21 @@ namespace Rostok.Gameplay.Levels
             fog.SetVertices(v); fog.SetColors(c); fog.SetTriangles(t,0); fog.RecalculateNormals(); _ownedMeshes.Add(fog);
             var veil = new GameObject("Туман у основания арок"); veil.transform.SetParent(_mechanics,false); veil.transform.localPosition=new Vector3(10,0,15);
             veil.AddComponent<MeshFilter>().sharedMesh=fog;
-            var fogColor = channels ? new Color(.55f,.72f,.72f,.65f) : heart ? new Color(.72f,.74f,.48f,.6f) : new Color(.61f,.74f,.53f,.6f);
+            var fogColor = channels ? new Color(.59f,.76f,.81f,.58f) : heart ? new Color(.8f,.76f,.64f,.48f) : new Color(.76f,.79f,.71f,.48f);
             veil.AddComponent<MeshRenderer>().sharedMaterial=SceneTransparent("Садовая дымка",fogColor); _atmosphere=veil.transform;
             var volume = new GameObject("Цвет комнаты").AddComponent<Volume>(); volume.transform.SetParent(_mechanics,false);
             volume.isGlobal=true; volume.priority=10; _roomProfile=ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile=_roomProfile;
-            var adjust=_roomProfile.Add<ColorAdjustments>(true); adjust.postExposure.Override(-.08f);
-            adjust.colorFilter.Override(channels ? new Color(.88f,.97f,1) : heart ? new Color(1,.94f,.79f) : new Color(1,.99f,.91f));
-            adjust.contrast.Override(10f); adjust.saturation.Override(10f);
-            if(RenderSettings.sun) { RenderSettings.sun.intensity=2.1f; RenderSettings.sun.color=channels?new Color(.86f,.95f,1):heart?new Color(1,.88f,.64f):new Color(1,.95f,.81f); }
-            RenderSettings.ambientSkyColor=channels?new Color(.72f,.84f,.89f):new Color(.76f,.84f,.72f);
-            RenderSettings.ambientEquatorColor=channels?new Color(.63f,.76f,.77f):new Color(.73f,.73f,.59f);
+            var adjust=_roomProfile.Add<ColorAdjustments>(true); adjust.postExposure.Override(channels ? 0f : heart ? .02f : .06f);
+            adjust.colorFilter.Override(channels ? new Color(.83f,.95f,1) : heart ? new Color(1,.97f,.9f) : new Color(1,1f,.97f));
+            adjust.contrast.Override(8f); adjust.saturation.Override(8f);
+            if(RenderSettings.sun)
+            {
+                RenderSettings.sun.intensity=channels ? 1.85f : heart ? 2.05f : 2.1f;
+                RenderSettings.sun.color=channels?new Color(.75f,.89f,1):heart?new Color(1,.91f,.76f):new Color(1,.98f,.96f);
+                RenderSettings.sun.transform.rotation=Quaternion.Euler(heart ? 24f : 38f, heart ? -58f : -32f, 0);
+            }
+            RenderSettings.ambientSkyColor=channels?new Color(.65f,.8f,.9f):heart?new Color(.82f,.79f,.7f):new Color(.78f,.84f,.78f);
+            RenderSettings.ambientEquatorColor=channels?new Color(.53f,.7f,.77f):heart?new Color(.76f,.72f,.6f):new Color(.74f,.76f,.7f);
             RenderSettings.ambientGroundColor=new Color(.3f,.4f,.29f);
         }
 
@@ -147,7 +155,7 @@ namespace Rostok.Gameplay.Levels
                 var mesh=new Mesh{name="Оранжерея: секция "+cell.Key+" / "+group.Key.name,indexFormat=IndexFormat.UInt32};
                 mesh.CombineMeshes(group.Value.ToArray(),true,true);_ownedMeshes.Add(mesh);
                 var go=new GameObject(mesh.name);go.transform.SetParent(section.transform,false);go.isStatic=true;
-                go.AddComponent<MeshFilter>().sharedMesh=mesh;var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=group.Key;r.shadowCastingMode=group.Key==_dark || group.Key==_modelPalette[0] || group.Key==_modelPalette[1] || group.Key==_brass ? ShadowCastingMode.On:ShadowCastingMode.Off;
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;var r=go.AddComponent<MeshRenderer>();r.sharedMaterial=group.Key;r.shadowCastingMode=ShadowCastingMode.Off; r.receiveShadows=false;
             }
             foreach(var r in sources)r.enabled=false;
             Debug.Log("[LevelWorld] Merged "+sources.Count+" authored renderers into "+groups.Count+" local sections.");

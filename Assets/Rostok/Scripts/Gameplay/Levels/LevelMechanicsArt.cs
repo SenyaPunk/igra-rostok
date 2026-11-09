@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Rostok.Core.Levels;
+using Rostok.UI.Hints;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -11,30 +12,36 @@ namespace Rostok.Gameplay.Levels
         sealed class HookArt
         {
             public Transform Pivot, Ring;
-            public float X, Y;
+            public float X, Y, Kick;
+            public bool WasAnchored;
         }
         sealed class GustArt
         {
-            public Transform Leaves;
+            public Transform Leaves, Fan;
+            public Renderer Lamp;
+            public float Direction;
             public GustZone Zone;
+        }
+        sealed class GateCutawayPart
+        {
+            public Renderer Solid, Ghost;
+            public Material[] GhostMaterials;
         }
         sealed class GateArt
         {
-            public Transform Panel, Progress;
+            public Transform Root, Panel, Progress, Band, Handle, HandleArm, PassCenter;
+            public Transform[] Slats;
             public Renderer Lamp;
-            public float Height;
-        }
-        sealed class BudArt
-        {
-            public Transform Petals;
-            public Vector3 Size;
-            public int Command;
+            public float Height, OpeningTop, SlatHeight, OpenFraction, HalfHeight, Cutaway;
+            public readonly List<GateCutawayPart> CutawayParts=new List<GateCutawayPart>();
         }
         readonly List<GateArt> _gateArt = new List<GateArt>();
         readonly List<Renderer> _sprinklerLamps = new List<Renderer>();
         readonly List<HookArt> _hookArt = new List<HookArt>();
         readonly List<GustArt> _gustArt = new List<GustArt>();
-        readonly List<BudArt> _budArt = new List<BudArt>();
+        readonly List<FlowerArt> _flowerArt = new List<FlowerArt>();
+        AudioSource _hookAudio;
+        AudioClip _hookClick;
         readonly List<Vector3> _artVertices = new List<Vector3>();
         readonly List<int> _artIndices = new List<int>();
         readonly List<Color32> _artColors = new List<Color32>();
@@ -155,7 +162,7 @@ namespace Rostok.Gameplay.Levels
                 float radius = droplet ? .42f * Mathf.Sin(Mathf.PI * Mathf.Pow(v, .68f)) : .5f;
                 float edge = Mathf.Clamp01(1f - Mathf.Abs(u - .5f) / Mathf.Max(.001f, radius));
                 float alpha = Mathf.Pow(edge, droplet ? 1.1f : 1.8f);
-                if (droplet) alpha *= Mathf.Pow(Mathf.Sin(Mathf.PI * v), .5f);
+                if (droplet) alpha *= Mathf.Pow(Mathf.Max(0f,Mathf.Sin(Mathf.PI * v)), .5f);
                 pixels[y * width + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
             }
             texture.SetPixels32(pixels); texture.Apply(false, true); return texture;
@@ -195,6 +202,7 @@ namespace Rostok.Gameplay.Levels
                 CombinePlantCrown(holder);
                 var lamp = Sphere("Предупреждение за 0.6 с до струи", new Vector3(s.Width * .36f, s.JetHeight + .25f, -.37f), Vector3.one * .14f, _sprinklerWarning, holder).GetComponent<Renderer>();
                 lamp.enabled = false; _sprinklerLamps.Add(lamp);
+                RegisterArtSupport(holder,true,"Форсунка на подвесе к потолочной балке");
             }
         }
 
@@ -208,18 +216,16 @@ namespace Rostok.Gameplay.Levels
             _watering.SetActive(false);
         }
 
+        public void UpdateRobotWaterArt(LevelSimulation simulation)=>ArtSyncWatering(simulation);
         void ArtSyncWatering(LevelSimulation sim)
         {
-            _watering.SetActive(sim.Mode == LevelMode.Watering);
-            if (!_watering.activeSelf) return;
-            Vector3 from = new Vector3(sim.Flight.X + .25f, sim.Flight.Y - .1f, -.34f);
-            Vector3 to = from + Vector3.right * .9f + Vector3.down * .3f;
-            float nearest = 2f;
-            foreach (var flower in _spec.Flowers)
-            {
-                float distance = Vector2.Distance(new Vector2(flower.X, flower.Y), new Vector2(sim.Flight.X, sim.Flight.Y));
-                if (distance < nearest) { nearest = distance; to = new Vector3(flower.X, flower.Y, -.34f); }
-            }
+            if(!_watering||sim==null)return;
+            // The reaction layer evaluates the real mode, signal channel and strength band.
+            // A water-mode pose without a valid watering signal must remain dry.
+            _watering.SetActive(WaterJetActive);
+            if(!_watering.activeSelf)return;
+            Vector3 from=transform.InverseTransformPoint(WaterJetOrigin);
+            Vector3 to=transform.InverseTransformPoint(WaterJetTarget);
             const int segments = 14;
             for (int layer = 0; layer < 2; layer++)
             {
@@ -258,94 +264,313 @@ namespace Rostok.Gameplay.Levels
         static Vector3 WateringPoint(Vector3 from, Vector3 to, float t)
             => Vector3.Lerp(from, to, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * .13f);
 
+        // Physical passage axis is X. The kit portal's native opening lies in XY,
+        // therefore its entire frame is turned 90 degrees, putting the two jambs at
+        // opposite depths. Nothing on the flight centreline remains after retraction.
         void MakeGate(float x, float y, float halfHeight)
         {
             if (!_gatePanelMaterial)
             {
-                _gatePanelMaterial = Mat("Шлюз: сплошное тёплое дерево", new Color(.28f, .18f, .10f), .12f, .28f);
-                _gateClosed = ArtSignalMaterial("Шлюз закрыт: янтарная лампа", new Color(1f, .61f, .16f, 1f));
-                _gateOpen = ArtSignalMaterial("Шлюз открыт: мятная лампа", new Color(.42f, 1f, .72f, 1f));
+                _gatePanelMaterial = Mat("Шлюз: мятная эмаль",new Color(.38f,.63f,.53f),.24f,.55f);
+                _gateClosed = ArtSignalMaterial("Шлюз: янтарный сигнал",new Color(1f,.66f,.23f));
+                _gateOpen = ArtSignalMaterial("Шлюз: мятный сигнал",new Color(.4f,1f,.72f));
             }
-            var root = new GameObject("Шлюз: затвор в латунных направляющих").transform;
-            root.SetParent(_mechanics, false); root.localPosition = new Vector3(x, y, 0);
-            foreach (float side in new[] { -.54f, .54f })
+            float openingTop=y+halfHeight+.6f;
+            const float clearWidth=3.35f, slatThickness=.15f;
+            var root=new GameObject("Шлюз: проход вдоль X через каменный портал").transform;
+            root.SetParent(_mechanics,false);root.localPosition=new Vector3(x,0,0);
+            var frame=new GameObject("Портал: плоскость YZ, проход вдоль X").transform;
+            frame.SetParent(root,false);
+            var portal=Model("19-stone-portal",false,frame,Vector3.zero,1f);
+            if(portal)
             {
-                Box("Неподвижная латунная направляющая", new Vector3(side, .2f, -.03f), new Vector3(.14f, halfHeight * 2 + .65f, .58f), _brass, root);
-                Box("Паз направляющей", new Vector3(side, .16f, -.345f), new Vector3(.048f, halfHeight * 2 + .56f, .045f), _dark, root);
+                ArtFitModel(portal,openingTop*1.32f,5.75f);
+                var bounds=ArtGateBounds(portal.transform);
+                float thickness=.82f/Mathf.Max(.01f,bounds.size.z);
+                var scale=portal.transform.localScale;scale.z*=thickness;portal.transform.localScale=scale;
             }
-            Box("Верхняя кассета затвора", new Vector3(0, halfHeight + .28f, .02f), new Vector3(1.25f, .38f, .68f), _brass, root);
-            ArtCeilingSuspension(root, y, halfHeight + .47f, .02f, .48f);
-            // The guide feet start at the bottom of the existing rails and reach the floor.
-            const float floorTop = -.04f;
-            float guideBottom = y - halfHeight - .125f;
-            if (guideBottom > floorTop + .12f)
-                foreach (float side in new[] { -.54f, .54f })
+            frame.localRotation=Quaternion.Euler(0,90,0);
+            foreach(float side in new[]{-1f,1f})
+            {
+                float z=side*(clearWidth*.5f+.11f);
+                Shape(PrimitiveType.Cylinder,"Латунная направляющая вне прохода",new Vector3(0,openingTop*.5f,z),new Vector3(.13f,openingTop*.5f,.13f),_brass,root);
+                ArtGateRoundedBox("Каменная пятка направляющей",root,new Vector3(0,.11f,z),new Vector3(.9f,.22f,.42f),.06f,_cream);
+            }
+            ArtGateRoundedBox("Верхняя кассета: створка убирается внутрь",root,new Vector3(0,openingTop+.22f,0),new Vector3(.66f,.44f,clearWidth+.5f),.12f,_gatePanelMaterial);
+            ArtGateRoundedBox("Латунная кромка кассеты",root,new Vector3(-.35f,openingTop+.2f,0),new Vector3(.06f,.32f,clearWidth+.35f),.045f,_brass);
+            var moving=new GameObject("Секционная подъемная створка").transform;moving.SetParent(root,false);
+            const int slatCount=12;float slatHeight=openingTop/slatCount;
+            var slats=new Transform[slatCount];
+            for(int i=0;i<slatCount;i++)
+            {
+                var slat=new GameObject("Подъемная секция "+i).transform;slat.SetParent(moving,false);
+                slat.localPosition=new Vector3(0,(i+.5f)*slatHeight,0);
+                ArtGateRoundedBox("Мятная ламель",slat,Vector3.zero,new Vector3(slatThickness,slatHeight-.012f,clearWidth),.045f,_gatePanelMaterial);
+                ArtGateRoundedBox("Латунный край ламели",slat,new Vector3(-.086f,-slatHeight*.38f,0),new Vector3(.025f,.035f,clearWidth-.09f),.012f,_brass);
+                slats[i]=slat;
+            }
+            // A separate near-side instrument is readable from the gameplay camera; it is
+            // fixed outside the swept robot volume rather than painted across the shutter.
+            var console=new GameObject("Пульт шлюза перед порталом").transform;console.SetParent(root,false);
+            console.localPosition=new Vector3(-1.08f,0,-1.22f);
+            ArtGateRoundedBox("Каменный цоколь пульта",console,new Vector3(0,.1f,0),new Vector3(.82f,.2f,.68f),.075f,_cream);
+            float instrumentY=Mathf.Max(.8f,y-.85f);
+            Shape(PrimitiveType.Cylinder,"Латунная опора пульта",new Vector3(0,instrumentY*.5f,0),new Vector3(.15f,instrumentY*.5f,.15f),_brass,console);
+            var emitter=Model("25-gate-emitter",false,console,new Vector3(.28f,0,.1f),1f);
+            if(emitter)
+            {
+                ArtFitModel(emitter,Mathf.Max(.8f,instrumentY-.35f),.48f);
+                var bounds=ArtGateBounds(emitter.transform);var scale=emitter.transform.localScale;
+                scale.z*=.45f/Mathf.Max(.01f,bounds.size.z);emitter.transform.localScale=scale;
+            }
+            ArtGateRoundedBox("Мятный корпус прибора",console,new Vector3(0,instrumentY,0),new Vector3(1.05f,.72f,.3f),.12f,_gatePanelMaterial);
+            ArtGateRoundedBox("Латунная рамка силы",console,new Vector3(0,instrumentY+.11f,-.18f),new Vector3(.94f,.26f,.075f),.055f,_brass);
+            ArtGateRoundedBox("Темный фон силы",console,new Vector3(0,instrumentY+.11f,-.225f),new Vector3(.82f,.145f,.025f),.035f,_dark);
+            var band=Box("Нужная полоса силы",new Vector3(0,instrumentY+.11f,-.244f),new Vector3(.28f,.13f,.015f),_gateClosed,console).transform;
+            Box("Фон прогресса удержания",new Vector3(0,instrumentY-.18f,-.18f),new Vector3(.84f,.09f,.04f),_dark,console);
+            var progress=Box("Прогресс удержания",new Vector3(-.4f,instrumentY-.18f,-.21f),new Vector3(.001f,.06f,.025f),_gateOpen,console).transform;
+            var lamp=Sphere("Сигнал прохода",new Vector3(.39f,instrumentY+.24f,-.22f),new Vector3(.13f,.13f,.075f),_gateClosed,console).GetComponent<Renderer>();
+            var handleArm=new GameObject("Телескопическая рукоятка: убирается при открытии").transform;handleArm.SetParent(root,false);
+            handleArm.localPosition=new Vector3(-1.08f,y-.25f,-1.37f);
+            float socketBase=instrumentY+.28f,socketTop=y-.25f;
+            Shape(PrimitiveType.Cylinder,"Стойка выдвижной рукоятки над прибором",new Vector3(-1.08f,(socketBase+socketTop)*.5f,-1.37f),new Vector3(.075f,(socketTop-socketBase)*.5f,.075f),_brass,root);
+            var handle=new GameObject("Ручка пульта: цель клешни").transform;handle.SetParent(handleArm,false);
+            handle.localPosition=new Vector3(0,0,.86f);
+            var handleRod=Shape(PrimitiveType.Cylinder,"Латунная рукоятка к клешне",new Vector3(0,0,.43f),new Vector3(.09f,.43f,.09f),_brass,handleArm);
+            handleRod.transform.localRotation=Quaternion.Euler(90,0,0);
+            Sphere("Мятная накладка рукоятки",handle.localPosition,new Vector3(.18f,.18f,.18f),_gatePanelMaterial,handleArm);
+            var pass=new GameObject("Центр свободного прохода шлюза").transform;pass.SetParent(root,false);pass.localPosition=new Vector3(0,y,0);
+            var hint=console.gameObject.AddComponent<WorldHintIcon>();hint.Target=handle;hint.Icon=HintIcons.GateBand;hint.Offset=Vector3.up*.85f;hint.Size=48;
+            RegisterArtSupport(root,false,"Шлюз: каменный портал, кассета и пульт на полу");
+            var art=new GateArt{Root=root,Panel=moving,Progress=progress,Band=band,Lamp=lamp,Handle=handle,HandleArm=handleArm,PassCenter=pass,Slats=slats,Height=openingTop+.12f,OpeningTop=openingTop,SlatHeight=slatHeight,HalfHeight=halfHeight};
+            ArtMakeGateCutaway(art,portal?portal.transform:null);
+            _gates.Add(moving);_gateArt.Add(art);
+        }
+
+        public Transform GateAssemblyRoot(int index)=>index>=0&&index<_gateArt.Count?_gateArt[index].Root:null;
+        public Transform GateHandleTarget(int index)=>index>=0&&index<_gateArt.Count?_gateArt[index].Handle:null;
+        public Vector3 GateDockPoint(int index)=>index>=0&&index<_gateArt.Count?_gateArt[index].PassCenter.position+Vector3.left*1.08f:transform.position;
+        public Vector3 GatePassCenter(int index)=>index>=0&&index<_gateArt.Count?_gateArt[index].PassCenter.position:transform.position;
+        public Bounds GatePassageBounds(int index)
+        {
+            if(index<0||index>=_gateArt.Count)return new Bounds();
+            var art=_gateArt[index];return new Bounds(art.PassCenter.position,new Vector3(2.5f,art.HalfHeight*2f,1.4f));
+        }
+        public float GateVisualOpenFraction(int index)=>index>=0&&index<_gateArt.Count?_gateArt[index].OpenFraction:0f;
+        public bool GateVisualPassable(int index)
+        {
+            if(index<0||index>=_gateArt.Count)return false;
+            var art=_gateArt[index];float raised=art.OpenFraction*art.Height;
+            return raised>art.PassCenter.localPosition.y+art.HalfHeight+.05f
+                && art.Handle.position.z<art.PassCenter.position.z-.95f;
+        }
+        public void ArtPreviewGate(int index,float progress,bool open,float dt)
+        {
+            if(index<0||index>=_gateArt.Count)return;
+            float min=_spec!=null&&index<_spec.Sluices.Count?_spec.Sluices[index].Min:.35f;
+            float max=_spec!=null&&index<_spec.Sluices.Count?_spec.Sluices[index].Max:.65f;
+            ArtApplyGate(_gateArt[index],progress,open,min,max,dt);
+        }
+        void ArtSyncGates(LevelSimulation sim,float dt)
+        {
+            for(int i=0;i<_gateArt.Count;i++)
+            {
+                bool open=sim.SluiceOpen[i];
+                float progress=open?1f:N3LevelContract.ActiveGateIndex(sim)==i?N3LevelContract.GateHoldProgress(sim):Mathf.Clamp01(sim.SluiceProgress[i]/Mathf.Max(.01f,_spec.Sluices[i].HoldSeconds));
+                float min=N3LevelContract.ActiveGateIndex(sim)==i?N3LevelContract.GateBandMin(sim):_spec.Sluices[i].Min;
+                float max=N3LevelContract.ActiveGateIndex(sim)==i?N3LevelContract.GateBandMax(sim):_spec.Sluices[i].Max;
+                ArtApplyGate(_gateArt[i],progress,open,min,max,dt);
+                float distance=Robot?Mathf.Abs(Robot.transform.position.x-_gateArt[i].Root.position.x):100f;
+                float visibility=Mathf.Clamp01((4.2f-distance)/1.8f);
+                ArtSetGateCutaway(_gateArt[i],Mathf.MoveTowards(_gateArt[i].Cutaway,visibility,Mathf.Max(0,dt)*3f));
+            }
+        }
+        public void ArtPreviewGateCutaway(int index,float amount)
+        {if(index>=0&&index<_gateArt.Count)ArtSetGateCutaway(_gateArt[index],Mathf.Clamp01(amount));}
+        void ArtApplyGate(GateArt art,float progress,bool open,float min,float max,float dt)
+        {
+            // The final part of a valid hold winds the lamellae into their overhead cassette.
+            // Core still decides when passage is legal; the visual is already clear at release.
+            float target=open?1f:Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.55f,1f,progress));
+            art.OpenFraction=Mathf.MoveTowards(art.OpenFraction,target,Mathf.Max(0,dt)*3.5f);
+            float lift=art.OpenFraction*art.Height;
+            // The same grip that is reachable during the hold telescopes back into its
+            // console before transit. A fixed reachable handle would intersect the
+            // robot's real shell even though the nominal radius test was clear.
+            float retreat=Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.72f,1f,art.OpenFraction));
+            art.HandleArm.localScale=new Vector3(1f,1f,Mathf.Lerp(1f,.14f,retreat));
+            for(int i=0;i<art.Slats.Length;i++)
+            {
+                float lower=i*art.SlatHeight+lift,upper=Mathf.Min((i+1)*art.SlatHeight+lift,art.OpeningTop);
+                bool visible=upper>lower+.003f;var slat=art.Slats[i];slat.gameObject.SetActive(visible);
+                if(!visible)continue;
+                slat.localPosition=new Vector3(0,(lower+upper)*.5f,0);
+                slat.localScale=new Vector3(1,(upper-lower)/art.SlatHeight,1);
+            }
+            art.Lamp.sharedMaterial=open?_gateOpen:_gateClosed;
+            float fill=open?1f:Mathf.Clamp01(progress);
+            art.Progress.localScale=new Vector3(Mathf.Max(.001f,fill)*.8f,.06f,.025f);
+            var pp=art.Progress.localPosition;pp.x=-.4f+fill*.4f;art.Progress.localPosition=pp;
+            var bp=art.Band.localPosition;bp.x=-.41f+(min+max)*.41f;art.Band.localPosition=bp;
+            art.Band.localScale=new Vector3(Mathf.Max(.02f,max-min)*.82f,.13f,.015f);
+        }
+        void ArtMakeGateCutaway(GateArt art,Transform portal)
+        {
+            if(portal)
+                foreach(var filter in portal.GetComponentsInChildren<MeshFilter>())
                 {
-                    Box("Ножка направляющей до пола", new Vector3(side, (guideBottom + floorTop) * .5f - y, .12f),
-                        new Vector3(.14f, guideBottom - floorTop, .32f), _brass, root);
-                    Box("Опора направляющей на полу", new Vector3(side, floorTop + .06f - y, .12f),
-                        new Vector3(.38f, .12f, .58f), _dark, root);
+                    var renderer=filter.GetComponent<MeshRenderer>();var source=filter.sharedMesh;
+                    if(!renderer||!source||!source.isReadable)continue;
+                    var positions=source.vertices;var near=new List<int>[source.subMeshCount];var far=new List<int>[source.subMeshCount];int nearCount=0;
+                    for(int sub=0;sub<source.subMeshCount;sub++)
+                    {
+                        near[sub]=new List<int>();far[sub]=new List<int>();var indices=source.GetTriangles(sub);
+                        for(int i=0;i<indices.Length;i+=3)
+                        {
+                            Vector3 center=(positions[indices[i]]+positions[indices[i+1]]+positions[indices[i+2]])/3f;
+                            center=art.Root.InverseTransformPoint(filter.transform.TransformPoint(center));
+                            // Retain the solid footing and complete arch. Only the near jamb
+                            // blocks the side camera's view of the physically open aperture.
+                            bool cutaway=center.z<-.9f&&center.y>.32f&&center.y<art.OpeningTop;
+                            var target=cutaway?near[sub]:far[sub];target.Add(indices[i]);target.Add(indices[i+1]);target.Add(indices[i+2]);
+                            if(cutaway)nearCount+=3;
+                        }
+                    }
+                    if(nearCount==0)continue;
+                    var retained=Instantiate(source);retained.name=source.name+" / opaque arch and far jamb";
+                    var cropped=Instantiate(source);cropped.name=source.name+" / cutaway near jamb";
+                    for(int sub=0;sub<source.subMeshCount;sub++){retained.SetTriangles(far[sub],sub);cropped.SetTriangles(near[sub],sub);}
+                    retained.RecalculateBounds();cropped.RecalculateBounds();_ownedMeshes.Add(retained);_ownedMeshes.Add(cropped);filter.sharedMesh=retained;
+                    var solid=new GameObject("Ближняя стойка: цельный камень");solid.transform.SetParent(filter.transform,false);solid.AddComponent<MeshFilter>().sharedMesh=cropped;
+                    var solidRenderer=solid.AddComponent<MeshRenderer>();solidRenderer.sharedMaterials=renderer.sharedMaterials;solidRenderer.shadowCastingMode=ShadowCastingMode.Off;
+                    ArtAddGateCutawayPart(art,solidRenderer);
                 }
-            Box("Тёмный корпус индикатора", new Vector3(0, halfHeight - .25f, -.36f), new Vector3(.48f, .28f, .14f), _dark, root);
-            CombinePlantCrown(root);
-            var lamp = Sphere("Индикатор: закрыт / открыт", new Vector3(0, halfHeight - .25f, -.47f), new Vector3(.29f, .18f, .10f), _gateClosed, root).GetComponent<Renderer>();
-            var moving = new GameObject("Сплошная поднимающаяся панель").transform;
-            moving.SetParent(root, false);
-            Box("Непрозрачная деревянная панель", Vector3.zero, new Vector3(.96f, halfHeight * 2 + .12f, .42f), _gatePanelMaterial, moving);
-            Box("Латунный нижний башмак", new Vector3(0, -halfHeight, -.04f), new Vector3(.96f, .14f, .48f), _brass, moving);
-            // One inset plate emphasizes a single solid shutter, without ladder-like crossbars.
-            Box("Цельная металлическая накладка", new Vector3(0, 0, -.23f), new Vector3(.70f, halfHeight * 2 - .5f, .055f), _dark, moving);
-            Box("Обод шкалы силы", new Vector3(0, halfHeight * .42f, -.28f), new Vector3(.77f, .23f, .035f), _brass, moving);
-            Box("Фон шкалы силы", new Vector3(0, halfHeight * .42f, -.305f), new Vector3(.65f, .12f, .03f), _dark, moving);
-            CombinePlantCrown(moving);
-            var progress = Box("Заполнение силы на затворе", new Vector3(-.325f, halfHeight * .42f, -.33f), new Vector3(.001f, .12f, .025f), _gateOpen, moving).transform;
-            _gates.Add(moving); _gateArt.Add(new GateArt { Panel = moving, Progress = progress, Lamp = lamp, Height = halfHeight });
+            foreach(var renderer in art.Root.GetComponentsInChildren<MeshRenderer>())
+                if(renderer.name=="Латунная направляющая вне прохода"&&art.Root.InverseTransformPoint(renderer.bounds.center).z<-.9f)
+                    ArtAddGateCutawayPart(art,renderer);
         }
-
-        void ArtSyncGates(LevelSimulation sim, float dt)
+        void ArtAddGateCutawayPart(GateArt art,MeshRenderer solid)
         {
-            for (int i = 0; i < _gateArt.Count; i++)
+            var ghost=new GameObject("Ближняя стойка: мягкий разрез для видимости Ростка");ghost.transform.SetParent(solid.transform,false);
+            ghost.AddComponent<MeshFilter>().sharedMesh=solid.GetComponent<MeshFilter>().sharedMesh;
+            var renderer=ghost.AddComponent<MeshRenderer>();var original=solid.sharedMaterials;var materials=new Material[original.Length];
+            for(int i=0;i<materials.Length;i++)
             {
-                var art = _gateArt[i];
-                float open = sim.SluiceOpen[i] ? 1f : 0f;
-                var p = art.Panel.localPosition;
-                p.y = Mathf.Lerp(p.y, open * (art.Height * 2 + .42f), 1f - Mathf.Exp(-dt * 4f));
-                art.Panel.localPosition = p;
-                art.Lamp.sharedMaterial = sim.SluiceOpen[i] ? _gateOpen : _gateClosed;
-                float fill = sim.SluiceOpen[i] ? 1f : Mathf.Clamp01(sim.SluiceProgress[i] / Mathf.Max(.01f, _spec.Sluices[i].HoldSeconds));
-                art.Progress.localScale = new Vector3(Mathf.Max(.001f, .65f * fill), .12f, .025f);
-                art.Progress.localPosition = new Vector3(-.325f + .325f * fill, art.Height * .42f, -.33f);
+                var material=new Material(original[i]){name=original[i].name+" / cutaway"};
+                material.SetFloat("_Surface",1f);material.SetFloat("_Blend",0f);material.SetFloat("_ZWrite",0f);
+                material.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);material.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");material.DisableKeyword("_ALPHATEST_ON");material.renderQueue=3000;
+                _ownedMaterials.Add(material);materials[i]=material;
+            }
+            renderer.sharedMaterials=materials;renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=false;renderer.enabled=false;
+            solid.shadowCastingMode=ShadowCastingMode.Off;solid.receiveShadows=false;
+            art.CutawayParts.Add(new GateCutawayPart{Solid=solid,Ghost=renderer,GhostMaterials=materials});
+        }
+        void ArtSetGateCutaway(GateArt art,float amount)
+        {
+            art.Cutaway=amount;bool transparent=amount>.001f;
+            foreach(var part in art.CutawayParts)
+            {
+                part.Solid.enabled=!transparent;part.Ghost.enabled=transparent;
+                foreach(var material in part.GhostMaterials)
+                {
+                    var color=material.GetColor("_BaseColor");color.a=Mathf.Lerp(1f,.12f,amount);material.SetColor("_BaseColor",color);
+                }
             }
         }
 
-        void ArtMakeAnchor(float x, float y)
+        Bounds ArtGateBounds(Transform root)
         {
-            if (!_ringMaterial) _ringMaterial = ArtTransparent("Крюк: мятное приглашение", new Color(.5f, 1f, .8f, .34f));
-            var fixture = new GameObject("Крюк: подвесная балка").transform;
-            fixture.SetParent(_mechanics, false); fixture.localPosition = new Vector3(x, y, .05f);
-            Box("Балка над цепью", new Vector3(0, 1.48f, .1f), new Vector3(1.6f, .14f, .2f), _brass, fixture);
-            ArtCeilingSuspension(fixture, y, 1.55f, .1f, .62f);
-            // Suspension pivot is above the hook; the target moves with the chain.
-            var pivot = new GameObject("Короткая раскачивающаяся цепь").transform;
-            pivot.SetParent(fixture, false); pivot.localPosition = new Vector3(0, 1.4f, 0);
+            Bounds result=default;bool found=false;
+            foreach(var renderer in root.GetComponentsInChildren<Renderer>())
+            {if(!found){result=renderer.bounds;found=true;}else result.Encapsulate(renderer.bounds);}
+            return result;
+        }
+        GameObject ArtGateRoundedBox(string title,Transform parent,Vector3 position,Vector3 size,float radius,Material material)
+        {
+            // Caps have their own vertices and exact +/-X normals. Sharing them with the
+            // rounded side wall creates diagonal metallic highlights across an otherwise
+            // flat mint panel, so the four surface regions are deliberately separated.
+            radius=Mathf.Min(radius,Mathf.Min(size.y,size.z)*.48f);
+            float bevel=Mathf.Min(size.x*.18f,Mathf.Min(radius*.42f,.025f));
+            const int steps=5;int edgeCount=4*(steps+1);
+            var contour=new List<Vector3>();var outward=new List<Vector3>();
+            for(int corner=0;corner<4;corner++)
+                for(int step=0;step<=steps;step++)
+                {
+                    float angle=(corner*90f+step*90f/steps)*Mathf.Deg2Rad;
+                    float cy=(corner==0||corner==3?1:-1)*(size.y*.5f-radius);
+                    float cz=(corner<2?1:-1)*(size.z*.5f-radius);
+                    contour.Add(new Vector3(0,cy+Mathf.Cos(angle)*radius,cz+Mathf.Sin(angle)*radius));
+                    outward.Add(new Vector3(0,Mathf.Cos(angle),Mathf.Sin(angle)));
+                }
+            var vertices=new List<Vector3>();var normals=new List<Vector3>();var triangles=new List<int>();
+            for(int side=0;side<2;side++)
+            {
+                float sign=side==0?-1f:1f;int first=vertices.Count;
+                vertices.Add(new Vector3(sign*size.x*.5f,0,0));normals.Add(Vector3.right*sign);
+                for(int i=0;i<edgeCount;i++){vertices.Add(contour[i]-outward[i]*bevel+Vector3.right*(sign*size.x*.5f));normals.Add(Vector3.right*sign);}
+                for(int i=0;i<edgeCount;i++)
+                {
+                    int next=(i+1)%edgeCount;
+                    triangles.Add(first);triangles.Add(first+1+(side==0?next:i));triangles.Add(first+1+(side==0?i:next));
+                }
+            }
+            // Four independent edge rings: back cap bevel, back wall, front wall,
+            // front cap bevel. Smooth corner normals stay local to the rounded rim.
+            int ringsStart=vertices.Count;
+            for(int ring=0;ring<4;ring++)
+                for(int i=0;i<edgeCount;i++)
+                {
+                    bool cap=ring==0||ring==3;float sign=ring<2?-1f:1f;
+                    float x=sign*(size.x*.5f-(cap?0f:bevel));
+                    vertices.Add(contour[i]-outward[i]*(cap?bevel:0f)+Vector3.right*x);
+                    normals.Add(cap?(outward[i]+Vector3.right*sign).normalized:outward[i]);
+                }
+            for(int ring=0;ring<3;ring++)
+                for(int i=0;i<edgeCount;i++)
+                {
+                    int next=(i+1)%edgeCount;int a=ringsStart+ring*edgeCount+i,b=ringsStart+ring*edgeCount+next,c=a+edgeCount,d=b+edgeCount;
+                    triangles.Add(a);triangles.Add(b);triangles.Add(c);triangles.Add(b);triangles.Add(d);triangles.Add(c);
+                }
+            var mesh=new Mesh{name=title};mesh.SetVertices(vertices);mesh.SetNormals(normals);mesh.SetTriangles(triangles,0);mesh.RecalculateBounds();_ownedMeshes.Add(mesh);
+            var go=new GameObject(title);go.transform.SetParent(parent,false);go.transform.localPosition=position;
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;renderer.shadowCastingMode=ShadowCastingMode.Off;
+            return go;
+        }
+
+        void ArtMakeAnchor(float x,float y)
+        {
+            if(!_ringMaterial)_ringMaterial=ArtTransparent("Крюк: мягкое мятное свечение",new Color(.49f,1f,.78f,.42f));
+            var fixture=new GameObject("Крюк: латунное кольцо на цепи").transform;
+            fixture.SetParent(_mechanics,false);fixture.localPosition=new Vector3(x,y,0);
+            Box("Балка над цепью",new Vector3(0,1.55f,.1f),new Vector3(1.75f,.17f,.25f),_brass,fixture);
+            ArtCeilingSuspension(fixture,y,1.64f,.1f,.68f);
+            var pivot=new GameObject("Цепь и качающееся кольцо").transform;pivot.SetParent(fixture,false);pivot.localPosition=new Vector3(0,1.46f,0);
             ArtMakeChain(pivot);
-            var hookPath = new List<Vector3> { new Vector3(0, -.92f, 0), new Vector3(0, -1.13f, 0) };
-            for (int j = 0; j < 28; j++)
-            {
-                float a = Mathf.Lerp(90, 330, j / 27f) * Mathf.Deg2Rad;
-                hookPath.Add(new Vector3(.2f + Mathf.Cos(a) * .2f, -1.34f + Mathf.Sin(a) * .2f, 0));
-            }
-            ArtTube("Объёмный латунный крюк", pivot, hookPath, .052f, _brass);
-            var target = new GameObject("GripPoint крюка").transform; target.SetParent(pivot, false);
-            target.localPosition = new Vector3(.2f, -1.54f, -.035f); _anchors.Add(target);
-            var ring = ArtLine("Радиус захвата: мягкое мятное кольцо", fixture, _ringMaterial, .045f, 49);
-            for (int j = 0; j < 49; j++)
-            {
-                float a = j * Mathf.PI * 2 / 48;
-                ring.SetPosition(j, new Vector3(.2f + Mathf.Cos(a) * .49f, -.14f + Mathf.Sin(a) * .49f, -.08f));
-            }
+            var path=new List<Vector3>();
+            for(int j=0;j<=48;j++){float a=j*Mathf.PI*2/48;path.Add(new Vector3(Mathf.Cos(a)*.33f,-1.19f+Mathf.Sin(a)*.33f,0));}
+            ArtTube("Цельное латунное кольцо",pivot,path,.06f,_brass);
+            var target=new GameObject("GripPoint кольца").transform;target.SetParent(pivot,false);target.localPosition=new Vector3(0,-1.5f,-.025f);_anchors.Add(target);
+            var ring=ArtLine("Свечение кольца рядом с Ростком",fixture,_ringMaterial,.075f,49);
+            for(int j=0;j<49;j++){float a=j*Mathf.PI*2/48;ring.SetPosition(j,new Vector3(Mathf.Cos(a)*.46f,.27f+Mathf.Sin(a)*.46f,-.035f));}
             ring.gameObject.SetActive(false);
-            _hookArt.Add(new HookArt { Pivot = pivot, Ring = ring.transform, X = x, Y = y });
+            var hint=fixture.gameObject.AddComponent<WorldHintIcon>();
+            hint.Target=target;hint.Icon=HintIcons.Hook;hint.Offset=Vector3.up*.93f;hint.Size=48;
+            RegisterArtSupport(fixture,true,"Кольцо на цепи от потолочной балки");
+            _hookArt.Add(new HookArt{Pivot=pivot,Ring=ring.transform,X=x,Y=y});
+        }
+
+        void ArtFitModel(GameObject go,float height,float width=0f)
+        {
+            Bounds bounds=default;bool has=false;
+            foreach(var r in go.GetComponentsInChildren<Renderer>()){if(!has){bounds=r.bounds;has=true;}else bounds.Encapsulate(r.bounds);}
+            if(!has||bounds.size.y<.001f)return;
+            Vector3 basePoint=go.transform.parent.InverseTransformPoint(new Vector3(bounds.center.x,bounds.min.y,bounds.center.z));
+            Vector3 delta=basePoint-go.transform.localPosition;
+            float sy=height/bounds.size.y,sx=width>0?width/Mathf.Max(.001f,bounds.size.x):sy;
+            go.transform.localScale=Vector3.Scale(go.transform.localScale,new Vector3(sx,sy,sy));
+            go.transform.localPosition-=Vector3.Scale(delta,new Vector3(sx,sy,sy));
         }
 
         void ArtCeilingSuspension(Transform fixture, float fixtureY, float beamTop, float beamZ, float halfSpan)
@@ -359,7 +584,7 @@ namespace Rostok.Gameplay.Levels
                 var bottom = new Vector3(side, beamTop, beamZ);
                 var top = new Vector3(side, ceilingY, ceilingZ);
                 ArtTube("Подвеска к потолочной балке", fixture, new List<Vector3> { bottom, top }, .032f, _brass);
-                Box("Хомут потолочной балки", top, new Vector3(.22f, .22f, .36f), _dark, fixture);
+                Box("Хомут потолочной балки", top, new Vector3(.22f, .18f, .36f), _dark, fixture);
                 Box("Пятка подвески на планке", bottom, new Vector3(.19f, .12f, .24f), _brass, fixture);
             }
         }
@@ -370,7 +595,8 @@ namespace Rostok.Gameplay.Levels
             const int sides = 8;
             for (int j = 0; j < path.Count; j++)
             {
-                Vector3 tangent = j == 0 ? path[1] - path[0] : j == path.Count - 1 ? path[j] - path[j - 1] : path[j + 1] - path[j - 1];
+                bool closed=(path[0]-path[path.Count-1]).sqrMagnitude<.000001f;
+                Vector3 tangent=closed&&(j==0||j==path.Count-1)?path[1]-path[path.Count-2]:j==0?path[1]-path[0]:j==path.Count-1?path[j]-path[j-1]:path[j+1]-path[j-1];
                 Vector3 radial = Vector3.Cross(tangent.normalized, Vector3.forward).normalized;
                 for (int k = 0; k < sides; k++)
                 {
@@ -439,56 +665,28 @@ namespace Rostok.Gameplay.Levels
 
         void ArtMakeGusts()
         {
-            _windMaterial = ArtTransparent("Порыв: полупрозрачные короткие штрихи", new Color(.84f, .98f, .9f, .28f));
-            _gustMesh = ArtDynamicMesh("Порывы: движущиеся частицы", _windMaterial);
-            foreach (var zone in _spec.Gusts)
+            _windMaterial=ArtTransparent("Порыв: светлые линии, листья и пыль",new Color(.81f,.96f,.89f,.57f));
+            _gustMesh=ArtDynamicMesh("Порывы: направленный поток",_windMaterial);
+            foreach(var zone in _spec.Gusts)
             {
-                var leaves = Model("12-fern-rosette", true, _mechanics, new Vector3((zone.StartX + zone.EndX) / 2, .1f, 2.8f), 1.4f);
-                if (leaves) CombinePlantCrown(leaves.transform);
-                _gustArt.Add(new GustArt { Zone = zone, Leaves = leaves ? leaves.transform : null });
-            }
-        }
-
-        void ArtMakeFinalPlant(float x, float y)
-        {
-            var plantRoot = new GameObject("Сердце оранжереи: растение высотой 3 метра").transform;
-            plantRoot.SetParent(_scenery, false); plantRoot.localPosition = new Vector3(x + .15f, 1f, 1f);
-            var authored = Model("11-shrub-flowering", true, plantRoot, Vector3.zero, 1f);
-            if (authored)
-            {
-                Bounds bounds = default; bool has = false;
-                foreach (var renderer in authored.GetComponentsInChildren<Renderer>())
-                {
-                    if (!has) { bounds = renderer.bounds; has = true; } else bounds.Encapsulate(renderer.bounds);
-                }
-                if (has && bounds.size.y > .01f)
-                {
-                    float scale = 3.15f / bounds.size.y;
-                    authored.transform.localScale = Vector3.one * scale;
-                    authored.transform.localPosition -= new Vector3(bounds.center.x - plantRoot.position.x, bounds.min.y - plantRoot.position.y, bounds.center.z - plantRoot.position.z) * scale;
-                }
-            }
-            Model("22-planter-round", true, _scenery, new Vector3(x + .15f, .88f, 1f), 1.65f);
-            // Eight visible buds are tied to the eight actual final commands.
-            for (int i = 0; i < _spec.FinalCommands.Count; i++)
-            {
-                float side = i % 2 == 0 ? -1 : 1;
-                float h = .9f + (i / 2) * .62f;
-                float spread = .68f + Mathf.Sin(i * 1.8f) * .22f;
-                var bud = new GameObject("Бутон команды " + (i + 1)).transform;
-                bud.SetParent(_mechanics, false);
-                bud.localPosition = plantRoot.localPosition + new Vector3(side * spread, h, -.7f);
-                var petals = new GameObject("Раскрывающиеся лепестки").transform; petals.SetParent(bud, false);
-                for (int p = 0; p < 7; p++)
-                {
-                    float a = p * Mathf.PI * 2 / 7;
-                    var petal = Sphere("Лепесток", new Vector3(Mathf.Cos(a) * .23f, Mathf.Sin(a) * .23f, 0), new Vector3(.36f, .19f, .1f), _petal, petals);
-                    petal.transform.localRotation = Quaternion.Euler(0, 0, a * Mathf.Rad2Deg);
-                }
-                Sphere("Золотое сердце бутона", new Vector3(0, 0, -.065f), new Vector3(.19f, .19f, .12f), _brass, petals);
-                CombinePlantCrown(petals);
-                petals.localScale = new Vector3(.24f, .5f, .7f);
-                _budArt.Add(new BudArt { Petals = petals, Command = i, Size = Vector3.one });
+                float x=(zone.StartX+zone.EndX)*.5f,direction=Mathf.Sign(zone.Strength);
+                // Updraft fans are fixed into a floor plinth, downdrafts into a beam suspension.
+                var vent=new GameObject("Источник порыва: вентиляционная решетка").transform;vent.SetParent(_mechanics,false);
+                float y=direction>0?.46f:6.05f;vent.localPosition=new Vector3(x,y,.8f);
+                Box("Корпус вентилятора",Vector3.zero,new Vector3(1.65f,.78f,.65f),_dark,vent);
+                Box("Латунный обод вентиляции",new Vector3(0,0,-.35f),new Vector3(1.78f,.9f,.09f),_brass,vent);
+                Box("Темная ниша решетки",new Vector3(0,0,-.41f),new Vector3(1.53f,.66f,.03f),_dark,vent);
+                if(direction>0)Box("Фундамент вентилятора до пола",new Vector3(0,-.32f,.05f),new Vector3(1.85f,.3f,.82f),_cream,vent);
+                else ArtCeilingSuspension(vent,y,.42f,.1f,.66f);
+                var fan=new GameObject("Вращающиеся лопасти").transform;fan.SetParent(vent,false);fan.localPosition=new Vector3(0,0,-.44f);
+                for(int i=0;i<5;i++){float a=i*72f*Mathf.Deg2Rad;var blade=Box("Лопасть",new Vector3(Mathf.Cos(a)*.2f,Mathf.Sin(a)*.2f,0),new Vector3(.47f,.1f,.045f),_modelPalette[15],fan);blade.transform.localRotation=Quaternion.Euler(0,0,a*Mathf.Rad2Deg+23f);}
+                Sphere("Ось вентилятора",new Vector3(0,0,-.025f),new Vector3(.17f,.17f,.1f),_brass,fan);
+                for(int i=0;i<7;i++)Box("Защитная решетка",new Vector3(-.64f+i*.21f,0,-.52f),new Vector3(.035f,.7f,.04f),_brass,vent);
+                var lamp=Sphere("Сигнал раскрутки",new Vector3(.66f,.3f,-.52f),new Vector3(.12f,.12f,.07f),_gateClosed?_gateClosed:ArtSignalMaterial("Предупреждение вентилятора",new Color(1,.55f,.1f)),vent).GetComponent<Renderer>();
+                lamp.enabled=false;RegisterArtSupport(vent,direction<0,"Вентилятор на фундаменте или подвесе");
+                var leaves=Model("12-fern-rosette",true,_mechanics,new Vector3(x+1.3f,.05f,2.6f),1.7f);
+                if(leaves){CombinePlantCrown(leaves.transform);RegisterArtSupport(leaves.transform,false,"Папоротник у вентиляции");}
+                _gustArt.Add(new GustArt{Zone=zone,Leaves=leaves?leaves.transform:null,Fan=fan,Lamp=lamp,Direction=direction});
             }
         }
 
@@ -591,32 +789,61 @@ namespace Rostok.Gameplay.Levels
         void ArtSync(LevelSimulation sim, float dt)
         {
             ArtSyncSprinklers(sim);
-            for (int i = 0; i < _hookArt.Count; i++)
+            for(int i=0;i<_hookArt.Count;i++)
             {
-                var art = _hookArt[i];
-                art.Pivot.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(sim.Time * 1.9f + i) * (sim.IsAnchored && sim.ActiveAnchorIndex == i ? 2.6f : 1.15f));
-                float distance = Vector2.Distance(new Vector2(sim.Flight.X, sim.Flight.Y), new Vector2(art.X, art.Y));
-                bool nearby = distance <= _spec.Anchors[i].Radius && !sim.IsAnchored;
+                var art=_hookArt[i];bool anchored=sim.IsAnchored&&sim.ActiveAnchorIndex==i;
+                if(anchored&&!art.WasAnchored){art.Kick=11f;ArtPlayHookClick();}
+                art.WasAnchored=anchored;art.Kick*=Mathf.Exp(-dt*2.6f);
+                art.Pivot.localRotation=Quaternion.Euler(0,0,Mathf.Sin(sim.Time*7f+i)*art.Kick+Mathf.Sin(sim.Time*1.4f+i)*.8f);
+                bool nearby=N3LevelContract.NearHookIndex(sim)==i||anchored;
                 art.Ring.gameObject.SetActive(nearby);
-                if (nearby) art.Ring.localScale = Vector3.one * (1f + Mathf.Sin(sim.Time * 3f) * .055f);
+                if(nearby)art.Ring.localScale=Vector3.one*(1f+Mathf.Sin(sim.Time*3f)*.04f);
             }
-            if (_gustMesh)
+            if(_gustMesh)
             {
                 ArtBeginMesh();
-                foreach (var art in _gustArt)
+                for(int i=0;i<_gustArt.Count;i++)
                 {
-                    float force = art.Zone.VelocityAt(sim.Time);
-                    if (art.Leaves) art.Leaves.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(sim.Time * (force != 0 ? 6 : 1.3f)) * (force != 0 ? 7 : 1));
-                    if (Mathf.Abs(force) < .001f) continue;
-                    for (int p = 0; p < 36; p++)
+                    var art=_gustArt[i];bool selected=N3LevelContract.ActiveGustZoneIndex(sim)==i;
+                    var phase=selected?N3LevelContract.CurrentGustPhase(sim):0;
+                    bool active=phase==2,warning=phase==1;
+                    float warningProgress=selected?N3LevelContract.GustWarningProgress(sim):0;
+                    art.Fan.Rotate(0,0,dt*(active?1000f:warning?Mathf.Lerp(70,800,warningProgress):20));
+                    art.Lamp.enabled=active||(warning&&Mathf.Repeat(sim.Time*6f,1)<.55f);
+                    if(art.Leaves)art.Leaves.localRotation=Quaternion.Euler(0,0,Mathf.Sin(sim.Time*(active?7:1.3f))*(active?9:1));
+                    if(!active&&!warning)continue;
+                    float direction=selected?N3LevelContract.GustDirection(sim):art.Direction;
+                    int count=active?96:12;
+                    for(int p=0;p<count;p++)
                     {
-                        float x = Mathf.Lerp(art.Zone.StartX, art.Zone.EndX, Mathf.Repeat(p * .618033f, 1f));
-                        float y = _spec.Route.CenterAt(x) + (Mathf.Repeat(p * .324717f + sim.Time * Mathf.Sign(force) * .29f, 1f) - .5f) * 3.6f;
-                        ArtQuad(new Vector3(x + Mathf.Sin(sim.Time + p) * .1f, y, .45f), Vector3.right * .014f, Vector3.up * (.11f + .05f * Mathf.Sin(p)));
+                        float t=Mathf.Repeat(p*.618033f+sim.Time*(active?.48f:.1f),1f);
+                        float x=Mathf.Lerp(art.Zone.StartX,art.Zone.EndX,Mathf.Repeat(p*.324717f,1f));
+                        float y=direction>0?Mathf.Lerp(.9f,6.6f,t):Mathf.Lerp(5.58f,.6f,t);
+                        float width=p%5==0?.055f:.018f;
+                        Vector3 across=Vector3.right*width;
+                        Vector3 along=Vector3.up*(p%5==0?.055f:.14f);
+                        var point=new Vector3(x+Mathf.Sin(sim.Time*2+p)*.15f,y,.25f);
+                        if(p%5==0)
+                        {
+                            int k=_artVertices.Count;float turn=sim.Time*4f+p;
+                            Vector3 span=new Vector3(Mathf.Cos(turn)*.11f,Mathf.Sin(turn)*.07f,0);
+                            _artVertices.Add(point-span);_artVertices.Add(point+Vector3.up*.095f);_artVertices.Add(point+span);
+                            Color32 leaf=new Color32(122,172,100,255);_artColors.Add(leaf);_artColors.Add(leaf);_artColors.Add(leaf);
+                            _artUvs.Add(Vector2.zero);_artUvs.Add(Vector2.up);_artUvs.Add(Vector2.right);
+                            _artIndices.Add(k);_artIndices.Add(k+2);_artIndices.Add(k+1);
+                        }
+                        else if(p%7==0)
+                        {
+                            int start=_artColors.Count;ArtQuad(point,Vector3.right*.022f,Vector3.up*.022f);
+                            for(int c=start;c<_artColors.Count;c++)_artColors[c]=new Color32(231,211,155,180);
+                        }
+                        else ArtQuad(point,across,along);
                     }
                 }
                 ArtEndMesh(_gustMesh);
             }
+            ArtSyncFlowers(sim,dt);
+            ArtSyncFinale(sim,dt);
             if (_glintMesh)
             {
                 ArtBeginMesh();
@@ -634,13 +861,19 @@ namespace Rostok.Gameplay.Levels
                 }
                 ArtEndMesh(_glintMesh);
             }
-            foreach (var bud in _budArt)
+
+        }
+
+        void ArtPlayHookClick()
+        {
+            if(!_hookAudio)
             {
-                bool open = sim.CurrentCommandIndex > bud.Command || sim.Finished;
-                var target = open ? bud.Size : new Vector3(.24f, .5f, .7f);
-                bud.Petals.localScale = Vector3.Lerp(bud.Petals.localScale, target, 1f - Mathf.Exp(-dt * 4f));
-                bud.Petals.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(sim.Time * .9f + bud.Command) * 3f);
+                var go=new GameObject("Щелчок латунного кольца");go.transform.SetParent(_mechanics,false);_hookAudio=go.AddComponent<AudioSource>();_hookAudio.playOnAwake=false;_hookAudio.spatialBlend=0;_hookAudio.volume=.17f;
+                const int samples=2205;var data=new float[samples];
+                for(int i=0;i<samples;i++){float t=i/22050f;data[i]=(Mathf.Sin(t*14000f)+Mathf.Sin(t*21900f)*.35f)*Mathf.Exp(-t*110f)*.48f;}
+                _hookClick=AudioClip.Create("Латунное кольцо: тихий щелчок",samples,1,22050,false);_hookClick.SetData(data,0);_hookAudio.clip=_hookClick;
             }
+            _hookAudio.Play();
         }
 
         void ArtClear()
@@ -648,7 +881,8 @@ namespace Rostok.Gameplay.Levels
             if (_sprayDropTexture) Destroy(_sprayDropTexture);
             if (_sprayBodyTexture) Destroy(_sprayBodyTexture);
             _sprayDropTexture = null; _sprayBodyTexture = null;
-            _hookArt.Clear(); _gustArt.Clear(); _budArt.Clear(); _gateArt.Clear(); _sprinklerLamps.Clear();
+            _hookArt.Clear(); _gustArt.Clear(); _flowerArt.Clear(); ArtClearFinale();
+            if(_hookAudio)Destroy(_hookAudio.gameObject);if(_hookClick)Destroy(_hookClick);_hookAudio=null;_hookClick=null; _gateArt.Clear(); _sprinklerLamps.Clear();
             _wateringBodyMesh = _wateringCoreMesh = _wateringDropsMesh = null;
             _sprayMesh = null; _sprayBodyMesh = null; _sprayCoreMesh = null; _sprayHighlightMesh = null; _gustMesh = null; _glintMesh = null;
             _sprayMaterial = null; _sprayBodyMaterial = null; _sprayCoreMaterial = null; _sprayHighlightMaterial = null; _sprinklerWarning = null;

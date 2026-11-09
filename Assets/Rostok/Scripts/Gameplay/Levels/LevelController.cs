@@ -516,7 +516,8 @@ namespace Rostok.Gameplay.Levels
             World.Sync(sim, dt);
             bool quiet = _phase == Phase.Results || _phase == Phase.Details || _phase == Phase.Paused || _phase == Phase.SessionResults;
             var signal = RostokApp.Instance.Signals.Current;
-            if (World.Robot)
+            World.SyncRobotReactions(sim, signal, dt, quiet);
+            if (World.Robot && !World.OwnsRobotPose)
             {
                 var state = quiet || sim.IsAnchored ? ControlState.Rest : signal.State;
                 World.Robot.Apply(World.Point(sim.Flight.X, sim.Flight.Y), quiet ? 0f : sim.Flight.VerticalVelocity,
@@ -620,7 +621,7 @@ namespace Rostok.Gameplay.Levels
                 LevelSession.AddResult(result); _resultRecorded = true;
             }
             RostokApp.Instance.Audio.Play("deliver_success");
-            World.Robot?.Celebrate();
+            if (World.Robot && !World.Robot.IsCelebrating) World.Robot.Celebrate();
             BeginNotebook("Комната завершена", _spec.Title + "   ·   " + LevelProgress.StarText(result.Stars) + "   ·   " + Clock(result.Time), out var page);
             page.Add(LevelStars.Badge(result.Stars));
             var body = new VisualElement { pickingMode = PickingMode.Ignore };

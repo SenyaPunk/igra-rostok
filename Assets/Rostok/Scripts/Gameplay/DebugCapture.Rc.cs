@@ -57,6 +57,7 @@ namespace Rostok.Gameplay
         {
             yield return new WaitForSecondsRealtime(1.4f);
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-rostokRcSelection") >= 0) { yield return RcSelectionOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcTutorial") >= 0) { yield return RcTutorialOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcPattern") >= 0) { yield return RcPattern(); yield break; }
             if (Array.IndexOf(args, "-rostokRcLoss") >= 0) { yield return RcLevelLoss(); yield break; }
@@ -131,6 +132,30 @@ namespace Rostok.Gameplay
             foreach (var room in _rcTiming.levels) _rcTiming.sessionSeconds += room.seconds;
             File.WriteAllText(Path.Combine(_folder, "session-timing.json"), JsonUtility.ToJson(_rcTiming, true));
             Debug.Log("[RostokRC] runtime session seconds=" + _rcTiming.sessionSeconds);
+        }
+
+        IEnumerator RcSelectionOnly()
+        {
+            AttachSource();
+            var app = RostokApp.Instance;
+            app.Settings.Source = SignalSourceKind.ChannelEmulator;
+            app.Settings.CoContraction = CoContractionMode.Stand;
+            app.Settings.Channels = new ChannelSettings();
+            // Presentation fixture unlocks the room menu; the common RC backup restores progress.
+            app.Progress.TutorialCompleted = true;
+            app.SaveSettings(); AttachSource(); SetIntent(0, 0);
+            LevelSession.OpenSelection();
+            yield return Until(() => UnityEngine.Object.FindFirstObjectByType<LevelController>(), 8, "room selection scene");
+            var controller = UnityEngine.Object.FindFirstObjectByType<LevelController>();
+            yield return Until(() => controller.PhaseName == "Selection" && controller.Spec != null, 5, "room selection initialized");
+            foreach (var hand in new[] { HealthyHand.Right, HealthyHand.Left })
+            {
+                app.Settings.HealthyHand = hand; app.SaveSettings(); AttachSource(); SetIntent(0, 0);
+                yield return new WaitForSecondsRealtime(.8f);
+                Require(controller.PhaseName == "Selection", "Room menu unexpectedly opened gameplay");
+                Require(controller.World.LevelSigns && controller.World.LevelSigns.Current != null, "Room selection signs missing");
+                yield return Capture(hand == HealthyHand.Right ? "selection_right" : "selection_left");
+            }
         }
 
         IEnumerator RcTutorialOnly()
