@@ -227,7 +227,7 @@ namespace Rostok.Gameplay.Levels
             yield return Capture(controller, "18_gate_second_force", 0);
 
             Begin(controller, "greenhouse-heart"); sim = controller.Simulation;
-            var flower = controller.Spec.Flowers[0]; flower.OpenFrom = 0f; flower.OpenUntil = 1000f;
+            var flower = controller.Spec.Flowers[0];
             sim.Flight.Teleport(flower.X, flower.Y);
             yield return Signal(ControlState.Rest, 0f); Step(controller, StepSeconds);
             yield return Enter(controller);

@@ -280,6 +280,8 @@ namespace Rostok.Gameplay.Levels
             }
             float openingTop=y+halfHeight+.6f;
             const float clearWidth=3.35f, slatThickness=.15f;
+            // Rear groove: even the widest cassette/feet stay behind the portal's .41m back face.
+            const float grooveX=.88f;
             var root=new GameObject("Шлюз: проход вдоль X через каменный портал").transform;
             root.SetParent(_mechanics,false);root.localPosition=new Vector3(x,0,0);
             var frame=new GameObject("Портал: плоскость YZ, проход вдоль X").transform;
@@ -296,12 +298,12 @@ namespace Rostok.Gameplay.Levels
             foreach(float side in new[]{-1f,1f})
             {
                 float z=side*(clearWidth*.5f+.11f);
-                Shape(PrimitiveType.Cylinder,"Латунная направляющая вне прохода",new Vector3(0,openingTop*.5f,z),new Vector3(.13f,openingTop*.5f,.13f),_brass,root);
-                ArtGateRoundedBox("Каменная пятка направляющей",root,new Vector3(0,.11f,z),new Vector3(.9f,.22f,.42f),.06f,_cream);
+                Shape(PrimitiveType.Cylinder,"Латунная направляющая вне прохода",new Vector3(grooveX,openingTop*.5f,z),new Vector3(.13f,openingTop*.5f,.13f),_brass,root);
+                ArtGateRoundedBox("Каменная пятка направляющей",root,new Vector3(grooveX,.11f,z),new Vector3(.9f,.22f,.42f),.06f,_cream);
             }
-            ArtGateRoundedBox("Верхняя кассета: створка убирается внутрь",root,new Vector3(0,openingTop+.22f,0),new Vector3(.66f,.44f,clearWidth+.5f),.12f,_gatePanelMaterial);
-            ArtGateRoundedBox("Латунная кромка кассеты",root,new Vector3(-.35f,openingTop+.2f,0),new Vector3(.06f,.32f,clearWidth+.35f),.045f,_brass);
-            var moving=new GameObject("Секционная подъемная створка").transform;moving.SetParent(root,false);
+            ArtGateRoundedBox("Верхняя кассета: створка убирается внутрь",root,new Vector3(grooveX,openingTop+.22f,0),new Vector3(.66f,.44f,clearWidth+.5f),.12f,_gatePanelMaterial);
+            ArtGateRoundedBox("Латунная кромка кассеты",root,new Vector3(grooveX-.35f,openingTop+.2f,0),new Vector3(.06f,.32f,clearWidth+.35f),.045f,_brass);
+            var moving=new GameObject("Секционная подъемная створка").transform;moving.SetParent(root,false);moving.localPosition=Vector3.right*grooveX;
             const int slatCount=12;float slatHeight=openingTop/slatCount;
             var slats=new Transform[slatCount];
             for(int i=0;i<slatCount;i++)

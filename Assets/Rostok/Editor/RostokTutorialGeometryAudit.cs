@@ -90,13 +90,25 @@ namespace Rostok.Editor
                 CheckSupport(window, bases, report);
             // Beams may overlap the column caps; their lower face must have a column
             // or an arch below it at the same depth. The short outer cantilever is allowed.
+            var connected = new HashSet<Part>();
             foreach (var beam in beams)
             {
                 var support = columns.Concat(arches).FirstOrDefault(p => OverlapsXZ(p.Bounds, beam.Bounds)
                     && p.max.y >= beam.min.y - Tolerance && p.min.y <= report.floorY + Tolerance);
-                if (support == null) report.violations.Add(Describe(beam) + " has no column or arch support.");
-                else beam.support = Describe(support);
+                if (support != null) { connected.Add(beam); beam.support = Describe(support); }
             }
+            // Transverse pendant beams join the continuous lintel. Their connection must
+            // reach a grounded column/arch; two floating beams cannot certify each other.
+            for (int pass = 0; pass < beams.Count; pass++)
+                foreach (var beam in beams)
+                {
+                    if (connected.Contains(beam)) continue;
+                    var support = connected.FirstOrDefault(p => OverlapsXZ(p.Bounds, beam.Bounds)
+                        && p.min.y <= beam.max.y + Tolerance && p.max.y >= beam.min.y - Tolerance);
+                    if (support != null) { connected.Add(beam); beam.support = Describe(support); }
+                }
+            foreach (var beam in beams)
+                if (!connected.Contains(beam)) report.violations.Add(Describe(beam) + " has no connected column, arch or lintel support.");
             float beamTop = beams.Count > 0 ? beams.Max(p => p.max.y) : 0f;
             foreach (var part in bases.Concat(windows).Concat(columns).Concat(arches))
                 if (part.max.y > beamTop + Tolerance)

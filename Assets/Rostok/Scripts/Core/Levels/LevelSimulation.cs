@@ -403,12 +403,13 @@ namespace Rostok.Core.Levels
                 bool nearby = Math.Abs(Flight.X - f.X) <= 1.4f && Math.Abs(Flight.Y - f.Y) <= 0.85f;
                 if (nearby && !FlowerWatered[i]) NearbyFlowerIndex = i;
                 if (FlowerWatered[i] || _flowerMissed[i]) continue;
-                if (!finale && Time > f.OpenUntil)
+                // A flower is missed only after flying past it, never because time ran out.
+                if (!finale && Flight.X > f.X + 1.4f)
                 {
                     _flowerMissed[i] = true; Result.FlowersMissed++; Emit(GameEventType.FlowerMissed); continue;
                 }
                 float force = signal.Intensity1;
-                bool valid = CurrentMode == RostokMode.Water && nearby && (finale || f.IsOpen(Time)) && signal.State == ControlState.Up &&
+                bool valid = CurrentMode == RostokMode.Water && nearby && signal.State == ControlState.Up &&
                     force >= f.Min && force <= f.Max;
                 if (!valid) { FlowerProgress[i] = 0f; _flowerAccuracy[i] = 0f; continue; }
                 FlowerProgress[i] += dt;

@@ -33,9 +33,9 @@ namespace Rostok.Tests
         }
         static void Switch(LevelSimulation sim)
         { Feed(sim, ControlState.Both, 0.3f); Feed(sim, ControlState.Rest, 0.01f); }
-        static LevelSpec FlowerSpec(float from = 0f, float until = 20f)
+        static LevelSpec FlowerSpec()
         {
-            var s = Spec(); s.Flowers.Add(new Flower(0f, 3f, from, until, 0.3f, 0.6f, 0.5f)); return s;
+            var s = Spec(); s.Flowers.Add(new Flower(0f, 3f, 0.3f, 0.6f, 0.5f)); return s;
         }
 
         [Test] public void ShortModeCommandOutsideStationDoesNotCreateAFault()
@@ -98,18 +98,37 @@ namespace Rostok.Tests
             var sim = new LevelSimulation(FlowerSpec()); Feed(sim, ControlState.Up, 0.8f);
             Assert.That(sim.FlowerWatered[0], Is.False);
         }
-        [Test] public void Flower_WateringNeedsWindowAndRequiredForce()
+        [Test] public void Flower_WateringNeedsRequiredForce()
         {
             var sim = new LevelSimulation(FlowerSpec()); Switch(sim);
             Feed(sim, ControlState.Up, 0.7f, 0.9f); Assert.That(sim.FlowerWatered[0], Is.False);
             Feed(sim, ControlState.Up, 0.5f, 0.45f); Assert.That(sim.FlowerWatered[0], Is.True);
             Assert.That(sim.Result.WateringAccuracy, Is.EqualTo(1f).Within(0.001f));
         }
-        [Test] public void Flower_ClosedWindowDoesNotAccumulateAndEmitsMissOnce()
+        [TestCase(0f)] [TestCase(90f)]
+        public void Flower_WaitsForWateringRegardlessOfElapsedTime(float wait)
         {
-            var sink = new Sink(); var sim = new LevelSimulation(FlowerSpec(2f, 3f), sink); Switch(sim);
-            Feed(sim, ControlState.Up, 1f); Assert.That(sim.FlowerProgress[0], Is.Zero);
-            Feed(sim, ControlState.Rest, 3f); Assert.That(sink.Count(GameEventType.FlowerMissed), Is.EqualTo(1));
+            var sink = new Sink(); var sim = new LevelSimulation(FlowerSpec(), sink);
+            Switch(sim);
+            Feed(sim, ControlState.Rest, wait);
+            Assert.That(sim.FlowerWatered[0], Is.False, "Time alone cannot open a flower.");
+            Assert.That(sim.FlowerProgress[0], Is.Zero);
+            Feed(sim, ControlState.Down, .5f);
+            Assert.That(sim.FlowerWatered[0], Is.False, "Only the watering channel opens the flower.");
+            Feed(sim, ControlState.Up, .5f, .45f);
+            Assert.That(sim.FlowerWatered[0], Is.True);
+            Assert.That(sim.Result.FlowersMissed, Is.Zero);
+            Assert.That(sink.Count(GameEventType.FlowerMissed), Is.Zero);
+        }
+        [Test] public void Flower_MissedOnlyAfterFlyingPastIt()
+        {
+            var sink = new Sink(); var sim = new LevelSimulation(FlowerSpec(), sink);
+            Switch(sim); Feed(sim, ControlState.Rest, 90f);
+            Assert.That(sim.Result.FlowersMissed, Is.Zero);
+            Switch(sim); Feed(sim, ControlState.Rest, 2f);
+            Assert.That(sim.Result.FlowersMissed, Is.EqualTo(1));
+            Feed(sim, ControlState.Rest, 1f);
+            Assert.That(sink.Count(GameEventType.FlowerMissed), Is.EqualTo(1));
         }
         [Test] public void Watering_FreezesVerticalAndForwardDespiteCurrent()
         {
@@ -177,7 +196,7 @@ namespace Rostok.Tests
         }
         [Test] public void FinalPlant_BothIsIntentionalAndDoesNotSwitchMode()
         {
-            var s = Spec(2f); s.Flowers.Add(new Flower(0f, 3f, 0f, 10f, 0.3f, 0.6f, 0.5f));
+            var s = Spec(2f); s.Flowers.Add(new Flower(0f, 3f, 0.3f, 0.6f, 0.5f));
             s.FinalCommands.Add(new TimedCommand(ControlState.Both, 0f, 1f, 0.3f));
             var sim = new LevelSimulation(s); sim.Flight.Teleport(0.5f, 3f);
             Feed(sim, ControlState.Both, 0.3f); Feed(sim, ControlState.Rest, 0.01f);

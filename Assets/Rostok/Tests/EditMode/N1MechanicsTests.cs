@@ -37,7 +37,7 @@ namespace Rostok.Tests
         static LevelSimulation Finale(bool action3 = true, CoContractionMode mode = CoContractionMode.Stand)
         {
             var spec = Spec(); spec.Action3Available = action3; spec.CoContraction = mode;
-            spec.Flowers.Add(new Flower(0f, 3f, 0f, .1f, .3f, .6f, 2.4f));
+            spec.Flowers.Add(new Flower(0f, 3f, .3f, .6f, 2.4f));
             spec.FinalFlowerIndex = 0; spec.FinaleHoldSeconds = 2.4f;
             return new LevelSimulation(spec);
         }

@@ -401,9 +401,89 @@ namespace Rostok.Editor
             var signs = MakeSignMenu("SignMenu", new Vector3(2.65f,4.45f,0), robot.GetComponent<RobotRig>());
             menu.Signs = signs;
             var spot = new GameObject("SettingsRobotSpot").transform; spot.position = new Vector3(2.4f,2.5f,0); menu.SettingsRobotSpot = spot;
+            FinalizeConservatoryFixtures(set);
+            // Keep the foreground garden outside the full vertical stack of world-space
+            // menu signs, including the lowest sign in the narrow 4:3 viewport.
+            foreach (Transform fixture in set)
+            {
+                if (!fixture.name.StartsWith("Посадка", StringComparison.Ordinal)) continue;
+                var bounds=Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(fixture);
+                if(bounds.min.z<0f && bounds.center.x>1.5f && bounds.center.x<8f)fixture.position+=Vector3.left*8f;
+            }
+            AuditFittings(set, "menu");
             RostokTutorialGeometryAudit.Validate(set, Camera.main, true);
             ValidateScene("MainMenu");
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), Root + "Scenes/MainMenu.unity");
+        }
+
+        static void AuditFittings(Transform set, string name)
+        {
+            var report = Rostok.Gameplay.Levels.LevelWorldView.AuditSceneSupports(set, "Builds/Reports/N3-"+name+"-supports.json");
+            if (report.failed != 0) throw new InvalidOperationException(name+": unsupported fixtures="+report.failed);
+        }
+
+        static void FinalizeConservatoryFixtures(Transform set)
+        {
+            var parts = set.Cast<Transform>().ToArray();
+            foreach (var part in parts)
+            {
+                bool hanging = part.name == "29-lamp-hanging" || part.name.Contains("hanging-pot") || part.name == "42-vine-garland";
+                if (!hanging) continue;
+                var bounds = Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(part);
+                // Keep authored chains below the continuous lintel; add a visible extension.
+                part.position += Vector3.up*(5.1f-bounds.max.y);
+                bounds = Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(part);
+                var fixture = new GameObject("Подвес: "+part.name).transform; fixture.SetParent(set,false);
+                part.SetParent(fixture,true);
+                float z = bounds.center.z, x = bounds.center.x;
+                float beamZ = (z+3.5f)*.5f, span = Mathf.Abs(3.5f-z)+.25f;
+                var beam = Env("13-beam-horizontal",set,x,5.35f,beamZ,1,90);
+                beam.transform.localScale = new Vector3(span/3.9868f,.65f,.7f);
+                // A kit beam connects each pendant's depth to the lintel over real columns.
+                float[] xs = part.name == "42-vine-garland" ? new[]{bounds.min.x+.12f,bounds.max.x-.12f} : new[]{x};
+                foreach (float sx in xs)
+                {
+                    var top = new Vector3(sx,5.43f,z);
+                    var bottom = new Vector3(sx,5.08f,z);
+                    AddChain(fixture, bottom, top);
+                }
+            }
+            // Pair each rooted plant with a real tub or planting bench; no bare elevated stems.
+            string[] plants = {"03-daisy-white","05-lily-cream","11-shrub-flowering","12-fern-rosette","24-lavender-cluster"};
+            foreach (var plant in parts)
+            {
+                if (!plants.Contains(plant.name)) continue;
+                var b = Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(plant);
+                Transform support = null; float nearest = .8f;
+                foreach (Transform candidate in set)
+                {
+                    if (!candidate.name.Contains("planter") && candidate.name != "31-planting-bench") continue;
+                    var c = Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(candidate);
+                    float d = Vector2.Distance(new Vector2(b.center.x,b.center.z),new Vector2(c.center.x,c.center.z));
+                    if (d < nearest) { support = candidate; nearest = d; }
+                }
+                if (!support) support = Plant("22-planter-round",set,b.center.x,0,b.center.z,Mathf.Clamp(b.size.y*.45f,.8f,1.6f)).transform;
+                var sb = Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(support);
+                plant.position += new Vector3(sb.center.x-b.center.x,sb.max.y-b.min.y-.045f,sb.center.z-b.center.z);
+                // Rooted assembly is audited through its grounded tub/bench.
+                var assembly = support.parent != set ? support.parent : new GameObject("Посадка в кадке / на столе").transform;
+                if (assembly.parent != set) assembly.SetParent(set,false);
+                support.SetParent(assembly,true); plant.SetParent(assembly,true);
+            }
+        }
+
+        static void AddChain(Transform parent, Vector3 bottom, Vector3 top)
+        {
+            var source = AssetDatabase.LoadAssetAtPath<GameObject>(Root+"Art/Models/Environment/29-lamp-hanging.glb");
+            var chainSource = source.GetComponentsInChildren<MeshRenderer>(true).First(r=>r.name.EndsWith("_Chain",StringComparison.Ordinal));
+            var link = new GameObject("Видимая латунная цепь к балке",typeof(MeshFilter),typeof(MeshRenderer));
+            link.transform.SetParent(parent,false);
+            link.GetComponent<MeshFilter>().sharedMesh=chainSource.GetComponent<MeshFilter>().sharedMesh;
+            link.GetComponent<MeshRenderer>().sharedMaterials=chainSource.sharedMaterials;
+            var b=link.GetComponent<MeshRenderer>().bounds;
+            link.transform.localScale=new Vector3(.55f,(top.y-bottom.y)/b.size.y,.55f);
+            b=link.GetComponent<MeshRenderer>().bounds;
+            link.transform.position+=new Vector3(bottom.x-b.center.x,bottom.y-b.min.y,bottom.z-b.center.z);
         }
 
         static LineRenderer Edge(string name, Transform parent)
@@ -579,7 +659,15 @@ namespace Rostok.Editor
             fill.GetComponent<MeshRenderer>().receiveShadows = false;
             level.Corridor = corridor;
             var receiver = new GameObject("Receiver"); receiver.transform.position = new Vector3(26.9f,1.7f,0);
+            receiver.transform.SetParent(GameObject.Find("Conservatory corridor").transform, true);
             var receiverModel = Env("23-seed-receiver",receiver.transform,0,0,0,.8f);
+            var pedestal = Env("11-column-short", receiver.transform, 0, -1.7f, 0);
+            var pedestalBounds = Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(pedestal.transform);
+            pedestal.transform.localScale = new Vector3(2.4f, 1.7f/pedestalBounds.size.y, 2.4f);
+            PlaceModuleOnFloor(pedestal, 0);
+            Rostok.Gameplay.Levels.ArtFixtureGeometry.SeatReceiver(receiverModel.transform, pedestal.transform);
+            var stand = receiver.AddComponent<Rostok.Gameplay.Levels.ReceiverPedestalSupport>();
+            stand.ReceiverModel=receiverModel.transform;stand.Pedestal=pedestal.transform;stand.Refresh();
             var flower = Plant("05-lily-cream",receiver.transform,0,.25f,0,1.6f);
             var bloom = receiver.AddComponent<ReceiverBloom>(); bloom.Flower = flower.transform;
             var petals = receiverModel.GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("PIVOT_Receiver_Petal_")).ToArray();
@@ -591,6 +679,8 @@ namespace Rostok.Editor
             particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = _sparkle; bloom.Sparks = particles; level.Receiver = receiver.transform;
             if (petals.Length != 4) throw new InvalidOperationException("Expected four receiver hinges, found " + petals.Length);
             foreach (var hinge in petals) Debug.Log("[Rostok] Receiver hinge " + hinge.name + " imported local rotation " + hinge.localEulerAngles);
+            FinalizeConservatoryFixtures(GameObject.Find("Conservatory corridor").transform);
+            AuditFittings(GameObject.Find("Conservatory corridor").transform, "tutorial");
             RostokTutorialGeometryAudit.Validate(setRoot: GameObject.Find("Conservatory corridor").transform, camera: camera);
             ValidateScene("Tutorial");
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), Root + "Scenes/Tutorial.unity");

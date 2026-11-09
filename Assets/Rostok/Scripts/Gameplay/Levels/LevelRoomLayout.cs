@@ -62,14 +62,27 @@ namespace Rostok.Gameplay.Levels
             }
             // The finish has a real base and a framed back wall; no receiver floats at flight height.
             var finish = new GameObject("Финальный сад и каменный пьедестал").transform; finish.SetParent(_scenery, false);
-            float deckX = heart ? spec.Flowers[spec.FinalFlowerIndex].X + .15f : spec.FinishX + .95f;
+            float deckX = heart ? spec.Flowers[spec.FinalFlowerIndex].X + .15f : spec.FinishX + .8f;
             float deckTop = heart ? .96f : Mathf.Max(.6f, spec.FinishY - 1f);
             if (!heart)
             {
                 var receiverAssembly=new GameObject("Приёмник на наборном пьедестале").transform;receiverAssembly.SetParent(_mechanics,false);
-                var plinth=Model("11-column-short",false,receiverAssembly,new Vector3(deckX,0,.1f),1f);
-                if(plinth){ArtFitModel(plinth,deckTop,1.8f);RegisterArtSupport(plinth.transform);}
-                RoomModel("23-seed-receiver", false, receiverAssembly, new Vector3(spec.FinishX + .8f, deckTop + .04f, .1f), .65f);
+                float baseY=0f;
+                if(water)
+                {
+                    var dock=RoomModel("04-platform-long",false,receiverAssembly,new Vector3(deckX,0,.6f),.38f,2.6f,4.1f);
+                    if(dock)baseY=ArtFixtureGeometry.Bounds(dock.transform).max.y-transform.position.y;
+                }
+                var plinth=Model("11-column-short",false,receiverAssembly,new Vector3(deckX,baseY,.1f),1f);
+                if(plinth)
+                {
+                    ArtFitModel(plinth,deckTop-baseY,1.3f);
+                    var bounds=ArtFixtureGeometry.Bounds(plinth.transform);var scale=plinth.transform.localScale;
+                    scale.z*=1.3f/Mathf.Max(.001f,bounds.size.z);plinth.transform.localScale=scale;
+                    RegisterArtSupport(plinth.transform);
+                }
+                var receiver = RoomModel("23-seed-receiver", false, receiverAssembly, new Vector3(deckX, deckTop, .1f), .65f);
+                if (receiver && plinth) ArtFixtureGeometry.SeatReceiver(receiver.transform, plinth.transform);
             }
             RoomModel("19-stone-portal", false, finish, new Vector3(spec.FinishX + 2.2f, 0f, 5.3f), 6.9f, 6.7f);
             RoomPlanter(finish, spec.FinishX - 1.5f, 3.7f, heart ? "11-shrub-flowering" : "05-lily-cream", heart ? 2.25f : 1.5f, .68f);
@@ -87,10 +100,19 @@ namespace Rostok.Gameplay.Levels
             // Arches and columns are separate authored kit models, both grounded on the same slab.
             RoomModel("14-greenhouse-arch", false, root, new Vector3(x, 0, 5.3f), 7.8f, width - .15f);
             var column = RoomModel("12-column-tall", false, root, new Vector3(x - width * .5f, 0, 4f), 8.5f, .52f, .52f);
+            if (column) column.transform.Rotate(0,180,0); // Plain shaft face receives the lamp; ornamental insets face the wall.
             var lintel = RoomModel("13-beam-horizontal", false, root, new Vector3(x, 6.85f, 5.65f), .25f, width + .1f, .36f);
             // Column lanterns carry their wall bracket, and the bracket touches the column.
             var lantern = RoomModel("30-lamp-wall", false, root, new Vector3(x - width * .5f, 4.25f, 3.7f), 1.35f, 0f, 0f, false);
-            if (lantern && column) RegisterArtWallMount(lantern.transform, column.transform);
+            if (lantern && column)
+            {
+                var chainSource=Model("29-lamp-hanging",false,null,Vector3.zero,1f);
+                ArtFixtureGeometry.AddLampLink(lantern.transform,chainSource);Destroy(chainSource);
+                var saddle=ArtFixtureGeometry.MountLamp(lantern.transform, column.transform, Vector3.back);
+                _ownedMeshes.Add(saddle.GetComponent<MeshFilter>().sharedMesh);
+                RegisterArtWallMount(saddle,column.transform);
+                RegisterArtWallMount(lantern.transform, saddle);
+            }
             if (heart)
             {
                 var fixture = new GameObject("Гирлянда на подвесах к перемычке").transform; fixture.SetParent(root, false);
@@ -161,15 +183,23 @@ namespace Rostok.Gameplay.Levels
                 RegisterArtSupport(plumbing, false, "Стеклянная труба и её опорный кронштейн");
             }
             var elbow = RoomModel("37-pipe-elbow", false, root, new Vector3(x + 3f, pipeY, 4.6f), .9f, 0f, 0f, false);
-            if (elbow) RegisterArtWallMount(elbow.transform);
+            if (elbow) RoomPipeFittingSupport(elbow.transform, root, x+3f, pipeY);
             var tee = RoomModel("38-pipe-tee", false, root, new Vector3(x - .8f, pipeY, 4.6f), .9f, 0f, 0f, false);
-            if (tee) RegisterArtWallMount(tee.transform);
+            if (tee) RoomPipeFittingSupport(tee.transform, root, x-.8f, pipeY);
             if (index % 2 == 0)
             {
                 var bridge = RoomModel("08-bridge-arch", false, root, new Vector3(x + .6f, 0f, 2.5f), 1.35f, 3.5f, 1.1f);
                 RoomModel("18-railing", false, root, new Vector3(x + .6f, 1.34f, 2.8f), .65f, 3.5f);
             }
             RoomPlanter(root, x + 2.6f, 3f, "13-hosta-rosette", .85f, .45f);
+        }
+
+        void RoomPipeFittingSupport(Transform fitting, Transform root, float x, float y)
+        {
+            var assembly=new GameObject("Отвод трубы на наземном кронштейне").transform;assembly.SetParent(root,false);fitting.SetParent(assembly,true);
+            Box("Латунный хомут отвода",new Vector3(x,y+.3f,5.2f),new Vector3(.13f,.65f,1.05f),_brass,assembly);
+            Box("Опора хомута от пола",new Vector3(x,(y+.3f)*.5f,5.58f),new Vector3(.1f,y+.3f,.12f),_sage,assembly);
+            RegisterArtSupport(assembly,false,"Отвод трубы с опорой до пола");
         }
 
         void RoomHeartBay(Transform root, float x, int index, bool quiet)

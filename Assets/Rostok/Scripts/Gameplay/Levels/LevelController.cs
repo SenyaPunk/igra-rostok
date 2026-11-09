@@ -39,7 +39,7 @@ namespace Rostok.Gameplay.Levels
         LevelSpec _spec;
         LevelSimulation _simulation;
         Phase _phase;
-        float _accumulator, _hudClock;
+        float _accumulator, _hudClock, _idleSeconds;
         bool _wasGripping;
         VisualElement _pauseRing;
         Button _pauseButton;
@@ -96,11 +96,20 @@ namespace Rostok.Gameplay.Levels
             _seedHud.style.flexDirection = FlexDirection.Row;
             _seedHud.style.alignItems = Align.Center;
             var seedIcon = new VisualElement { pickingMode = PickingMode.Ignore, tooltip = "Семена" };
-            seedIcon.AddToClassList("seed");
-            seedIcon.style.width = 25;
+            seedIcon.generateVisualContent += context => {
+                var painter = context.painter2D;
+                painter.fillColor = Brass;
+                painter.BeginPath(); painter.MoveTo(new Vector2(5, 32));
+                painter.BezierCurveTo(new Vector2(-2, 13), new Vector2(9, 2), new Vector2(24, 3));
+                painter.BezierCurveTo(new Vector2(29, 20), new Vector2(20, 36), new Vector2(5, 32));
+                painter.ClosePath(); painter.Fill();
+                painter.lineWidth = 2; painter.strokeColor = Ink;
+                painter.BeginPath(); painter.MoveTo(new Vector2(7, 29)); painter.LineTo(new Vector2(21, 7)); painter.Stroke();
+            };
+            seedIcon.style.width = 30;
             seedIcon.style.height = 34;
             seedIcon.style.marginRight = 17;
-            seedIcon.style.backgroundColor = Brass;
+            seedIcon.style.backgroundColor = Color.clear;
             seedIcon.style.borderTopColor = Paper;
             seedIcon.style.borderBottomColor = Paper;
             seedIcon.style.borderLeftColor = Paper;
@@ -123,7 +132,13 @@ namespace Rostok.Gameplay.Levels
             _pauseHint.style.fontSize = 21;
             _pauseHint.style.color = Paper;
             _pauseHint.style.opacity = 1f;
-            _caption.Add(_pauseHint);
+            _pauseHint.style.position = Position.Absolute;
+            _pauseHint.style.left = 196; _pauseHint.style.top = 28;
+            _pauseHint.style.backgroundColor = Color.clear;
+            _pauseHint.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _pauseHint.style.unityTextOutlineColor = new Color(.035f, .095f, .075f, 1f);
+            _pauseHint.style.unityTextOutlineWidth = 1.3f;
+            _ui.Content.Add(_pauseHint);
             _legend = MainMenuScreen.Legend("выше", "ниже", "подержи — выбрать");
             foreach (var label in _legend.Query<Label>().ToList()) BackLabel(label);
             _ui.Content.Add(_legend);
@@ -374,6 +389,7 @@ namespace Rostok.Gameplay.Levels
             _spec = LevelSession.CreateSpec(id);
             _accumulator = 0f;
             _hudClock = 0f;
+            _idleSeconds = 0f;
             _wasGripping = false;
             World.Build(_spec, _spec.Profile);
             World.LevelSigns?.SetVisible(false);
@@ -389,7 +405,7 @@ namespace Rostok.Gameplay.Levels
             _topScrim.style.display = DisplayStyle.None;
             _legend.style.display = DisplayStyle.None;
             _status.style.display = DisplayStyle.None;
-            _seedHud.style.display = DisplayStyle.Flex;
+            _seedHud.style.display = _spec.Id == "greenhouse-heart" ? DisplayStyle.None : DisplayStyle.Flex;
             _pauseHint.style.display = DisplayStyle.None;
             SetToastVisible(false);
             ApplyLevelLayout();
@@ -429,6 +445,7 @@ namespace Rostok.Gameplay.Levels
             if (_simulation == null) return;
             if (_phase == Phase.Intro || _phase == Phase.Finale) { SyncVisuals(Time.unscaledDeltaTime); return; }
             if (UiRoot.BackPressedThisFrame) { ShowPause(); return; }
+            _idleSeconds = hub.Current.State == ControlState.Rest ? _idleSeconds + Time.deltaTime : 0f;
             _accumulator += Mathf.Min(Time.deltaTime, 0.2f);
             while (_accumulator >= FixedStep && !_simulation.Finished && !_simulation.IsPaused)
             {
@@ -477,8 +494,12 @@ namespace Rostok.Gameplay.Levels
             if (_simulation == null || _phase != Phase.Playing) return;
             var sim = _simulation;
             _caption.style.display = DisplayStyle.None;
-            _pauseHint.style.display = DisplayStyle.None;
-            _status.style.display = DisplayStyle.None;
+            bool pauseReminder = sim.CurrentMode == RostokMode.Flight && !sim.Finished &&
+                ((_spec.Id == "seed-hall" && sim.Time < 10f) || _idleSeconds >= 30f);
+            _pauseHint.style.display = pauseReminder ? DisplayStyle.Flex : DisplayStyle.None;
+            _seedHud.style.display = _spec.Id == "greenhouse-heart" ? DisplayStyle.None : DisplayStyle.Flex;
+            _status.text = "Цветок раскрылся!";
+            _status.style.display = sim.FinaleProgress >= 1f ? DisplayStyle.Flex : DisplayStyle.None;
             _pauseRing.style.display = sim.PauseProgress > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             _pauseRing.MarkDirtyRepaint();
             _seedCount.text = $"{sim.Result.SeedsCollected}/{sim.Result.SeedsTotal}";
@@ -580,7 +601,6 @@ namespace Rostok.Gameplay.Levels
                 case GameEventType.ModeSwitched: RostokApp.Instance.Audio.Play("ui_toggle"); break;
                 case GameEventType.CapsuleCracked: app.Audio.Play("wall_bump", .3f); break;
                 case GameEventType.FlowerWatered: RostokApp.Instance.Audio.Play("bloom_success", 0.7f); _ui?.Toast("Цветок полит"); break;
-                case GameEventType.FlowerMissed: _ui?.Toast("Окно цветка закрыто. Продолжай к следующему."); break;
             }
         }
 
@@ -618,7 +638,7 @@ namespace Rostok.Gameplay.Levels
             _topScrim.style.display = DisplayStyle.None;
             _pauseHint.style.display = DisplayStyle.None;
             _status.style.display = DisplayStyle.None;
-            _seedHud.style.display = DisplayStyle.Flex;
+            _seedHud.style.display = _spec.Id == "greenhouse-heart" ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         void ShowResults()

@@ -73,7 +73,7 @@ namespace Rostok.Tests
         public void ClosedGatePhysicallyCoversCentrelineAndOpenGateRetractsEverySectionIntoCassette()
         {
             Invoke("MakeGate",10f,3.9f,1.4f);
-            _robot.transform.position=_world.GatePassCenter(0);
+            _robot.transform.position=_world.GatePassCenter(0)+Vector3.right*.88f;
             Bounds robot=EnabledBounds(_robot.transform);
             Assert.That(FirstIntersection(_world.GateAssemblyRoot(0),robot),Is.Not.Null,"Closed shutter must occupy the passage.");
             _world.ArtPreviewGate(0,1f,true,1f);
@@ -81,6 +81,27 @@ namespace Rostok.Tests
             var moving=_world.GateAssemblyRoot(0).Find("Секционная подъемная створка");
             Assert.That(moving,Is.Not.Null);
             foreach(Transform slat in moving)Assert.That(slat.gameObject.activeSelf,Is.False,"Section remains exposed after full retraction.");
+        }
+
+        [TestCase(2.4f)]
+        [TestCase(3.9f)]
+        [TestCase(5.4f)]
+        public void RearShutterGrooveNeverIntersectsPortalAtAnyLift(float y)
+        {
+            Invoke("MakeGate",10f,y,1.4f);
+            var gate=_world.GateAssemblyRoot(0);
+            var portal=gate.Find("Портал: плоскость YZ, проход вдоль X");
+            float rear=ArtFixtureGeometry.Bounds(portal).max.x;
+            foreach(float progress in new[]{0f,.6f,.75f,.9f,1f})
+            {
+                _world.ArtPreviewGate(0,progress,progress>=1f,1f);
+                foreach(var renderer in gate.GetComponentsInChildren<MeshRenderer>())
+                {
+                    string name=renderer.name;
+                    if(!name.Contains("ламел")&&!name.Contains("кассет")&&!name.Contains("направляющ"))continue;
+                    Assert.That(renderer.bounds.min.x-rear,Is.GreaterThan(.015f),name+" touches the stone portal at progress="+progress);
+                }
+            }
         }
 
         [Test]

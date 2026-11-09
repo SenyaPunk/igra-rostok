@@ -266,7 +266,7 @@ namespace Rostok.Gameplay.Levels
             var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokLevelsBuild");string target=i>=0 && i+1<args.Length?args[i+1]:"/tmp/rostok-levels-build/RostokLevels";
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(target));
             EditorUserBuildSettings.development=false;PlayerSettings.enableFrameTimingStats=true;
-            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Root+"Scenes/Level.unity"},locationPathName=target,target=BuildTarget.StandaloneLinux64,options=BuildOptions.None});
+            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Root+"Scenes/Level.unity",Root+"Scenes/MainMenu.unity",Root+"Scenes/Tutorial.unity"},locationPathName=target,target=BuildTarget.StandaloneLinux64,options=BuildOptions.None});
             if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new Exception("Level capture build failed: "+report.summary.result);
             Debug.Log("[RostokLevels] Capture player: "+target);
         }

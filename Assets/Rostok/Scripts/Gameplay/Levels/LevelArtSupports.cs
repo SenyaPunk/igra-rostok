@@ -25,7 +25,7 @@ namespace Rostok.Gameplay.Levels
         [Serializable]
         public sealed class ArtSupportAudit
         {
-            public string room, method = "Rendered bounds contact: support below or suspension above, connected to floor or ceiling";
+            public string room, method = "Rendered bounds contact: support below, suspension above, or rear plate on a vertical mesh face; connected to floor or ceiling";
             public int checkedObjects, passed, failed;
             public List<ArtSupportResult> objects = new List<ArtSupportResult>();
         }
@@ -76,8 +76,9 @@ namespace Rostok.Gameplay.Levels
                 if (!valid[i] || rooted[i]) continue;
                 for (int j = 0; j < count; j++)
                 {
-                    if (i == j || !valid[j] || _artSupports[j].Subject.IsChildOf(_artSupports[i].Subject)
-                        || _artSupports[i].Subject.IsChildOf(_artSupports[j].Subject)) continue;
+                    if (i == j || !valid[j]) continue;
+                    if (!_artSupports[i].Wall && (_artSupports[j].Subject.IsChildOf(_artSupports[i].Subject)
+                        || _artSupports[i].Subject.IsChildOf(_artSupports[j].Subject))) continue;
                     if (_artSupports[i].RequiredSupport && _artSupports[j].Subject != _artSupports[i].RequiredSupport) continue;
                     var a = bounds[i]; var b = bounds[j];
                     float gap = _artSupports[i].Suspended ? b.min.y - a.max.y : a.min.y - b.max.y;
@@ -85,11 +86,7 @@ namespace Rostok.Gameplay.Levels
                         && Mathf.Min(a.max.z, b.max.z) >= Mathf.Max(a.min.z, b.min.z) - .04f;
                     if (_artSupports[i].Wall)
                     {
-                        bool yOverlap = Mathf.Min(a.max.y, b.max.y) >= Mathf.Max(a.min.y, b.min.y) - .04f;
-                        float xGap = Mathf.Max(a.min.x - b.max.x, b.min.x - a.max.x);
-                        float zGap = Mathf.Max(a.min.z - b.max.z, b.min.z - a.max.z);
-                        bool xOverlap = xGap <= .04f, zOverlap = zGap <= .04f;
-                        if (yOverlap && ((xOverlap && zGap <= tolerance) || (zOverlap && xGap <= tolerance))) candidates[i].Add(j);
+                        if (ArtFixtureGeometry.WallContact(_artSupports[i].Subject, _artSupports[j].Subject, out _)) candidates[i].Add(j);
                     }
                     else
                     {
@@ -123,10 +120,11 @@ namespace Rostok.Gameplay.Levels
                 foreach (int j in candidates[i]) if (rooted[j])
                 {
                     support = _artSupports[j].Label;
-                    gap = entry.Suspended ? bounds[j].min.y - bounds[i].max.y : bounds[i].min.y - bounds[j].max.y;
+                    if (entry.Wall) ArtFixtureGeometry.WallContact(entry.Subject, _artSupports[j].Subject, out gap);
+                    else gap = entry.Suspended ? bounds[j].min.y - bounds[i].max.y : bounds[i].min.y - bounds[j].max.y;
                     break;
                 }
-                var result = new ArtSupportResult { subject = entry.Label, rule = !valid[i] ? "finite rendered bounds" : entry.Root ? "floor/ceiling" : entry.Wall ? "wall/column mount" : entry.Suspended ? "suspension above" : "support below",
+                var result = new ArtSupportResult { subject = entry.Label, rule = !valid[i] ? "finite rendered bounds" : entry.Root ? "floor/ceiling" : entry.Wall ? "rear plate contact with vertical mesh surface (21mm)" : entry.Suspended ? "suspension above" : "support below",
                     support = support, passed = rooted[i], minimum = bounds[i].min, maximum = bounds[i].max, gap = gap };
                 report.objects.Add(result);
                 if (result.passed) report.passed++; else report.failed++;
@@ -143,6 +141,40 @@ namespace Rostok.Gameplay.Levels
             if (report.failed > 0)
                 foreach (var result in report.objects) if (!result.passed) Debug.LogWarning("[N3Support] " + report.room + " / " + result.subject + ": missing " + result.rule);
             return report;
+        }
+
+        // The same contact graph is used by generated menu/tutorial scenes before batching.
+        public static ArtSupportAudit AuditSceneSupports(Transform set, string outputPath)
+        {
+            var go = new GameObject("Temporary physical support audit");
+            var audit = go.AddComponent<LevelWorldView>();
+            try
+            {
+                foreach (Transform child in set)
+                {
+                    if (!SupportBounds(child, out _)) continue;
+                    bool opaque = false;
+                    foreach (var renderer in child.GetComponentsInChildren<MeshRenderer>(true))
+                        foreach (var material in renderer.sharedMaterials) if (material && material.renderQueue < 3000) opaque = true;
+                    if (!opaque) continue;
+                    if (child.name == "01-floor-tile") audit.RegisterArtSupportRoot(child);
+                    else if (child.name.StartsWith("Подвес:", StringComparison.Ordinal)) audit.RegisterArtSupport(child, true);
+                    else if (child.name == "30-lamp-wall")
+                    {
+                        Transform nearest = null; float distance = float.PositiveInfinity;
+                        foreach (Transform candidate in set)
+                        {
+                            if (!candidate.name.Contains("column") && !candidate.name.Contains("wall") && !candidate.name.Contains("arch")) continue;
+                            float d = Vector3.Distance(child.position, candidate.position);
+                            if (d < distance) { nearest = candidate; distance = d; }
+                        }
+                        audit.RegisterArtWallMount(child, nearest);
+                    }
+                    else audit.RegisterArtSupport(child);
+                }
+                return audit.AuditArtSupports(outputPath);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
         // Future opaque scenery additions cannot silently escape the audit merely

@@ -109,10 +109,7 @@ namespace Rostok.Core.Levels
             for (int i = 0; i < 4; i++)
             {
                 float x = i == 3 ? 110.5f : 17f + 28f * i;
-                // На поливе маршрут останавливается; окно учитывает предыдущие остановки.
-                float arrival = x / s.Profile.ForwardSpeed + i * 1.8f + (i > 1 ? 1.5f : 0f);
-                float window = s.Difficulty == DifficultyLevel.Precise ? 9f : 12f;
-                s.Flowers.Add(new Flower(x, s.Route.CenterAt(x), arrival - 2f, arrival + window,
+                s.Flowers.Add(new Flower(x, s.Route.CenterAt(x),
                     s.Profile.BandMin, s.Profile.BandMax, i == 3 ? 2.4f : 0.8f + i * 0.15f));
             }
             s.FinalFlowerIndex = s.Flowers.Count - 1;

@@ -59,10 +59,9 @@ namespace Rostok.Core.Levels
 
     public sealed class Flower
     {
-        public float X, Y, OpenFrom, OpenUntil, Min, Max, HoldSeconds;
-        public Flower(float x, float y, float openFrom, float openUntil, float min, float max, float holdSeconds)
-        { X = x; Y = y; OpenFrom = openFrom; OpenUntil = openUntil; Min = min; Max = max; HoldSeconds = holdSeconds; }
-        public bool IsOpen(float time) => time >= OpenFrom && time <= OpenUntil;
+        public float X, Y, Min, Max, HoldSeconds;
+        public Flower(float x, float y, float min, float max, float holdSeconds)
+        { X = x; Y = y; Min = min; Max = max; HoldSeconds = holdSeconds; }
     }
 
     public sealed class TimedCommand
@@ -73,7 +72,7 @@ namespace Rostok.Core.Levels
         { Channel = channel; Min = min; Max = max; HoldSeconds = holdSeconds; WindowSeconds = windowSeconds; }
     }
 
-    /// <summary>Чистые данные трассы. Время окон цветов отсчитывается от начала уровня, в секундах.</summary>
+    /// <summary>Чистые данные трассы. Цветы раскрываются только после полива.</summary>
     public sealed class LevelSpec
     {
         public string Id, Title, Objective;

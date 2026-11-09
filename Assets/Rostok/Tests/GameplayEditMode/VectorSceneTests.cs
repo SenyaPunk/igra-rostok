@@ -125,8 +125,8 @@ namespace Rostok.Tests
             }
             finally { Rostok.Core.ControlTerms.Current = before; }
         }
-        [TestCase(0, "Обе мышцы на 0,15–1 с")]
-        [TestCase(1, "Поворот кисти на 0,15–1 с")]
+        [TestCase(0, "Коротко напряги обе мышцы")]
+        [TestCase(1, "Коротко поверни кисть")]
         [TestCase(2, "Подержи нейтраль 0,8 с")]
         [TestCase(3, "Расслабь обе мышцы на 0,8 с")]
         public void RoomCaptionsUseActualModeEntryCommand(int mode, string expected)

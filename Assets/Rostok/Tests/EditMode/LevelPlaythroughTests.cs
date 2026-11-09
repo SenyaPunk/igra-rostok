@@ -132,8 +132,7 @@ namespace Rostok.Tests
                     else if (watering >= 0)
                     {
                         var target = spec.Flowers[watering];
-                        signal = sim.Time < target.OpenFrom ? Signal(ControlState.Rest) :
-                            Signal(ControlState.Up, (target.Min + target.Max) * .5f);
+                        signal = Signal(ControlState.Up, (target.Min + target.Max) * .5f);
                     }
                     else signal = Signal(ControlState.Rest);
                 }

@@ -64,6 +64,7 @@ namespace Rostok.Gameplay
             public float reachWeight, celebrateTime, shoulderAimDeg;
             public Quaternion shoulderRotation, innerFingerRotation, outerFingerRotation, podRotation;
             public bool touchUi, safeUiBoundsPassed, pauseCaptionOverlap, gaugeTextOverlap;
+            public bool gameplayHudChecked, gameplayHudPassed;
             public Rect safeScreenPixels, safePanelBounds;
             public List<UiBounds> uiBounds = new List<UiBounds>();
             public List<string> uiBoundsIssues = new List<string>();
@@ -940,6 +941,23 @@ namespace Rostok.Gameplay
                 shot.levelCompleted = sim.Finished; shot.seeds = sim.Result.SeedsCollected;
                 shot.gatesOpened = sim.Result.GatesOpened; shot.flowersWatered = sim.Result.FlowersWatered;
                 shot.commandsCompleted = sim.Result.CommandsCompleted;
+                if (level.IsPlaying)
+                {
+                    var gameUi = level.GetComponent<UiRoot>();
+                    bool captionsHidden = !IsVisible(Read<LessonCaptionView>(level, "_caption"));
+                    bool seedsVisible = IsVisible(Read<VisualElement>(level, "_seedHud"));
+                    bool percentagesHidden = true;
+                    foreach (var value in gameUi.Gauges.Query<Label>(className: "gauge__value").ToList())
+                        if (IsVisible(value)) percentagesHidden = false;
+                    bool statusHidden = sim.FinaleProgress >= 1f || !IsVisible(Read<Label>(level, "_status"));
+                    bool pauseHidden = level.Spec.Id == "seed-hall" && sim.Time < 10f ||
+                        Read<float>(level, "_idleSeconds") >= 30f || !IsVisible(Read<Label>(level, "_pauseHint"));
+                    shot.gameplayHudChecked = true;
+                    shot.gameplayHudPassed = captionsHidden && percentagesHidden && statusHidden && pauseHidden &&
+                        (seedsVisible == (level.Spec.Id != "greenhouse-heart"));
+                    Require(shot.gameplayHudPassed, "Gameplay HUD: captions=" + captionsHidden + ", percentages=" + percentagesHidden +
+                        ", status=" + statusHidden + ", pause=" + pauseHidden + ", seeds=" + seedsVisible);
+                }
             }
             if (_rcOnly)
             {

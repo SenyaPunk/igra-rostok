@@ -229,7 +229,7 @@ namespace Rostok.Gameplay.Levels
             }
             else if(spec.Flowers.Count>0)
             {
-                var flower=spec.Flowers[0];AdvanceClock(sim,Mathf.Max(sim.Time,flower.OpenFrom+.1f));
+                var flower=spec.Flowers[0];
                 Set(ControlState.Rest,0f);
                 yield return Until(() => RostokApp.Instance.Signals.Current.State == ControlState.Rest, 5f, "release before staged watering");
                 float releasedAt = sim.Time;

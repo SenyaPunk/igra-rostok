@@ -56,7 +56,7 @@ namespace Rostok.Gameplay.Levels
                 yield return Stage("01_start",0,1);
                 yield return Stage("02_middle",_spec.FinishX*.5f,2);
                 float mechanic=_spec.Sprinklers.Count>0?_spec.Sprinklers[0].X-1.5f:_spec.Sluices.Count>0?_spec.Sluices[0].X-1.1f:_spec.Flowers[0].X-.65f;
-                float t=_spec.Flowers.Count>0?_spec.Flowers[0].OpenFrom+.5f:2;
+                float t=2;
                 yield return Stage("03_mechanic",mechanic,t);
                 if(_spec.Sluices.Count>0)
                 {

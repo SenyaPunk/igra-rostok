@@ -132,7 +132,7 @@ namespace Rostok.Tests
             {
                 var spec = LevelCatalog.Create("greenhouse-heart");
                 Assert.That(spec.Flowers.Count, Is.GreaterThan(0));
-                var flower = spec.Flowers[0]; flower.OpenFrom = 0f; flower.OpenUntil = 1000f;
+                var flower = spec.Flowers[0];
                 var sim = new LevelSimulation(spec);
                 sim.Flight.Teleport(flower.X, flower.Y);
                 typeof(LevelSimulation).GetProperty("NearbyFlowerIndex").SetValue(sim, 0);

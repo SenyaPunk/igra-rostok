@@ -45,6 +45,7 @@ namespace Rostok.UI
             var g = new Gauge { Channel = ch, Root = new VisualElement { pickingMode = PickingMode.Ignore } };
             g.Root.AddToClassList("gauge"); g.Root.AddToClassList(cls);
             g.Value = new Label("0%") { pickingMode = PickingMode.Ignore }; g.Value.AddToClassList("gauge__value");
+            g.Value.style.display = DisplayStyle.None;
             g.Tube = new VisualElement(); g.Tube.AddToClassList("gauge__tube");
             g.Tube.RegisterCallback<GeometryChangedEvent>(_ =>
             {
@@ -173,6 +174,7 @@ namespace Rostok.UI
 
         public void SetCalibrationCue(int channel)
         {
+            _g1.Value.style.display = _g2.Value.style.display = channel >= 0 ? DisplayStyle.Flex : DisplayStyle.None;
             _g1.Root.EnableInClassList("gauge--calibration", channel == 1 || channel == 0);
             _g2.Root.EnableInClassList("gauge--calibration", channel == 2 || channel == 0);
         }

@@ -39,8 +39,7 @@ namespace Rostok.Gameplay
             {
                 AttachSource();
                 Require(controller.IsPlaying && !sim.IsPaused, "Room signal pilot unexpectedly paused");
-                while (flower < spec.Flowers.Count && (sim.FlowerWatered[flower] ||
-                    flower != spec.FinalFlowerIndex && sim.Time > spec.Flowers[flower].OpenUntil)) flower++;
+                while (flower < spec.Flowers.Count && sim.FlowerWatered[flower]) flower++;
 
                 if (sim.CurrentMode == RostokMode.Grip)
                 {
@@ -67,8 +66,7 @@ namespace Rostok.Gameplay
                     Require(current >= 0 && current < spec.Flowers.Count, "Water mode has no flower");
                     var target = spec.Flowers[current];
                     bool final = current == spec.FinalFlowerIndex;
-                    if (!final && sim.Time < target.OpenFrom) RcSetSignal(ControlState.Rest, 0f);
-                    else RcSetSignal(ControlState.Up, (target.Min + target.Max) * .5f);
+                    RcSetSignal(ControlState.Up, (target.Min + target.Max) * .5f);
                     if (sim.ForceProgress > .3f && captured.Add("flower-" + current))
                         yield return Capture(prefix + (final ? "_09a_final_flower_watering" : "_06_flower_" + current + "_watering"));
                 }

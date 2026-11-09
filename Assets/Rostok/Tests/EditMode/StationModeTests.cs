@@ -65,7 +65,7 @@ namespace Rostok.Tests
         public void WaterUsesFirstForceChannelAndAutomaticallyResumesAfterSuccess(bool action3)
         {
             var spec = Spec(); spec.Action3Available = action3;
-            spec.Flowers.Add(new Flower(0f, 3f, 0f, 30f, .4f, .6f, .8f));
+            spec.Flowers.Add(new Flower(0f, 3f, .4f, .6f, .8f));
             var sim = new LevelSimulation(spec);
             if (action3) { Feed(sim, ControlState.Both, .2f); Feed(sim, ControlState.Rest, Dt); }
             else Feed(sim, ControlState.Rest, .8f);

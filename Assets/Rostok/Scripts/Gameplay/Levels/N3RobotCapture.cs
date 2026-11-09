@@ -31,7 +31,7 @@ namespace Rostok.Gameplay.Levels
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
         {
-            var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokN3RobotCapture");if(i<0||i+1>=args.Length)return;
+            var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokN3RobotCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3StaticCapture");if(i<0||i+1>=args.Length)return;
             UiRoot.ForceTouch=true;LevelSession.ShowSelection=false;LevelSession.SelectedId="seed-hall";
             var go=new GameObject("N3 robot inspection");DontDestroyOnLoad(go);go.AddComponent<N3RobotCapture>()._folder=args[i+1];
         }
@@ -40,6 +40,8 @@ namespace Rostok.Gameplay.Levels
             Directory.CreateDirectory(_folder);yield return new WaitForSecondsRealtime(3);
             var controller=FindFirstObjectByType<LevelController>();
             if(!controller){Fail("Level controller missing");yield break;}
+            Rostok.UI.Hints.HintOverlay.Active?.Finish();
+            controller.DebugBeginLevel("seed-hall");
             controller.enabled=false;_controller=controller;_world=controller.World;_ui=controller.GetComponent<UiRoot>();_runtimeFov=_world.SceneCamera.fieldOfView;
             _world.FollowCamera.ManualUpdate=true;
             RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);
@@ -59,6 +61,8 @@ namespace Rostok.Gameplay.Levels
         }
         IEnumerator Run()
         {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3StaticCapture")>=0){yield return StaticScenes();yield break;}
+            if(typeof(LevelSpec).GetField("GripSpots")==null)throw new InvalidOperationException("N1 grip Core is required for gameplay inspection capture.");
             foreach(string id in LevelCatalog.Ids)
             {
                 Build(id);yield return new WaitForEndOfFrame();
@@ -71,7 +75,8 @@ namespace Rostok.Gameplay.Levels
                     {Verify(id+" flight robot >=90px",PixelHeight(_world.RobotCameraBounds)>=90f*Screen.height/1080f,"pixels="+PixelHeight(_world.RobotCameraBounds));Verify(id+" flight view >=3s",AheadSeconds()>=3f,"seconds="+AheadSeconds());}
                 }
             }
-            if(!Wide)yield break;
+            yield return FittingDetails();
+            if(!Wide){yield return StaticScenes();yield break;}
             Build("seed-hall");var spot=GripPosition(0);ResetAt(spot.x,spot.y+.8f);yield return Settle();
             Verify("five seed stations",GripCount()>=4&&GripCount()<=6,GripCount().ToString());
             Verify("seed hall has no loose seeds",_spec.Seeds.Count==0,"Core seeds="+_spec.Seeds.Count);
@@ -89,12 +94,12 @@ namespace Rostok.Gameplay.Levels
             Verify("gate opens from band hold",_sim.SluiceOpen[0],"GateHoldProgress + simulation open");
             yield return GateTransit();
 
-            Build("greenhouse-heart");var flower=_spec.Flowers[0];ResetAt(flower.X,flower.Y+.55f);AdvanceClock(Mathf.Max(0,flower.OpenFrom+.2f));yield return Settle();
+            Build("greenhouse-heart");var flower=_spec.Flowers[0];ResetAt(flower.X,flower.Y+.55f);yield return Settle();
             yield return Episode("water",100,frame=>frame<15?Signal(ControlState.Rest,0):frame<20?Signal(ControlState.Both,.5f):frame<25?Signal(ControlState.Rest,0):frame<37?Signal(ControlState.Up,.05f):frame<59?Signal(ControlState.Up,(flower.Min+flower.Max)*.5f):Signal(ControlState.Rest,0),frame=>frame==33?"10_water_outside_band_no_jet":frame==48?"11_water_blue_jet":frame==66?"12_water_flower_open":null);
             Verify("flower watered from first band",_sim.FlowerWatered[0],"FlowerWatered[0]");
 
             var finalIndex=_spec.FinalFlowerIndex;var finalFlower=_spec.Flowers[finalIndex];ResetAt(finalFlower.X,finalFlower.Y+.7f);yield return Settle();
-            yield return Episode("finale",192,frame=>frame>18&&frame<85?Signal(ControlState.Up,(finalFlower.Min+finalFlower.Max)*.5f):Signal(ControlState.Rest,0),frame=>frame==14?"13_finale_bud":frame==60?"14_finale_watering":frame==119?"15_finale_celebrate_big":frame==180?"16_finale_bloom":null);
+            yield return Episode("finale",192,frame=>frame>=14&&frame<20?Signal(ControlState.Both,.5f):frame>=25&&frame<85?Signal(ControlState.Up,(finalFlower.Min+finalFlower.Max)*.5f):Signal(ControlState.Rest,0),frame=>frame==14?"13_finale_bud":frame==60?"14_finale_watering":frame==119?"15_finale_celebrate_big":frame==180?"16_finale_bloom":null);
             Verify("finale camera stays close",_world.InteractionCameraActive&&_world.FollowCamera.InteractionBlend>.99f,"blend="+_world.FollowCamera.InteractionBlend);
             Verify("finale reaches one",_sim.FinaleProgress>.999f,"FinaleProgress="+_sim.FinaleProgress);
 
@@ -109,6 +114,7 @@ namespace Rostok.Gameplay.Levels
             yield return Episode("wall",62,frame=>Signal(ControlState.Rest,0),frame=>frame==23?"19_wall_flinch":null,false,true);
             Verify("wall bump event",_sim.Result.WallBumps>0,"bumps="+_sim.Result.WallBumps);
             yield return Comparisons();
+            yield return StaticScenes();
         }
         static ProcessedSignal GripSignal(int f,float force)=>f<15?Signal(ControlState.Rest,0):f<20?Signal(ControlState.Both,.5f):f<25?Signal(ControlState.Rest,0):f<50?Signal(ControlState.Down,force):Signal(ControlState.Rest,0);
         IEnumerator Episode(string name,int frames,Func<int,ProcessedSignal> signal,Func<int,string> key,bool delivery=false,bool wall=false)
@@ -143,7 +149,7 @@ namespace Rostok.Gameplay.Levels
         IEnumerator GateTransit()
         {
             var center=_world.GatePassCenter(0);
-            foreach(float offset in new[]{-.65f,0f,.65f})
+            foreach(float offset in new[]{-1.35f,0f,1.35f})
             {
                 _sim.Flight.Teleport(center.x+offset,center.y);yield return Settle();
                 yield return ShotFile("gate_transit_game_"+(offset<0?"before":offset>0?"after":"center"),"runtime transit");
@@ -151,7 +157,7 @@ namespace Rostok.Gameplay.Levels
             _world.FollowCamera.enabled=false;
             var camera=_world.SceneCamera;
             foreach(int angle in new[]{1,2,3})
-                foreach(float offset in new[]{-.65f,0f,.65f})
+                foreach(float offset in new[]{-1.35f,0f,1.35f})
                 {
                     _sim.Flight.Teleport(center.x+offset,center.y);for(int i=0;i<20;i++)Pose(.04f);
                     Vector3 look=center+Vector3.up*.05f;
@@ -160,6 +166,78 @@ namespace Rostok.Gameplay.Levels
                     yield return ShotFile("gate_transit_"+angle+"_"+(offset<0?"before":offset>0?"after":"center"),"transit");
                 }
             Verify("retracted gate clears robot",_world.GateVisualPassable(0),"fraction="+_world.GateVisualOpenFraction(0));
+        }
+        IEnumerator FittingDetails()
+        {
+            foreach(string id in LevelCatalog.Ids)
+            {
+                Build(id);yield return Settle();
+                _world.FollowCamera.enabled=false;
+                Transform lamp=null,receiver=null;
+                foreach(var t in _world.GetComponentsInChildren<Transform>(true))
+                {if(t.name=="30-lamp-wall" && lamp==null)lamp=t;if(t.name=="Приёмник на наборном пьедестале")receiver=t;}
+                if(lamp)
+                {
+                    var look=ArtFixtureGeometry.Bounds(lamp).center;
+                    _world.SceneCamera.transform.position=look+new Vector3(-2f,.5f,-3.8f);_world.SceneCamera.transform.LookAt(look);
+                    yield return ShotFile(id+"_lamp_mount_close","rear plate and column contact");
+                }
+                if(receiver)
+                {
+                    Transform pedestal=null,bowl=null;
+                    foreach(Transform child in receiver){if(child.name=="11-column-short")pedestal=child;if(child.name=="23-seed-receiver")bowl=child;}
+                    var pb=ArtFixtureGeometry.Bounds(pedestal);var bb=ArtFixtureGeometry.Named(bowl,"_Static_Body").bounds;
+                    Verify(id+" receiver seating",Mathf.Abs(pb.center.x-bb.center.x)<.005f&&Mathf.Abs(pb.center.z-bb.center.z)<.005f&&Mathf.Abs(pb.max.y-bb.min.y)<.005f&&Mathf.Abs(pb.size.x-pb.size.z)<.005f,"centred body, zero vertical gap, square pedestal footprint");
+                    var look=ArtFixtureGeometry.Bounds(receiver).center;
+                    _world.SceneCamera.fieldOfView=45f;
+                    _world.SceneCamera.transform.position=look+new Vector3(-3.8f,2f,-6.5f);_world.SceneCamera.transform.LookAt(look);
+                    yield return ShotFile(id+"_receiver_seated_close","centred level receiver / pedestal top");
+                }
+                if(_spec.Sluices.Count>0)
+                {
+                    var gate=_world.GateAssemblyRoot(0);var look=ArtFixtureGeometry.Bounds(gate).center;
+                    _world.SceneCamera.fieldOfView=42f;
+                    foreach(bool open in new[]{false,true})
+                    {
+                        _world.ArtPreviewGate(0,open?1f:0f,open,1f);
+                        _world.SceneCamera.transform.position=look+new Vector3(-5f,1.5f,-7.5f);_world.SceneCamera.transform.LookAt(look);
+                        yield return ShotFile(id+"_gate_groove_"+(open?"open":"closed"),"rear groove clearance close view");
+                    }
+                }
+            }
+        }
+        IEnumerator StaticScenes()
+        {
+            foreach(string scene in new[]{"MainMenu","Tutorial"})
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene(scene);yield return new WaitForSecondsRealtime(2f);
+                foreach(var follow in FindObjectsByType<FollowCamera>(FindObjectsSortMode.None))follow.enabled=false;
+                var controller=FindFirstObjectByType<TutorialController>();if(controller)controller.enabled=false;
+                var camera=Camera.main;
+                yield return StaticShot(scene+"_game",scene,"game camera / mounted scenery");
+                var set=GameObject.Find(scene=="MainMenu"?"Conservatory corner":"Conservatory corridor").transform;
+                foreach(var doc in FindObjectsByType<UIDocument>(FindObjectsSortMode.None))doc.rootVisualElement.style.display=DisplayStyle.None;
+                Transform pendant=null;
+                foreach(Transform t in set)if(t.name.StartsWith("Подвес: 29-lamp",StringComparison.Ordinal)){pendant=t;break;}
+                if(pendant)
+                {
+                    var look=ArtFixtureGeometry.Bounds(pendant).center+Vector3.up*.3f;
+                    camera.transform.position=look+new Vector3(-2.5f,.5f,-4.5f);camera.transform.LookAt(look);
+                    yield return StaticShot(scene+"_chain_close",scene,"visible pendant chain and kit beam");
+                }
+                if(scene=="Tutorial")
+                {
+                    var receiver=GameObject.Find("Receiver");var look=ArtFixtureGeometry.Bounds(receiver.transform).center;
+                    camera.transform.position=look+new Vector3(-2.5f,1.2f,-4.2f);camera.transform.LookAt(look);
+                    yield return StaticShot("Tutorial_receiver_close",scene,"centred receiver and grounded pedestal");
+                }
+            }
+        }
+        IEnumerator StaticShot(string name,string scene,string kind)
+        {
+            yield return new WaitForEndOfFrame();string file=name+".png";
+            ScreenCapture.CaptureScreenshot(Path.Combine(_folder,file));
+            _manifest.shots.Add(new Shot{file=file,room=scene,kind=kind});Write();yield return null;
         }
         IEnumerator Comparisons()
         {

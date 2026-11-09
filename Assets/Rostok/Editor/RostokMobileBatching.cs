@@ -41,6 +41,7 @@ namespace Rostok.Editor
                     foreach (var child in descendants)
                     {
                         var go = child.gameObject;
+                        if (child.GetComponentInParent<Rostok.Gameplay.Levels.ReceiverPedestalSupport>()) continue;
                         var flags = GameObjectUtility.GetStaticEditorFlags(go);
                         if ((flags & StaticEditorFlags.BatchingStatic) != 0) continue;
                         GameObjectUtility.SetStaticEditorFlags(go, flags | StaticEditorFlags.BatchingStatic);

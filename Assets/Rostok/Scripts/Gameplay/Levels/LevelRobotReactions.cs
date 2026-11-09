@@ -172,7 +172,7 @@ namespace Rostok.Gameplay.Levels
             var target = sim.Spec.Flowers[flower];
             bool finale = flower == sim.Spec.FinalFlowerIndex;
             bool nearby = Mathf.Abs(sim.Flight.X - target.X) <= 1.45f && Mathf.Abs(sim.Flight.Y - target.Y) <= (finale ? 1.5f : 1f);
-            return nearby && (finale || target.IsOpen(sim.Time)) && signal.Intensity1 >= target.Min && signal.Intensity1 <= target.Max;
+            return nearby && signal.Intensity1 >= target.Min && signal.Intensity1 <= target.Max;
         }
 
         bool TryWaterTarget(LevelSimulation sim, out Vector3 target)

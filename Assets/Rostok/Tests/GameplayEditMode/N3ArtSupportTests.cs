@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Rostok.Gameplay.Levels;
 using UnityEngine;
+using UnityEditor;
 using Object = UnityEngine.Object;
 
 namespace Rostok.Tests
@@ -77,20 +78,32 @@ namespace Rostok.Tests
             Assert.That(Find(report, "suspended fixture and clamp").support, Is.EqualTo("ceiling beam"));
         }
 
-        [TestCase(.35f, true)]
+        [TestCase(.4f, true)]
+        [TestCase(.35f, false)]
         [TestCase(1.5f, false)]
         public void WallLampRequiresPhysicalContactWithItsRegisteredColumn(float lampX, bool expected)
         {
             Root(Cube("floor", new Vector3(0, -.2f, 0), new Vector3(8, .4f, 8)));
             var column = Cube("column", new Vector3(0, 2, 0), new Vector3(.5f, 4, .5f));
             Register(column);
-            var lamp = Cube("wall lamp", new Vector3(lampX, 2, 0), new Vector3(.3f, .6f, .3f));
+            var lamp = Cube("wall lamp", new Vector3(0, 2, -lampX), new Vector3(.3f, .6f, .3f));
+            lamp.rotation = Quaternion.Euler(0,180,0);
             Invoke("RegisterArtWallMount", lamp, column);
 
             var report = _world.AuditArtSupports();
 
             Assert.That(Find(report, "wall lamp").passed, Is.EqualTo(expected));
             Assert.That(report.failed, Is.EqualTo(expected ? 0 : 1));
+        }
+
+        [Test]
+        public void WallLampCannotUseSideOrBottomContactAsRearMount()
+        {
+            Root(Cube("floor", new Vector3(0,-.2f,0), new Vector3(8,.4f,8)));
+            var column = Cube("column",new Vector3(0,2,0),new Vector3(.5f,4,.5f));Register(column);
+            var lamp = Cube("side-only lamp",new Vector3(.4f,2,0),new Vector3(.3f,.6f,.3f));
+            Invoke("RegisterArtWallMount",lamp,column);
+            Assert.That(Find(_world.AuditArtSupports(),"side-only lamp").passed,Is.False);
         }
 
         [Test]
@@ -121,6 +134,44 @@ namespace Rostok.Tests
             Assert.That(report.checkedObjects, Is.EqualTo(3));
             Assert.That(Find(report, "unregistered grounded trim").passed, Is.True);
             Assert.That(Find(report, "unregistered floating trim").passed, Is.False);
+        }
+
+        [Test]
+        public void AuthoredWallLanternRearPlateTouchesColumnShaft()
+        {
+            var column=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Rostok/Art/Models/Environment/12-column-tall.glb"),_root.transform);
+            var cb=ArtFixtureGeometry.Bounds(column.transform);
+            column.transform.localScale=new Vector3(.52f/cb.size.x,8.5f/cb.size.y,.52f/cb.size.z);
+            column.transform.Rotate(0,180,0);
+            var lamp=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Rostok/Art/Models/Environment/30-lamp-wall.glb"),_root.transform);
+            lamp.transform.localScale*=1.35f/ArtFixtureGeometry.Bounds(lamp.transform).size.y;
+            lamp.transform.position=Vector3.up*4.25f+Vector3.back*.3f;
+            var saddle=ArtFixtureGeometry.MountLamp(lamp.transform,column.transform,Vector3.back);
+            var meshes=(List<Mesh>)typeof(LevelWorldView).GetField("_ownedMeshes",PrivateInstance).GetValue(_world);meshes.Add(saddle.GetComponent<MeshFilter>().sharedMesh);
+            Assert.That(ArtFixtureGeometry.WallContact(lamp.transform,saddle,out float gap),Is.True,"lamp plate gap="+gap);
+            Assert.That(ArtFixtureGeometry.WallContact(saddle,column.transform,out gap),Is.True,"saddle rear gap="+gap);
+        }
+
+        [TestCase(.6f)]
+        [TestCase(1.7f)]
+        [TestCase(3.9f)]
+        public void AuthoredReceiverStaysCentredLevelAndGroundedAfterRelocation(float height)
+        {
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Rostok/Art/Models/Environment/23-seed-receiver.glb");
+            var receiver = Object.Instantiate(model,_root.transform);receiver.transform.rotation=Quaternion.Euler(12,35,8);
+            var pedestal = Cube("receiver stand",new Vector3(0,.5f,0),new Vector3(1.8f,1,1.8f));
+            ArtFixtureGeometry.SeatReceiver(receiver.transform,pedestal);
+            var body = ArtFixtureGeometry.Named(receiver.transform,"_Static_Body");
+            var seated = ArtFixtureGeometry.Bounds(pedestal);
+            Assert.That(body.bounds.min.y,Is.EqualTo(seated.max.y).Within(.0001f));
+            Assert.That(Vector3.Dot(receiver.transform.up,Vector3.up),Is.EqualTo(1).Within(.0001f));
+            var support = _root.AddComponent<ReceiverPedestalSupport>();support.ReceiverModel=receiver.transform;support.Pedestal=pedestal;
+            receiver.transform.position+=new Vector3(7,height-body.bounds.min.y,2);support.Refresh();
+            var stand = ArtFixtureGeometry.Bounds(pedestal);var bowl=body.bounds;
+            Assert.That(stand.min.y,Is.EqualTo(0).Within(.0001f));
+            Assert.That(stand.max.y,Is.EqualTo(bowl.min.y).Within(.0001f));
+            Assert.That(stand.center.x,Is.EqualTo(bowl.center.x).Within(.0001f));
+            Assert.That(stand.center.z,Is.EqualTo(bowl.center.z).Within(.0001f));
         }
 
         [Test]

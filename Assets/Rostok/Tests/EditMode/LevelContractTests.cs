@@ -53,7 +53,7 @@ namespace Rostok.Tests
         public void HoverModesUseAutomaticWateringAndNeutralFinalCommand(bool action3, CoContractionMode mode)
         {
             var spec = Spec(mode, action3);
-            spec.Flowers.Add(new Flower(0f, 3f, 0f, 10f, .2f, .6f, .4f));
+            spec.Flowers.Add(new Flower(0f, 3f, .2f, .6f, .4f));
             spec.FinalCommands.Add(new TimedCommand(ControlState.Both, .2f, .6f, .3f));
             var simulation = new LevelSimulation(spec);
             Feed(simulation, ControlState.Rest, .8f);

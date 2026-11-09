@@ -20,7 +20,19 @@ namespace Rostok.Gameplay.Levels
             {
                 var kit = Model(referenceIds[i], plants, row.transform, Vector3.zero, 1f);
                 if (!kit) throw new InvalidOperationException("Missing comparison reference " + referenceIds[i]);
-                PlaceReviewSpecimen(kit, i + 1, 0);
+                if (referenceIds[i] == "30-lamp-wall")
+                {
+                    var mount = new GameObject("Wall lantern mounted on kit column").transform; mount.SetParent(row.transform, false);
+                    var column = Model("12-column-tall", false, mount, Vector3.zero, 1f);
+                    column.transform.Rotate(0,180,0);
+                    var chainSource=Model("29-lamp-hanging",false,null,Vector3.zero,1f);
+                    ArtFixtureGeometry.AddLampLink(kit.transform,chainSource);Destroy(chainSource);
+                    kit.transform.SetParent(mount, true);kit.transform.localPosition=Vector3.up*2.6f;
+                    var saddle=ArtFixtureGeometry.MountLamp(kit.transform,column.transform,Vector3.back);
+                    _ownedMeshes.Add(saddle.GetComponent<MeshFilter>().sharedMesh);
+                    PlaceReviewSpecimen(mount.gameObject, i + 1, 0);
+                }
+                else PlaceReviewSpecimen(kit, i + 1, 0);
             }
             Box("Shared ivory studio floor", new Vector3(6.9f,-.13f,0), new Vector3(22,.2f,9), _cream, row.transform);
             if (_scenery) _scenery.gameObject.SetActive(false);
