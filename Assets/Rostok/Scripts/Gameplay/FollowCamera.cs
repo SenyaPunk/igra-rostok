@@ -2,27 +2,43 @@ using UnityEngine;
 
 namespace Rostok.Gameplay
 {
-    /// <summary>Боковая камера 2.5D: плавно следует за роботом по горизонтали, держит его в левой трети кадра.</summary>
+    /// <summary>Side camera shared by tutorial and levels. Interaction framing only activates when requested by a level.</summary>
     public sealed class FollowCamera : MonoBehaviour
     {
         public Vector3 Offset = new Vector3(2.6f, 0.4f, -9f);
         public float Smooth = 3.5f;
         public float VerticalFollow = 0.35f;
         public float BaseY = 2.4f;
+        public bool ManualUpdate;
+        public float InteractionBlend => _interactionBlend;
+        public bool InteractionActive => _interaction;
         Vector3 _target;
-        bool _init, _celebrating;
-        float _celebrationBlend;
-        Vector3 _normalPosition, _celebrationTarget;
+        bool _init, _celebrating, _interaction;
+        float _celebrationBlend, _interactionBlend;
+        Vector3 _normalPosition, _celebrationTarget, _interactionPosition, _interactionDesired;
 
-        /// <summary>Ease to a shared robot/flower composition in .6s, then ease back.</summary>
         public void SetCelebration(bool active, Vector3 robot, Vector3 receiver)
         {
             if (active && !_celebrating)
-            {
                 _celebrationTarget = new Vector3((robot.x + receiver.x) * .5f,
                     (robot.y + receiver.y) * .5f + .5f, robot.z + Offset.z * .75f);
-            }
             _celebrating = active;
+        }
+
+        /// <summary>Frame a station in .7 seconds. The HUD remains in its screen-space document.</summary>
+        public void SetInteraction(bool active, Vector3 center, float distance)
+        {
+            if (active)
+            {
+                _interactionDesired = center + Vector3.back * Mathf.Max(.8f, distance);
+                if (!_interaction && _interactionBlend <= 0f) _interactionPosition = _interactionDesired;
+            }
+            _interaction = active;
+        }
+
+        public void ResetInteraction()
+        {
+            _interaction = false; _interactionBlend = 0f;
         }
 
         public void Follow(Vector3 robot)
@@ -32,23 +48,28 @@ namespace Rostok.Gameplay
             _target = desired;
         }
 
-        /// <summary>Place a staged camera without carrying smoothing from the previous position.</summary>
         public void Snap(Vector3 robot)
         {
             Follow(robot);
             _normalPosition = _target;
-            _celebrating = false;
-            _celebrationBlend = 0f;
+            _celebrating = false; _celebrationBlend = 0f; ResetInteraction();
             transform.position = _target;
         }
 
-        void LateUpdate()
+        void LateUpdate() { if (!ManualUpdate) Advance(Time.unscaledDeltaTime); }
+
+        /// <summary>The capture runner advances this same production algorithm at its fixed frame interval.</summary>
+        public void Advance(float dt)
         {
             if (!_init) return;
-            _normalPosition = Vector3.Lerp(_normalPosition, _target, 1f - Mathf.Exp(-Time.unscaledDeltaTime * Smooth));
-            _celebrationBlend = Mathf.MoveTowards(_celebrationBlend, _celebrating ? 1f : 0f, Time.unscaledDeltaTime / .6f);
-            float ease = _celebrationBlend * _celebrationBlend * (3f - 2f * _celebrationBlend);
-            transform.position = Vector3.Lerp(_normalPosition, _celebrationTarget, ease);
+            dt = Mathf.Max(0f, dt);
+            _interactionPosition = Vector3.Lerp(_interactionPosition, _interactionDesired, 1f - Mathf.Exp(-dt * 8f));
+            _normalPosition = Vector3.Lerp(_normalPosition, _target, 1f - Mathf.Exp(-dt * Smooth));
+            _celebrationBlend = Mathf.MoveTowards(_celebrationBlend, _celebrating ? 1f : 0f, dt / .6f);
+            _interactionBlend = Mathf.MoveTowards(_interactionBlend, _interaction ? 1f : 0f, dt / .7f);
+            float joy = Mathf.SmoothStep(0f, 1f, _celebrationBlend);
+            float station = Mathf.SmoothStep(0f, 1f, _interactionBlend);
+            transform.position = Vector3.Lerp(Vector3.Lerp(_normalPosition, _celebrationTarget, joy), _interactionPosition, station);
         }
     }
 }

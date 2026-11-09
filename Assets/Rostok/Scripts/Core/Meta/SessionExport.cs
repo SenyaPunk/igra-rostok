@@ -66,7 +66,7 @@ namespace Rostok.Core.Meta
                 WallBumps = s.WallBumps, Score = s.Score, Stars = s.Stars, Fatigued = s.Fatigued,
                 SurveyRating = s.SurveyRating, Completed = s.Completed, SeedsCollected = s.SeedsCollected,
                 AnchorGrabs = s.AnchorGrabs, GatesOpened = s.GatesOpened, FlowersWatered = s.FlowersWatered,
-                SuccessfulModeSwitches = s.SuccessfulModeSwitches,
+                SuccessfulModeSwitches = s.SuccessfulModeSwitches, CapsuleCracks = s.CapsuleCracks, SeedsGripped = s.SeedsGripped, CapsulesMissed = s.CapsulesMissed,
                 DifficultyTags = s.DifficultyTags == null ? new List<string>() : new List<string>(s.DifficultyTags)
             };
         }

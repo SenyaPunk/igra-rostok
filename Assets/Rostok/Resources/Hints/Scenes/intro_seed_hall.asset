@@ -1,0 +1,305 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e900bead79e63535ab03b3c87f6f8e06, type: 3}
+  m_Name: intro_seed_hall
+  m_EditorClassIdentifier: Rostok::Rostok.UI.Hints.VectorSceneAsset
+  json: "{\n \"size\": [\n  640,\n  360\n ],\n \"duration\": 7.95,\n \"loop\": true,\n
+    \"layers\": [\n  {\n   \"id\": \"bg\",\n   \"svg\": \"bg.svg\"\n  },\n  {\n  
+    \"id\": \"zone\",\n   \"svg\": \"zone.svg\"\n  },\n  {\n   \"id\": \"pedestal\",\n  
+    \"svg\": \"pedestal.svg\"\n  },\n  {\n   \"id\": \"cap\",\n   \"svg\": \"cap.svg\"\n 
+    },\n  {\n   \"id\": \"cap_new\",\n   \"svg\": \"cap_new.svg\",\n   \"pivot\":
+    [\n    268.8,\n    292.0\n   ]\n  },\n  {\n   \"id\": \"g_back\",\n   \"svg\":
+    \"g_back.svg\"\n  },\n  {\n   \"id\": \"g_fill_cap\",\n   \"svg\": \"g_fill_cap.svg\"\n 
+    },\n  {\n   \"id\": \"g_fill\",\n   \"svg\": \"g_fill.svg\",\n   \"pivot\": [\n   
+    570.0,\n    280.0\n   ]\n  },\n  {\n   \"id\": \"g_fill_top\",\n   \"svg\": \"g_fill_top.svg\"\n 
+    },\n  {\n   \"id\": \"g_front\",\n   \"svg\": \"g_front.svg\"\n  },\n  {\n  
+    \"id\": \"prog0\",\n   \"svg\": \"prog0.svg\"\n  },\n  {\n   \"id\": \"prog1\",\n  
+    \"svg\": \"prog1.svg\"\n  },\n  {\n   \"id\": \"prog2\",\n   \"svg\": \"prog2.svg\"\n 
+    },\n  {\n   \"id\": \"prog3\",\n   \"svg\": \"prog3.svg\"\n  },\n  {\n   \"id\":
+    \"root\",\n   \"svg\": \"root.svg\",\n   \"pivot\": [\n    268.8,\n    154.85000000000002\n  
+    ]\n  },\n  {\n   \"id\": \"arm\",\n   \"svg\": \"arm.svg\",\n   \"pivot\": [\n   
+    268.8,\n    182.45000000000002\n   ],\n   \"parent\": \"root\"\n  },\n  {\n  
+    \"id\": \"stem\",\n   \"svg\": \"stem.svg\",\n   \"pivot\": [\n    268.8,\n   
+    126.10000000000002\n   ],\n   \"parent\": \"root\"\n  },\n  {\n   \"id\": \"leafL\",\n  
+    \"svg\": \"leafL.svg\",\n   \"pivot\": [\n    268.8,\n    108.85000000000002\n  
+    ],\n   \"parent\": \"stem\"\n  },\n  {\n   \"id\": \"leafR\",\n   \"svg\": \"leafR.svg\",\n  
+    \"pivot\": [\n    268.8,\n    108.85000000000002\n   ],\n   \"parent\": \"stem\"\n 
+    },\n  {\n   \"id\": \"body\",\n   \"svg\": \"body.svg\",\n   \"pivot\": [\n   
+    268.8,\n    182.45000000000002\n   ],\n   \"parent\": \"root\"\n  },\n  {\n  
+    \"id\": \"eyes\",\n   \"svg\": \"eyes.svg\",\n   \"pivot\": [\n    268.8,\n   
+    154.85000000000002\n   ],\n   \"parent\": \"body\"\n  },\n  {\n   \"id\": \"eyesA\",\n  
+    \"svg\": \"eyesA.svg\",\n   \"pivot\": [\n    268.8,\n    154.85000000000002\n  
+    ],\n   \"parent\": \"body\"\n  },\n  {\n   \"id\": \"cap_held\",\n   \"svg\":
+    \"cap_held.svg\",\n   \"pivot\": [\n    268.8,\n    270.0\n   ]\n  },\n  {\n  
+    \"id\": \"pulse\",\n   \"svg\": \"pulse.svg\",\n   \"pivot\": [\n    268.8,\n   
+    154.85000000000002\n   ]\n  },\n  {\n   \"id\": \"flash\",\n   \"svg\": \"flash.svg\",\n  
+    \"pivot\": [\n    268.8,\n    154.85000000000002\n   ],\n   \"parent\": \"root\"\n 
+    },\n  {\n   \"id\": \"plus\",\n   \"svg\": \"plus.svg\",\n   \"parent\": \"root\"\n 
+    },\n  {\n   \"id\": \"joint\",\n   \"svg\": \"joint.svg\",\n   \"pivot\": [\n   
+    268.8,\n    228.45000000000002\n   ],\n   \"parent\": \"root\"\n  },\n  {\n  
+    \"id\": \"prongL\",\n   \"svg\": \"prongL.svg\",\n   \"pivot\": [\n    268.8,\n   
+    228.45000000000002\n   ],\n   \"parent\": \"joint\"\n  },\n  {\n   \"id\": \"prongR\",\n  
+    \"svg\": \"prongR.svg\",\n   \"pivot\": [\n    268.8,\n    228.45000000000002\n  
+    ],\n   \"parent\": \"joint\"\n  }\n ],\n \"tracks\": [\n  {\n   \"layer\": \"root\",\n  
+    \"prop\": \"x\",\n   \"keys\": [\n    [\n     0,\n     -260.0\n    ],\n    [\n    
+    1.5,\n     0,\n     \"inOut\"\n    ],\n    [\n     5.75,\n     0\n    ],\n   
+    [\n     7.35,\n     190.0,\n     \"inOut\"\n    ],\n    [\n     7.95,\n     190.0\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"root\",\n   \"prop\": \"y\",\n   \"keys\":
+    [\n    [\n     0,\n     14.0\n    ],\n    [\n     1.5,\n     0,\n     \"inOut\"\n   
+    ],\n    [\n     1.501,\n     0.0\n    ],\n    [\n     2.15,\n     2.5,\n    
+    \"inOut\"\n    ],\n    [\n     3.45,\n     -2.5,\n     \"inOut\"\n    ],\n   
+    [\n     4.6,\n     0.0,\n     \"inOut\"\n    ],\n    [\n     4.95,\n     -6.0,\n    
+    \"inOut\"\n    ],\n    [\n     5.75,\n     0,\n     \"inOut\"\n    ],\n    [\n    
+    7.35,\n     -190.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"root\",\n  
+    \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n     7\n    ],\n    [\n    
+    1.2,\n     3,\n     \"inOut\"\n    ],\n    [\n     1.9,\n     0,\n     \"inOut\"\n   
+    ],\n    [\n     5.75,\n     0\n    ],\n    [\n     6.35,\n     6,\n     \"inOut\"\n   
+    ],\n    [\n     7.35,\n     2,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"root\",\n   \"prop\": \"opacity\",\n   \"keys\": [\n    [\n     0,\n     0\n   
+    ],\n    [\n     0.5,\n     1,\n     \"inOut\"\n    ],\n    [\n     6.95,\n    
+    1\n    ],\n    [\n     7.45,\n     0,\n     \"inOut\"\n    ],\n    [\n     7.95,\n    
+    0\n    ]\n   ]\n  },\n  {\n   \"layer\": \"arm\",\n   \"prop\": \"y\",\n   \"keys\":
+    [\n    [\n     0,\n     -35.65\n    ],\n    [\n     2.1,\n     -35.65\n    ],\n   
+    [\n     2.6500000000000004,\n     0,\n     \"inOut\"\n    ],\n    [\n     4.6000000000000005,\n    
+    0\n    ],\n    [\n     5.2,\n     -35.65,\n     \"inOut\"\n    ]\n   ]\n  },\n 
+    {\n   \"layer\": \"joint\",\n   \"prop\": \"y\",\n   \"keys\": [\n    [\n    
+    0,\n     -35.65\n    ],\n    [\n     2.1,\n     -35.65\n    ],\n    [\n     2.6500000000000004,\n    
+    0,\n     \"inOut\"\n    ],\n    [\n     4.6000000000000005,\n     0\n    ],\n   
+    [\n     5.2,\n     -35.65,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"joint\",\n   \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n     0.0\n   
+    ],\n    [\n     0.55,\n     4.0,\n     \"inOut\"\n    ],\n    [\n     1.65,\n    
+    -4.0,\n     \"inOut\"\n    ],\n    [\n     2.1,\n     0.0,\n     \"inOut\"\n   
+    ],\n    [\n     2.5,\n     0,\n     \"inOut\"\n    ],\n    [\n     5.2,\n    
+    0\n    ],\n    [\n     6.25,\n     -10,\n     \"inOut\"\n    ],\n    [\n    
+    7.15,\n     4,\n     \"inOut\"\n    ],\n    [\n     7.95,\n     0,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"prongL\",\n   \"prop\": \"rot\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     2.45,\n     0\n    ],\n    [\n    
+    2.95,\n     26,\n     \"inOut\"\n    ],\n    [\n     3.2000000000000006,\n    
+    26\n    ],\n    [\n     4.6000000000000005,\n     -6,\n     \"inOut\"\n    ],\n   
+    [\n     7.95,\n     -6\n    ]\n   ]\n  },\n  {\n   \"layer\": \"prongR\",\n  
+    \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n     0\n    ],\n    [\n    
+    2.45,\n     0\n    ],\n    [\n     2.95,\n     -26,\n     \"inOut\"\n    ],\n   
+    [\n     3.2000000000000006,\n     -26\n    ],\n    [\n     4.6000000000000005,\n    
+    6,\n     \"inOut\"\n    ],\n    [\n     7.95,\n     6\n    ]\n   ]\n  },\n  {\n  
+    \"layer\": \"stem\",\n   \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n    
+    0.0\n    ],\n    [\n     0.6,\n     4.0,\n     \"inOut\"\n    ],\n    [\n    
+    1.8,\n     -4.0,\n     \"inOut\"\n    ],\n    [\n     1.85,\n     0.0,\n    
+    \"inOut\"\n    ],\n    [\n     2.1,\n     -8,\n     \"inOut\"\n    ],\n    [\n    
+    2.55,\n     3,\n     \"inOut\"\n    ],\n    [\n     2.95,\n     0,\n     \"inOut\"\n   
+    ],\n    [\n     2.951,\n     0.0\n    ],\n    [\n     3.55,\n     3.0,\n    
+    \"inOut\"\n    ],\n    [\n     4.75,\n     -3.0,\n     \"inOut\"\n    ],\n   
+    [\n     5.75,\n     0.0,\n     \"inOut\"\n    ],\n    [\n     6.25,\n     10,\n    
+    \"inOut\"\n    ],\n    [\n     6.251,\n     8\n    ],\n    [\n     6.85,\n    
+    12,\n     \"inOut\"\n    ],\n    [\n     7.95,\n     8,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"leafL\",\n   \"prop\": \"rot\",\n   \"keys\":
+    [\n    [\n     0,\n     0.0\n    ],\n    [\n     0.475,\n     7.0,\n     \"inOut\"\n   
+    ],\n    [\n     1.425,\n     -7.0,\n     \"inOut\"\n    ],\n    [\n     2.375,\n    
+    7.0,\n     \"inOut\"\n    ],\n    [\n     3.325,\n     -7.0,\n     \"inOut\"\n   
+    ],\n    [\n     4.275,\n     7.0,\n     \"inOut\"\n    ],\n    [\n     5.225,\n    
+    -7.0,\n     \"inOut\"\n    ],\n    [\n     6.175,\n     7.0,\n     \"inOut\"\n   
+    ],\n    [\n     7.125,\n     -7.0,\n     \"inOut\"\n    ],\n    [\n     7.95,\n    
+    0.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"leafR\",\n   \"prop\":
+    \"rot\",\n   \"keys\": [\n    [\n     0,\n     0.0\n    ],\n    [\n     0.475,\n    
+    -7.0,\n     \"inOut\"\n    ],\n    [\n     1.425,\n     7.0,\n     \"inOut\"\n   
+    ],\n    [\n     2.375,\n     -7.0,\n     \"inOut\"\n    ],\n    [\n     3.325,\n    
+    7.0,\n     \"inOut\"\n    ],\n    [\n     4.275,\n     -7.0,\n     \"inOut\"\n   
+    ],\n    [\n     5.225,\n     7.0,\n     \"inOut\"\n    ],\n    [\n     6.175,\n    
+    -7.0,\n     \"inOut\"\n    ],\n    [\n     7.125,\n     7.0,\n     \"inOut\"\n   
+    ],\n    [\n     7.95,\n     0.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n  
+    \"layer\": \"eyesA\",\n   \"prop\": \"opacity\",\n   \"keys\": [\n    [\n    
+    0,\n     0\n    ],\n    [\n     1.85,\n     0\n    ],\n    [\n     2.15,\n    
+    1,\n     \"inOut\"\n    ],\n    [\n     4.800000000000001,\n     1\n    ],\n   
+    [\n     5.2,\n     0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"eyes\",\n   \"prop\": \"sy\",\n   \"keys\": [\n    [\n     0,\n     1.0\n   
+    ],\n    [\n     0.9,\n     1.0\n    ],\n    [\n     0.98,\n     0.1,\n     \"inOut\"\n   
+    ],\n    [\n     1.1,\n     1.0,\n     \"inOut\"\n    ],\n    [\n     5.500000000000001,\n    
+    1.0\n    ],\n    [\n     5.580000000000001,\n     0.1,\n     \"inOut\"\n    ],\n   
+    [\n     5.700000000000001,\n     1.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n  
+    \"layer\": \"eyesA\",\n   \"prop\": \"sy\",\n   \"keys\": [\n    [\n     0,\n    
+    1.0\n    ],\n    [\n     3.7,\n     1.0\n    ],\n    [\n     3.7800000000000002,\n    
+    0.1,\n     \"inOut\"\n    ],\n    [\n     3.9000000000000004,\n     1.0,\n    
+    \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"pulse\",\n   \"prop\": \"opacity\",\n  
+    \"keys\": [\n    [\n     0,\n     0\n    ],\n    [\n     1.8,\n     0\n    ],\n   
+    [\n     1.9500000000000002,\n     0.9,\n     \"inOut\"\n    ],\n    [\n     2.55,\n    
+    0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"pulse\",\n   \"prop\":
+    \"s\",\n   \"keys\": [\n    [\n     0,\n     0.7\n    ],\n    [\n     1.8,\n    
+    0.7\n    ],\n    [\n     2.55,\n     1.35,\n     \"out\"\n    ]\n   ]\n  },\n 
+    {\n   \"layer\": \"pulse\",\n   \"prop\": \"x\",\n   \"keys\": [\n    [\n    
+    0,\n     0\n    ]\n   ]\n  },\n  {\n   \"layer\": \"pulse\",\n   \"prop\": \"y\",\n  
+    \"keys\": [\n    [\n     0,\n     0\n    ]\n   ]\n  },\n  {\n   \"layer\": \"g_fill\",\n  
+    \"prop\": \"sy\",\n   \"keys\": [\n    [\n     0,\n     0.03\n    ],\n    [\n    
+    2.9000000000000004,\n     0.03\n    ],\n    [\n     3.5000000000000004,\n    
+    0.56,\n     \"inOut\"\n    ],\n    [\n     4.0,\n     0.5,\n     \"inOut\"\n   
+    ],\n    [\n     4.6000000000000005,\n     0.54,\n     \"inOut\"\n    ],\n   
+    [\n     5.2,\n     0.03,\n     \"inOut\"\n    ],\n    [\n     7.95,\n     0.03\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"cap\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     1\n    ],\n    [\n     4.6000000000000005,\n     1\n   
+    ],\n    [\n     4.62,\n     0,\n     \"step\"\n    ],\n    [\n     7.930000000000001,\n    
+    0\n    ],\n    [\n     7.95,\n     1,\n     \"step\"\n    ]\n   ]\n  },\n  {\n  
+    \"layer\": \"cap_held\",\n   \"prop\": \"opacity\",\n   \"keys\": [\n    [\n    
+    0,\n     0\n    ],\n    [\n     4.6000000000000005,\n     0\n    ],\n    [\n    
+    4.62,\n     1,\n     \"step\"\n    ],\n    [\n     5.45,\n     1\n    ],\n   
+    [\n     5.65,\n     0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"cap_held\",\n   \"prop\": \"y\",\n   \"keys\": [\n    [\n     0,\n     0\n   
+    ],\n    [\n     4.6000000000000005,\n     0\n    ],\n    [\n     5.2,\n     -35.65,\n    
+    \"inOut\"\n    ],\n    [\n     5.1000000000000005,\n     -35.65\n    ],\n   
+    [\n     5.6000000000000005,\n     -115.14999999999998,\n     \"inOut\"\n    ]\n  
+    ]\n  },\n  {\n   \"layer\": \"cap_held\",\n   \"prop\": \"s\",\n   \"keys\":
+    [\n    [\n     0,\n     1\n    ],\n    [\n     5.1000000000000005,\n     1\n   
+    ],\n    [\n     5.6000000000000005,\n     0.15,\n     \"inOut\"\n    ]\n   ]\n 
+    },\n  {\n   \"layer\": \"flash\",\n   \"prop\": \"opacity\",\n   \"keys\": [\n   
+    [\n     0,\n     0\n    ],\n    [\n     5.500000000000001,\n     0\n    ],\n   
+    [\n     5.6000000000000005,\n     1,\n     \"inOut\"\n    ],\n    [\n     6.1000000000000005,\n    
+    0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"flash\",\n   \"prop\":
+    \"s\",\n   \"keys\": [\n    [\n     0,\n     0.6\n    ],\n    [\n     5.500000000000001,\n    
+    0.6\n    ],\n    [\n     6.1000000000000005,\n     1.5,\n     \"out\"\n    ]\n  
+    ]\n  },\n  {\n   \"layer\": \"plus\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     5.6000000000000005,\n     0\n   
+    ],\n    [\n     5.800000000000001,\n     1,\n     \"inOut\"\n    ],\n    [\n    
+    6.35,\n     1\n    ],\n    [\n     6.75,\n     0,\n     \"inOut\"\n    ]\n  
+    ]\n  },\n  {\n   \"layer\": \"plus\",\n   \"prop\": \"y\",\n   \"keys\": [\n   
+    [\n     0,\n     0\n    ],\n    [\n     5.6000000000000005,\n     6.0\n    ],\n   
+    [\n     6.1000000000000005,\n     -8.0,\n     \"out\"\n    ],\n    [\n     6.75,\n    
+    -14.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"cap_new\",\n  
+    \"prop\": \"s\",\n   \"keys\": [\n    [\n     0,\n     0\n    ],\n    [\n    
+    6.35,\n     0\n    ],\n    [\n     7.15,\n     1,\n     \"out\"\n    ],\n   
+    [\n     7.930000000000001,\n     1\n    ],\n    [\n     7.95,\n     0,\n    
+    \"step\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"cap_new\",\n   \"prop\": \"opacity\",\n  
+    \"keys\": [\n    [\n     0,\n     0\n    ],\n    [\n     6.35,\n     0\n    ],\n   
+    [\n     6.65,\n     1,\n     \"inOut\"\n    ],\n    [\n     7.930000000000001,\n    
+    1\n    ],\n    [\n     7.95,\n     0,\n     \"step\"\n    ]\n   ]\n  },\n  {\n  
+    \"layer\": \"zone\",\n   \"prop\": \"opacity\",\n   \"keys\": [\n    [\n    
+    0,\n     0.75\n    ],\n    [\n     0.45,\n     1.0,\n     \"inOut\"\n    ],\n   
+    [\n     1.35,\n     0.5,\n     \"inOut\"\n    ],\n    [\n     1.85,\n     0.75,\n    
+    \"inOut\"\n    ],\n    [\n     2.15,\n     0,\n     \"inOut\"\n    ],\n    [\n    
+    6.95,\n     0\n    ],\n    [\n     7.45,\n     0.75,\n     \"inOut\"\n    ]\n  
+    ]\n  },\n  {\n   \"layer\": \"prog0\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     3.4500000000000006,\n     0\n   
+    ],\n    [\n     3.670000000000001,\n     1,\n     \"inOut\"\n    ],\n    [\n    
+    4.9,\n     1\n    ],\n    [\n     5.300000000000001,\n     0,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"prog1\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     3.7300000000000004,\n     0\n   
+    ],\n    [\n     3.9500000000000006,\n     1,\n     \"inOut\"\n    ],\n    [\n    
+    4.9,\n     1\n    ],\n    [\n     5.300000000000001,\n     0,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"prog2\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     4.010000000000001,\n     0\n   
+    ],\n    [\n     4.23,\n     1,\n     \"inOut\"\n    ],\n    [\n     4.9,\n    
+    1\n    ],\n    [\n     5.300000000000001,\n     0,\n     \"inOut\"\n    ]\n  
+    ]\n  },\n  {\n   \"layer\": \"prog3\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     4.290000000000001,\n     0\n   
+    ],\n    [\n     4.510000000000001,\n     1,\n     \"inOut\"\n    ],\n    [\n    
+    4.9,\n     1\n    ],\n    [\n     5.300000000000001,\n     0,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"g_fill_top\",\n   \"prop\": \"y\",\n   \"keys\":
+    [\n    [\n     0,\n     -5.82\n    ],\n    [\n     2.9000000000000004,\n    
+    -5.82\n    ],\n    [\n     3.5000000000000004,\n     -108.64,\n     \"inOut\"\n   
+    ],\n    [\n     4.0,\n     -97.0,\n     \"inOut\"\n    ],\n    [\n     4.6000000000000005,\n    
+    -104.76,\n     \"inOut\"\n    ],\n    [\n     5.2,\n     -5.82,\n     \"inOut\"\n   
+    ],\n    [\n     7.95,\n     -5.82\n    ]\n   ]\n  }\n ],\n \"caption\": [\n 
+    [\n   0,\n   \"\u041F\u043E\u0434\u043B\u0435\u0442\u0438 \u043A \u043A\u0430\u043F\u0441\u0443\u043B\u0435\"\n 
+    ],\n  [\n   1.5,\n   \"{BothVerb} \u2014 \u0440\u0435\u0436\u0438\u043C \u0445\u0432\u0430\u0442\u0430\"\n 
+    ],\n  [\n   3.0000000000000004,\n   \"\u041C\u044F\u0433\u043A\u043E \u0441\u043E\u0436\u043C\u0438
+    \u0432\u0442\u043E\u0440\u043E\u0439 \u043C\u044B\u0448\u0446\u0435\u0439\"\n 
+    ],\n  [\n   4.800000000000001,\n   \"\u0421\u0435\u043C\u044F \u0443 \u0420\u043E\u0441\u0442\u043A\u0430,
+    \u043B\u0435\u0442\u0438\u043C \u0434\u0430\u043B\u044C\u0448\u0435\"\n  ]\n
+    ],\n \"notes\": \"{BothVerb} \u2014 ControlTerms.Current.BothVerb \u0441 \u0437\u0430\u0433\u043B\u0430\u0432\u043D\u043E\u0439
+    \u0431\u0443\u043A\u0432\u044B. \u0414\u043B\u044F \u0421\u041F\u041F\u041F\u0420
+    \xAB\u0432\u0442\u043E\u0440\u0430\u044F \u043C\u044B\u0448\u0446\u0430\xBB \u2192
+    \u0441\u043B\u043E\u0432\u043E \u0432\u0442\u043E\u0440\u043E\u0433\u043E \u043A\u0430\u043D\u0430\u043B\u0430
+    \u0438\u0437 ControlTerms (DownName).\"\n}"
+  drawings:
+  - path: bg.svg
+    vector: {fileID: 11400000, guid: 3507f7b30854870ea995ff9f2e8f07f2, type: 2}
+    raster: {fileID: 0}
+  - path: zone.svg
+    vector: {fileID: 11400000, guid: bb6ff893bf15e8e9ab3f7ce055601599, type: 2}
+    raster: {fileID: 0}
+  - path: pedestal.svg
+    vector: {fileID: 11400000, guid: 69d99ba035538acaa98ce5cf269549d8, type: 2}
+    raster: {fileID: 0}
+  - path: cap.svg
+    vector: {fileID: 11400000, guid: 0c07c996eab1e32d4a64d3e30aecc460, type: 2}
+    raster: {fileID: 0}
+  - path: cap_new.svg
+    vector: {fileID: 11400000, guid: 1fa536437bc976899bfca591af1c7efe, type: 2}
+    raster: {fileID: 0}
+  - path: g_back.svg
+    vector: {fileID: 11400000, guid: fa5c75cbcfba2f2fb9e9bebeb58c2686, type: 2}
+    raster: {fileID: 0}
+  - path: g_fill_cap.svg
+    vector: {fileID: 11400000, guid: 1bc49c97f973da07487871ab110d4a13, type: 2}
+    raster: {fileID: 0}
+  - path: g_fill.svg
+    vector: {fileID: 11400000, guid: 54b97ee20ed89f19a885b14b3d1761fb, type: 2}
+    raster: {fileID: 0}
+  - path: g_fill_top.svg
+    vector: {fileID: 11400000, guid: cf830f38a23b06fb68ee4c8d6e202319, type: 2}
+    raster: {fileID: 0}
+  - path: g_front.svg
+    vector: {fileID: 11400000, guid: 3850df0cdcc2d52a2bcbff57bbe37492, type: 2}
+    raster: {fileID: 0}
+  - path: prog0.svg
+    vector: {fileID: 11400000, guid: 067ab2bdf268e1d57b45d9f878c95127, type: 2}
+    raster: {fileID: 0}
+  - path: prog1.svg
+    vector: {fileID: 11400000, guid: 3b4b0b4efb230feb384ae75884188e50, type: 2}
+    raster: {fileID: 0}
+  - path: prog2.svg
+    vector: {fileID: 11400000, guid: 5c40f988419816618a4c2a94b97eba23, type: 2}
+    raster: {fileID: 0}
+  - path: prog3.svg
+    vector: {fileID: 11400000, guid: 8185986c435e54b3fb9d197f4774e52b, type: 2}
+    raster: {fileID: 0}
+  - path: root.svg
+    vector: {fileID: 11400000, guid: 3c406cb12702624a29d3f43e1978a2d1, type: 2}
+    raster: {fileID: 0}
+  - path: arm.svg
+    vector: {fileID: 11400000, guid: d7045b590b38e19dbbe14a92855ad702, type: 2}
+    raster: {fileID: 0}
+  - path: stem.svg
+    vector: {fileID: 11400000, guid: ed74b332a4c43a14c84e60ed53b0e8e8, type: 2}
+    raster: {fileID: 0}
+  - path: leafL.svg
+    vector: {fileID: 11400000, guid: 49c63e411756207648525808e826793b, type: 2}
+    raster: {fileID: 0}
+  - path: leafR.svg
+    vector: {fileID: 11400000, guid: 8aa584e4a32e3f5dca42fa4ed47e014e, type: 2}
+    raster: {fileID: 0}
+  - path: body.svg
+    vector: {fileID: 11400000, guid: b477ba34fe5fdef81bb7d25abb98c5d1, type: 2}
+    raster: {fileID: 0}
+  - path: eyes.svg
+    vector: {fileID: 11400000, guid: 2833b595202be5590aca9cfa71a9830b, type: 2}
+    raster: {fileID: 0}
+  - path: eyesA.svg
+    vector: {fileID: 11400000, guid: 443062199c61656b9bf395296848810e, type: 2}
+    raster: {fileID: 0}
+  - path: cap_held.svg
+    vector: {fileID: 11400000, guid: bb160756e8980270ba8450c937ebe090, type: 2}
+    raster: {fileID: 0}
+  - path: pulse.svg
+    vector: {fileID: 11400000, guid: 1bc044fda05d45e03b079edda3afe70d, type: 2}
+    raster: {fileID: 0}
+  - path: flash.svg
+    vector: {fileID: 11400000, guid: ccf72746dc97b59e0bcbb32882d178da, type: 2}
+    raster: {fileID: 0}
+  - path: plus.svg
+    vector: {fileID: 11400000, guid: 93605f01c2bd39b4ab19fa9497d7da30, type: 2}
+    raster: {fileID: 0}
+  - path: joint.svg
+    vector: {fileID: 11400000, guid: a77d454dc0d6acf4e88ecf71188326c5, type: 2}
+    raster: {fileID: 0}
+  - path: prongL.svg
+    vector: {fileID: 11400000, guid: 6f014aaa48fda251590361197e9b15d6, type: 2}
+    raster: {fileID: 0}
+  - path: prongR.svg
+    vector: {fileID: 11400000, guid: bbb9030b748284489a405ee56fb884f8, type: 2}
+    raster: {fileID: 0}

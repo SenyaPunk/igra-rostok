@@ -47,7 +47,7 @@ namespace Rostok.Gameplay.Levels
                 if (!quiet) RoomHangingLamp(x - 2.8f, 4.6f, heart ? 1.15f : .95f);
                 if (heart || i % 2 == 0) RoomHangingPlant(x + 2.6f, heart ? "20-hanging-pot-flowers" : "19-hanging-pot-ivy", heart ? 2f : 1.6f);
                 // Front plan stays below the route and is sparse enough to preserve the robot silhouette.
-                if (i % 2 == 0)
+                if (i % 2 == 0 && !NearRoomMechanic(spec, x - 1.3f, 3.5f))
                 {
                     var front = new GameObject("Передний план: низкий сад").transform; front.SetParent(_scenery, false);
                     RoomPlanter(front, x - 1.3f, -2f, heart ? "11-shrub-flowering" : water ? "13-hosta-rosette" : "12-fern-rosette", heart ? 1.15f : .8f, .42f);
@@ -62,7 +62,7 @@ namespace Rostok.Gameplay.Levels
             }
             // The finish has a real base and a framed back wall; no receiver floats at flight height.
             var finish = new GameObject("Финальный сад и каменный пьедестал").transform; finish.SetParent(_scenery, false);
-            float deckX = heart ? N3LevelContract.FinalPlantX(spec) + .15f : spec.FinishX + .95f;
+            float deckX = heart ? spec.Flowers[spec.FinalFlowerIndex].X + .15f : spec.FinishX + .95f;
             float deckTop = heart ? .96f : Mathf.Max(.6f, spec.FinishY - 1f);
             if (!heart)
             {
@@ -230,7 +230,7 @@ namespace Rostok.Gameplay.Levels
 
         bool NearRoomMechanic(LevelSpec spec, float x, float radius)
         {
-            foreach (var grip in N3LevelContract.GripSpots(spec)) if (Mathf.Abs(grip.X - x) < radius) return true;
+            foreach (var grip in spec.GripSpots) if (Mathf.Abs(grip.X - x) < radius) return true;
             foreach (var gate in spec.Sluices) if (Mathf.Abs(gate.X - x) < radius) return true;
             foreach (var anchor in spec.Anchors) if (Mathf.Abs(anchor.X - x) < radius) return true;
             foreach (var flower in spec.Flowers) if (Mathf.Abs(flower.X - x) < radius) return true;

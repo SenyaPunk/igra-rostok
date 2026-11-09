@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Rostok.Core.Levels;
 using Rostok.Runtime;
+using Rostok.UI.Hints;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,7 +24,7 @@ namespace Rostok.Gameplay.Levels
         public static float Channel1Seconds, Channel2Seconds;
         public static bool SessionFinished;
         public static void ResetSessionChannels()
-        { Channel1Seconds = Channel2Seconds = 0f; SessionFinished = false; }
+        { Channel1Seconds = Channel2Seconds = 0f; SessionFinished = false; LevelIntroCard.BeginSession(); }
         public static void BeginIfFinished()
         {
             if (SessionFinished) ResetSessionChannels();

@@ -74,10 +74,10 @@ namespace Rostok.Runtime
             foreach (var id in LevelCatalog.Ids)
             {
                 var spec = LevelCatalog.Create(id, Settings.Difficulty);
-                contexts.Add(new MissionLevelContext { LevelId = id, TotalSeeds = spec.Seeds.Count,
+                contexts.Add(new MissionLevelContext { LevelId = id, TotalSeeds = spec.Seeds.Count + spec.GripSpots.Count,
                     TotalGates = spec.Sluices.Count, HasAnchors = spec.Anchors.Count > 0,
                     HasGates = spec.Sluices.Count > 0, HasFlowers = spec.Flowers.Count > 0,
-                    HasModeSwitches = spec.Flowers.Count > 0, TrackGateAttempts = true });
+                    HasModeSwitches = spec.Flowers.Count > 0 || spec.GripSpots.Count > 0, TrackGateAttempts = true });
             }
             Meta = new MetaService(Load<ProgressData>(MetaKey), contexts, LevelCatalog.Ids);
             EventSink = Meta;

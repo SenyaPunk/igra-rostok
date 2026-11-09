@@ -91,6 +91,9 @@ namespace Rostok.Core
         public ChannelSettings Channels = new ChannelSettings();
         public DifficultyLevel Difficulty = DifficultyLevel.Gentle;
         public bool AdaptiveDifficulty = true;
+        // An opt-out keeps repeats enabled when this field is absent from an older save.
+        public bool SkipRepeatedRoomIntros;
+        public bool ShowRepeatedRoomIntros { get => !SkipRepeatedRoomIntros; set => SkipRepeatedRoomIntros = !value; }
         public SignalSourceKind Source = SignalSourceKind.ChannelEmulator;
         public HealthyHand HealthyHand = HealthyHand.Right;
         public int PatternGestures = 6;

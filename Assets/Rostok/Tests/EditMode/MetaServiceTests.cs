@@ -141,39 +141,41 @@ namespace Rostok.Tests
             var meta = Started();
             meta.Emit(GameEvent.Of(GameEventType.SeedCollected, 1, 1, "seeds"));
             meta.Step(new ProcessedSignal(.4f, .4f, true, true, ControlState.Both, .4f, .4f), 2f, true);
-            meta.Emit(GameEvent.Of(GameEventType.AnchorGrab, 2, .4f, "seeds"));
+            meta.Emit(GameEvent.Of(GameEventType.SeedGripped, 2, 0, "seeds"));
+            meta.Emit(GameEvent.Of(GameEventType.CapsuleCracked, 2.5f, 1, "seeds"));
             var result = meta.CompleteLevel(Perfect(), 10);
             Assert.AreEqual(1000, result.Score.Score);
             Assert.AreEqual(3, result.Record.Stars);
             Assert.AreEqual(1, result.Record.SeedsCollected);
-            Assert.AreEqual(1, result.Record.IntentionalCoActivations);
+            Assert.AreEqual(1, result.Record.SeedsGripped);
+            Assert.AreEqual(1, result.Record.CapsuleCracks);
             Assert.AreEqual(10, result.Record.DurationSeconds);
             Assert.AreSame(result.Record, meta.Progress.Sessions.Single());
             Assert.That(result.NewAchievements.Select(x => x.Id), Does.Contain("first_seed"));
             Assert.That(result.NewAchievements.Select(x => x.Id), Does.Contain("all_stars"));
         }
 
-        [Test] public void NeutralAnchorDoesNotInventAnIntentionalCoactivation()
+        [Test] public void CapsuleEvents_CountCracksWithoutDuplicatingSeedsOrReducingScore()
         {
             var meta = Started();
-            meta.Step(new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0), 1f, true);
-            meta.Emit(GameEvent.Of(GameEventType.AnchorGrab, 1f, .8f, "seeds"));
-            var result = meta.CompleteLevel(Perfect(), 2f);
-            Assert.That(result.Record.AnchorGrabs, Is.EqualTo(1));
-            Assert.That(result.Record.IntentionalCoActivations, Is.Zero);
-        }
-
-        [TestCase(float.NaN)]
-        [TestCase(1f)]
-        [TestCase(.5f)]
-        public void InvalidOrNonIncreasingSignalTimeCannotLeaveAnIntentionalAnchorMarker(float time)
-        {
-            var meta = Started();
-            var both = new ProcessedSignal(.4f, .4f, true, true, ControlState.Both, .4f, .4f);
-            meta.Step(both, 1f, true);
-            meta.Step(both, time, true);
-            meta.Emit(GameEvent.Of(GameEventType.AnchorGrab, 1f, .8f, "seeds"));
-            Assert.That(meta.CompleteLevel(Perfect(), 2f).Record.IntentionalCoActivations, Is.Zero);
+            meta.Emit(GameEvent.Of(GameEventType.SeedCollected, 1f, 1, "seeds"));
+            meta.Emit(GameEvent.Of(GameEventType.SeedGripped, 1f, 0, "seeds"));
+            var scoreBeforeCrack = ScoreCalculator.Calculate(meta.CurrentScoreMetrics(5), DifficultyLevel.Normal).Score;
+            meta.Emit(GameEvent.Of(GameEventType.CapsuleCracked, 1.2f, 1, "seeds"));
+            meta.Emit(GameEvent.Of(GameEventType.CapsuleRegrown, 2.7f, 1, "seeds"));
+            Assert.That(ScoreCalculator.Calculate(meta.CurrentScoreMetrics(5), DifficultyLevel.Normal).Score,
+                Is.EqualTo(scoreBeforeCrack));
+            var result = meta.CompleteLevel(Perfect(), 3f);
+            Assert.That(result.Record.SeedsCollected, Is.EqualTo(1));
+            Assert.That(result.Record.SeedsGripped, Is.EqualTo(1));
+            Assert.That(result.Record.CapsuleCracks, Is.EqualTo(1));
+            Assert.That(result.Record.AccidentalCoActivations, Is.Zero);
+            Assert.That(result.Score.Score, Is.EqualTo(1000));
+            var export = SessionExport.Create(meta.Progress, "2026-11-09");
+            Assert.That(export.Sessions.Single().CapsuleCracks, Is.EqualTo(1));
+            Assert.That(export.Sessions.Single().SeedsGripped, Is.EqualTo(1));
+            result.Record.CapsuleCracks = 99;
+            Assert.That(export.Sessions.Single().CapsuleCracks, Is.EqualTo(1));
         }
 
         [Test] public void Facade_ConsumesContractScoreAndIgnoresDuplicateCompletion()

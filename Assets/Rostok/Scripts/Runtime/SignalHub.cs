@@ -29,6 +29,8 @@ namespace Rostok.Runtime
         public CoachCue CoachThisFrame { get; private set; }
         /// <summary>Пока true, навигационные события не формируются (например, во время полёта).</summary>
         public bool NavigationSuspended { get; set; }
+        /// <summary>Intentional short mode commands must not trigger co-contraction coaching.</summary>
+        public System.Func<bool> SuppressCoActivationCoach { get; set; }
 
         public void Configure(GameSettings settings)
         {
@@ -97,7 +99,7 @@ namespace Rostok.Runtime
             if (wasPaused != Connection.Paused) { Navigator.WaitForRelease(); Coach.Reset(); }
             Current = Processor.Step(Raw, dt);
             NavThisFrame = NavigationSuspended || Connection.Paused ? NavEvent.None : Navigator.Step(Current.State, dt);
-            CoachThisFrame = Connection.Paused ? CoachCue.None : Coach.Step(Current.State, dt);
+            CoachThisFrame = Connection.Paused ? CoachCue.None : Coach.Step(SuppressCoActivationCoach?.Invoke() == true ? ControlState.Rest : Current.State, dt);
             if (NavigationSuspended) Navigator.Reset();
         }
     }

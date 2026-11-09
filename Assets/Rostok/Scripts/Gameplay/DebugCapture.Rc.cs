@@ -7,6 +7,7 @@ using Rostok.Core.Levels;
 using Rostok.Gameplay.Levels;
 using Rostok.Runtime;
 using Rostok.UI;
+using Rostok.UI.Hints;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
@@ -22,13 +23,15 @@ namespace Rostok.Gameplay
         [Serializable] sealed class RcTiming
         {
             public string method = "Runtime signal pilot; no teleport or completion writes. Menu and diagnostic loss excluded; screenshot time counts if the simulation is running.";
-            public float calibrationSeconds, tutorialSeconds, sessionSeconds;
+            public float calibrationSeconds, tutorialSeconds, introSeconds, sessionSeconds;
             public List<RcLevelTiming> levels = new List<RcLevelTiming>();
         }
         [Serializable] sealed class RcLevelTiming
         {
             public string id; public float seconds, firstChannelSeconds, secondChannelSeconds;
             public int seeds, anchors, gates, flowers, commands, wallBumps;
+            public int seedsTotal, gripped, capsulesMissed, capsuleCracks;
+            public float reactionDelaySeconds, presentationSeconds;
         }
         readonly RcTiming _rcTiming = new RcTiming();
 
@@ -57,6 +60,7 @@ namespace Rostok.Gameplay
         {
             yield return new WaitForSecondsRealtime(1.4f);
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-rostokRcIntros") >= 0) { yield return RcIntrosOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcSelection") >= 0) { yield return RcSelectionOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcTutorial") >= 0) { yield return RcTutorialOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcPattern") >= 0) { yield return RcPattern(); yield break; }
@@ -88,7 +92,17 @@ namespace Rostok.Gameplay
             for (int i = 0; i < LevelCatalog.Ids.Count; i++)
             {
                 var level = UnityEngine.Object.FindFirstObjectByType<LevelController>();
-                yield return Until(() => level.Spec != null && level.IsPlaying, 5, "playing room");
+                AttachSource(); SetIntent(0, 0);
+                float introStarted = Time.realtimeSinceStartup;
+                yield return Until(() => level.Spec != null, 8, "room initialized");
+                if (level.PhaseName == "Intro")
+                {
+                    yield return new WaitForSecondsRealtime(.7f);
+                    RcRequireIntroLayout(level.GetComponent<UiRoot>());
+                    yield return Capture("3" + i + "_" + level.Spec.Id + "_00_intro");
+                }
+                yield return Until(() => level.IsPlaying, 15, "playing room");
+                _rcTiming.introSeconds += Time.realtimeSinceStartup - introStarted;
                 Require(level.Spec.Id == LevelCatalog.Ids[i], "Room order changed");
                 yield return RcPlayLevel(level, "3" + i + "_" + level.Spec.Id);
                 yield return RcChooseLevelRow(level, i + 1 == LevelCatalog.Ids.Count ? "Итоги занятия" : "Дальше");
@@ -128,10 +142,51 @@ namespace Rostok.Gameplay
             yield return Confirm();
             Application.wantsToQuit -= deferQuit;
             Require(quitRequested, "Exit sign did not request application quit");
-            _rcTiming.sessionSeconds = _rcTiming.tutorialSeconds;
-            foreach (var room in _rcTiming.levels) _rcTiming.sessionSeconds += room.seconds;
+            _rcTiming.sessionSeconds = _rcTiming.calibrationSeconds + _rcTiming.tutorialSeconds + _rcTiming.introSeconds;
+            foreach (var room in _rcTiming.levels) _rcTiming.sessionSeconds += room.seconds + room.presentationSeconds;
             File.WriteAllText(Path.Combine(_folder, "session-timing.json"), JsonUtility.ToJson(_rcTiming, true));
             Debug.Log("[RostokRC] runtime session seconds=" + _rcTiming.sessionSeconds);
+        }
+
+        static void RcRequireIntroLayout(UiRoot ui)
+        {
+            Require(HintOverlay.Active != null, "Intro card did not attach");
+            var card = ui.Root.Q("hint-card");
+            Require(card != null, "Intro card element is missing");
+            var safe = ui.Safe.worldBound; var bounds = card.worldBound;
+            Require(bounds.xMin >= safe.xMin - 1 && bounds.yMin >= safe.yMin - 1 &&
+                bounds.xMax <= safe.xMax + 1 && bounds.yMax <= safe.yMax + 1, "Intro card outside safe area");
+            Require(Vector2.Distance(bounds.center, safe.center) <= 2f, "Intro card not centered");
+            Require(Mathf.Abs(bounds.width - Mathf.Min(980f, safe.width - 48f)) <= 2f &&
+                Mathf.Abs(bounds.height - Mathf.Min(680f, safe.height - 48f)) <= 2f, "Intro card size collapsed");
+            Require(HintOverlay.Active.Player.worldBound.height > 160f, "Intro diagram collapsed");
+        }
+
+        IEnumerator RcIntrosOnly()
+        {
+            AttachSource();
+            var app = RostokApp.Instance;
+            app.Settings.Source = SignalSourceKind.ChannelEmulator;
+            app.Settings.CoContraction = CoContractionMode.Stand;
+            app.Settings.Channels = new ChannelSettings();
+            app.SaveSettings(); AttachSource(); SetIntent(0, 0);
+            LevelIntroCard.BeginSession();
+            foreach (var id in LevelCatalog.Ids)
+            {
+                LevelSession.SelectedId = id; LevelSession.ShowSelection = false;
+                SceneManager.LoadScene(LevelSession.SceneName);
+                yield return null;
+                yield return Until(() => FindFirstObjectByType<LevelController>()?.PhaseName == "Intro", 10, "fresh room intro");
+                var level = FindFirstObjectByType<LevelController>();
+                AttachSource(); SetIntent(0, 0);
+                yield return new WaitForSecondsRealtime(.7f);
+                RcRequireIntroLayout(level.GetComponent<UiRoot>());
+                yield return Capture(id + "_intro_early");
+                yield return new WaitForSecondsRealtime(2.8f);
+                RcRequireIntroLayout(level.GetComponent<UiRoot>());
+                yield return Capture(id + "_intro_action");
+                yield return Until(() => level.IsPlaying, 15, "intro automatic completion");
+            }
         }
 
         IEnumerator RcSelectionOnly()
@@ -177,7 +232,7 @@ namespace Rostok.Gameplay
             yield return Until(() => UnityEngine.Object.FindFirstObjectByType<TutorialController>(), 8, "tutorial reshoot after calibration");
             yield return new WaitForSecondsRealtime(.5f);
             yield return RcTutorial(false);
-            _rcTiming.sessionSeconds = _rcTiming.tutorialSeconds;
+            _rcTiming.sessionSeconds = _rcTiming.calibrationSeconds + _rcTiming.tutorialSeconds;
             File.WriteAllText(Path.Combine(_folder, "session-timing.json"), JsonUtility.ToJson(_rcTiming, true));
         }
 
@@ -232,22 +287,15 @@ namespace Rostok.Gameplay
                                 captured.Add("band-second"))
                                 yield return Capture(pattern ? "pattern_band_second" : "14_force_second_channel");
                             break;
-                        case LessonKind.CoActivationDemo:
-                            SetIntent(elapsed < 1.1f ? .7f : 0, elapsed < 1.1f ? .7f : 0);
-                            break;
-                        case LessonKind.HoverHook:
-                            SetIntent(0, 0);
-                            if (flight.Anchor.Progress > .25f && flight.Anchor.Progress < .9f && captured.Add("hook-filling"))
-                                yield return Capture("pattern_hook_filling");
+                        case LessonKind.Grip:
+                            PilotTutorialGrip(runner, elapsed);
+                            if (runner.GripActive && runner.GripProgress > .15f && captured.Add("grip-filling"))
+                                yield return Capture(pattern ? "pattern_grip_filling" : "16_grip_filling");
                             break;
                         case LessonKind.Deliver:
-                            if (flight.Anchor.Anchored) SetIntent(1, 0);
-                            else
-                            {
-                                SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + .55f)), 1.4f);
-                                if (pattern) BoostGestureIntent();
-                            }
-                            if (flight.X > 7.8f && Read<GameObject>(controller, "_carried") && captured.Add("delivery-middle"))
+                            SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + .55f)), 1.4f);
+                            if (pattern) BoostGestureIntent();
+                            if (flight.X > 7.8f && Read<int>(controller, "_storedTrainingSeeds") > 0 && captured.Add("delivery-middle"))
                                 yield return Capture(pattern ? "pattern_delivery_middle" : "18_delivery_middle");
                             break;
                     }
@@ -260,10 +308,10 @@ namespace Rostok.Gameplay
                     SetIntent(0, 0);
                     if (phase == "Results") break;
                     Require(phase != "Paused", "Tutorial signal pilot opened pause");
-                    if (phase == "LessonDone" && runner.Current?.Kind == LessonKind.HoverHook && captured.Add("hook-attached"))
+                    if (phase == "LessonDone" && runner.Current?.Kind == LessonKind.Grip && captured.Add("seed-gripped"))
                     {
-                        Require(flight.Anchor.Anchored, "Hover lesson completed without docking");
-                        yield return Capture("pattern_hook_attached");
+                        Require(runner.GripProgress >= 1f, "Grip lesson completed without a seed");
+                        yield return Capture(pattern ? "pattern_seed_gripped" : "17_seed_gripped");
                     }
                 }
                 yield return null;

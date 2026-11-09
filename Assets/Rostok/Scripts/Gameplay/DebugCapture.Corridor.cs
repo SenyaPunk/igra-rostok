@@ -76,11 +76,8 @@ namespace Rostok.Gameplay
                 foreach (var e in flight.Events)
                 {
                     if (e == FlightEvent.WallBump) { controller.Corridor.NotifyTouch(flight.X, flight.Y); metrics.WallBumps++; }
-                    if (e == FlightEvent.SeedCollected && !Read<GameObject>(controller, "_carried"))
-                    {
-                        var carried = Instantiate(controller.CarriedSeedPrefab); controller.Robot.Carry(carried);
-                        WriteCaptureField(controller, "_carried", carried);
-                    }
+                    if (e == FlightEvent.SeedCollected)
+                        WriteCaptureField(controller, "_storedTrainingSeeds", Read<int>(controller, "_storedTrainingSeeds") + 1);
                 }
                 var seeds = Read<System.Collections.Generic.List<GameObject>>(controller, "_seedObjects");
                 for (int i = 0; i < seeds.Count; i++) seeds[i].SetActive(!flight.Seeds[i].Collected);

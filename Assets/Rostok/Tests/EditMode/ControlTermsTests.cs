@@ -7,7 +7,7 @@ namespace Rostok.Tests
     {
         [Test] public void BothVocabularies_HaveSevenMatchingLessons()
         {
-            foreach (var t in new[] { ControlTerms.Emg, ControlTerms.Pattern })
+            foreach (var t in new[] { ControlTerms.Emg, ControlTerms.Pattern, ControlTerms.EmgMoving, ControlTerms.Pattern2 })
             {
                 Assert.AreEqual(7, t.Lessons.Count);
                 for (int i = 0; i < 7; i++)
@@ -21,10 +21,37 @@ namespace Rostok.Tests
 
         [Test] public void PatternTexts_DoNotMentionMuscles()
         {
+            foreach (var terms in new[] { ControlTerms.Pattern, ControlTerms.Pattern2 })
+            {
+                foreach (var text in AllCopy(terms)) StringAssert.DoesNotContain("мышц", text.ToLowerInvariant());
+            }
+        }
+
+        [Test] public void GripReplacesHookAndGustCopyInEveryControlScheme()
+        {
+            foreach (var terms in new[] { ControlTerms.Emg, ControlTerms.Pattern, ControlTerms.EmgMoving, ControlTerms.Pattern2 })
+            {
+                Assert.AreEqual(LessonKind.Grip, terms.Lessons[5].Kind);
+                Assert.AreEqual("Смена режима", terms.Lessons[5].Title);
+                Assert.IsFalse(string.IsNullOrEmpty(terms.GripForceHint));
+                foreach (var text in AllCopy(terms))
+                {
+                    StringAssert.DoesNotContain("крюк", text.ToLowerInvariant());
+                    StringAssert.DoesNotContain("порыв", text.ToLowerInvariant());
+                }
+            }
+        }
+
+        static System.Collections.Generic.IEnumerable<string> AllCopy(ControlTerms terms)
+        {
             foreach (var field in typeof(ControlTerms).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
-                if (field.FieldType == typeof(string)) StringAssert.DoesNotContain("мышц", ((string)field.GetValue(ControlTerms.Pattern) ?? "").ToLowerInvariant(), field.Name);
-            foreach (var l in ControlTerms.Pattern.Lessons)
-                StringAssert.DoesNotContain("мышц", (l.Instruction + l.Hint + l.TouchHint + l.Praise).ToLowerInvariant(), l.Id);
+            {
+                if (field.FieldType == typeof(string)) yield return (string)field.GetValue(terms) ?? "";
+                else if (field.FieldType == typeof(string[]))
+                    foreach (var text in (string[])field.GetValue(terms) ?? new string[0]) yield return text ?? "";
+            }
+            foreach (var l in terms.Lessons)
+                yield return l.Title + l.Instruction + l.Hint + l.TouchHint + l.Praise + l.SecondInstruction + l.SecondHint;
         }
 
         [Test] public void SourceSelectsMatchingVocabulary_AndCalibration()

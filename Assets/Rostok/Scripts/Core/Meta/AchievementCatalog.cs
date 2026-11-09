@@ -24,7 +24,6 @@ namespace Rostok.Core.Meta
             Define("isolation_95", ControlTerms.Current.IsolationAchievementTitle, ControlTerms.Current.IsolationAchievementText),
             Define("force_80", ControlTerms.Current.ForceAchievementTitle, ControlTerms.Current.ForceAchievementText),
             Define("quick_reaction", "Быстрый ответ", "Реагируй в среднем не дольше 0,6 с за занятие."),
-            Define("anchors_50", "Надёжный захват", "Зацепись за крюк 50 раз."),
             Define("seeds_100", "Сто семян", "Собери 100 семян."),
             Define("gates_10", "Открытый путь", "Открой 10 шлюзов."),
             Define("flowers_20", "Цветущий сад", "Полей 20 цветов."),

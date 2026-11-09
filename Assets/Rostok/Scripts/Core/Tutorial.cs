@@ -17,7 +17,8 @@ namespace Rostok.Core
         CoActivationDemo,
         /// <summary>Пролететь участок маршрута и доставить семя (свободный полёт с движением вперёд).</summary>
         Deliver,
-        HoverHook
+        HoverHook,
+        Grip
     }
 
     public sealed class Lesson
@@ -41,6 +42,7 @@ namespace Rostok.Core
         public float TargetOffset;
         /// <summary>Сколько секунд нужно удерживать условие.</summary>
         public float HoldSeconds = 0.6f;
+        public bool UseHoverEntry;
     }
 
     public enum TutorialEvent { None, LessonStarted, LessonProgress, LessonCompleted, HintShown, Finished }
@@ -63,7 +65,7 @@ namespace Rostok.Core
                     Id = l.Id, Kind = l.Kind, Title = l.Title, Instruction = l.Instruction,
                     Hint = l.Hint, TouchHint = l.TouchHint, Praise = l.Praise,
                     SecondInstruction = l.SecondInstruction, SecondHint = l.SecondHint,
-                    Channel = l.Channel, TargetOffset = l.TargetOffset, HoldSeconds = l.HoldSeconds
+                    Channel = l.Channel, TargetOffset = l.TargetOffset, HoldSeconds = l.HoldSeconds, UseHoverEntry = l.UseHoverEntry
                 });
             return copy;
         }
@@ -76,6 +78,17 @@ namespace Rostok.Core
         public bool HintVisible { get; private set; }
         public bool BandSecondHalf { get; private set; }
         float _bandProgress;
+        readonly Action3Gesture _modeGesture = new Action3Gesture();
+        SeedGripMechanic _grip;
+        float _hoverEntry, _capsuleRegrow, _gripForce;
+        public float GripBandMin = .4f, GripBandMax = .65f;
+        public bool GripActive { get; private set; }
+        public bool GripCracked => _capsuleRegrow > 0f;
+        public int CapsulesCracked { get; private set; }
+        public float GripProgress => _grip?.Progress ?? 0f;
+        public float GripForce => _gripForce;
+        public float GripEntryProgress => MathUtil.Clamp01(_hoverEntry / .8f);
+        public bool GripPauseVisible => _modeGesture.VisiblePauseProgress > 0f;
         public bool Finished { get; private set; }
         /// <summary>Абсолютная высота цели текущего урока ReachHeight.</summary>
         public float TargetY { get; private set; }
@@ -109,6 +122,8 @@ namespace Rostok.Core
             _lessons = lessons != null ? Snapshot(lessons) : DefaultLessons();
         }
 
+        public void ResetModeCommand() { _modeGesture.Reset(); _grip?.InterruptContinuousHolds(); }
+
         public TutorialEvent Begin(float robotY, string lessonId = null)
         {
             Index = Math.Max(0, _lessons.FindIndex(l => l.Id == lessonId)); Finished = false;
@@ -120,6 +135,8 @@ namespace Rostok.Core
         {
             Progress = 0f; BandSecondHalf = false; _bandProgress = 0f; HintVisible = false; _idle = 0f; _lessonClock = 0f; _reactionTaken = false; LastReaction = null;
             _sawUp = _sawDown = false; _demoPhase = 0;
+            _modeGesture.Reset(); _grip = new SeedGripMechanic(GripBandMin, GripBandMax);
+            GripActive = false; _hoverEntry = _capsuleRegrow = _gripForce = 0f; CapsulesCracked = 0;
             var l = Current;
             if (l != null && l.Kind == LessonKind.ReachHeight)
             {
@@ -180,6 +197,9 @@ namespace Rostok.Core
                     break;
                 }
 
+                case LessonKind.Grip:
+                    return StepGrip(s, dt);
+
                 case LessonKind.CoActivationDemo:
                     if (_demoPhase == 0)
                     {
@@ -207,6 +227,45 @@ namespace Rostok.Core
                 if (Progress >= 1f) return Complete();
             }
             TrackIdle(movingRight, dt, s);
+            return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
+        }
+
+        TutorialEvent StepGrip(ProcessedSignal signal, float dt)
+        {
+            _gripForce = MathUtil.Clamp01(signal.Intensity2);
+            if (_capsuleRegrow > 0f)
+            {
+                _capsuleRegrow = Math.Max(0f, _capsuleRegrow - dt);
+                _modeGesture.Reset(); _hoverEntry = 0f;
+                TrackIdle(false, dt, signal);
+                return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
+            }
+            bool entered = false;
+            var command = _modeGesture.Step(signal.State, dt);
+            if (command == Action3Event.Short && (!Current.UseHoverEntry || GripActive))
+            {
+                GripActive = !GripActive; _grip.Reset(); _hoverEntry = 0f; entered = GripActive;
+            }
+            if (Current.UseHoverEntry && !GripActive)
+            {
+                _hoverEntry = signal.State == ControlState.Rest ? _hoverEntry + dt : 0f;
+                if (_hoverEntry + .00001f >= .8f) { GripActive = true; _grip.Reset(); entered = true; }
+            }
+            if (GripActive && signal.State == ControlState.Both) _grip.InterruptContinuousHolds();
+            if (GripActive && !entered && signal.State != ControlState.Both)
+            {
+                _grip.Step(signal, dt);
+                if (_grip.IsComplete) { GripActive = false; Progress = 1f; return Complete(); }
+                if (_grip.IsCracked)
+                {
+                    CapsulesCracked++; GripActive = false; _capsuleRegrow = 1.5f;
+                    _grip.Reset(); _hoverEntry = 0f;
+                }
+                else if (_grip.ExitRequested) { GripActive = false; _grip.Reset(); _hoverEntry = 0f; }
+            }
+            Progress = GripActive ? .25f + .75f * _grip.Progress : .25f * GripEntryProgress;
+            bool useful = entered || GripActive && signal.Intensity2 >= GripBandMin && signal.Intensity2 <= GripBandMax || Current.UseHoverEntry && signal.State == ControlState.Rest;
+            TrackIdle(useful, dt, signal);
             return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
         }
 

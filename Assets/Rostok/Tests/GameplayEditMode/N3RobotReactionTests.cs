@@ -81,6 +81,49 @@ namespace Rostok.Tests
         }
 
         [Test]
+        public void FlightSignalsChangeActualEyeTintAndRestReturnsToCalm()
+        {
+            var holder = new GameObject("flight channel eye test");
+            var world = holder.AddComponent<LevelWorldView>();
+            var robot = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Rostok/Prefabs/Robot.prefab")).GetComponent<RobotRig>();
+            try
+            {
+                typeof(RobotRig).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(robot, null);
+                world.Robot = robot;
+                var processor = new SignalProcessor(new ChannelSettings());
+                var simulation = new LevelSimulation(LevelCatalog.Create("seed-hall"));
+                Func<SignalFrame, Color> settle = raw => {
+                    for (int frame = 0; frame < 35; frame++)
+                    {
+                        var signal = processor.Step(raw, .02f);
+                        simulation.Step(signal, .02f);
+                        world.SyncRobotReactions(simulation, signal, .02f);
+                    }
+                    Assert.That(world.RobotAction, Is.EqualTo(LevelRobotAction.Flight));
+                    foreach (var renderer in robot.GetComponentsInChildren<Renderer>())
+                    {
+                        if (renderer.name.IndexOf("eye", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        var properties = new MaterialPropertyBlock();
+                        renderer.GetPropertyBlock(properties);
+                        return properties.GetColor(Shader.PropertyToID("baseColorFactor"));
+                    }
+                    Assert.Fail("The authored robot must contain a rendered eye.");
+                    return Color.clear;
+                };
+                Color up = settle(new SignalFrame(.35f, 0f));
+                Color down = settle(new SignalFrame(0f, .35f));
+                Color both = settle(new SignalFrame(.35f, .35f));
+                Color rest = settle(SignalFrame.Rest);
+                Assert.That(up.b - up.r, Is.GreaterThan(.3f), "First-channel flight needs visibly blue eyes.");
+                Assert.That(down.r - down.b, Is.GreaterThan(.3f), "Second-channel flight needs visibly amber eyes.");
+                Assert.That(both.b - both.g, Is.GreaterThan(.15f), "The short shared command needs a distinct lilac eye tint.");
+                Assert.That(rest.g - rest.r, Is.GreaterThan(.2f), "Releasing channels must restore the calm green eyes.");
+                Assert.That(simulation.IsPaused, Is.False, "The short shared command must not become a pause.");
+            }
+            finally { Object.DestroyImmediate(holder); Object.DestroyImmediate(robot.gameObject); }
+        }
+
+        [Test]
         public void WaterJetRequiresWaterModeFirstChannelAndForceInsideFlowerBand()
         {
             var holder = new GameObject("water validity test");

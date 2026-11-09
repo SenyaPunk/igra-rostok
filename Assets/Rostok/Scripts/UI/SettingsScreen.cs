@@ -139,6 +139,8 @@ namespace Rostok.UI
             });
             l.AddValue("Подбор режима", () => S.AdaptiveDifficulty ? "Вкл" : "Выкл",
                 d => { S.AdaptiveDifficulty = !S.AdaptiveDifficulty; Save(); }, "После обучения игра предложит режим по результатам");
+            Toggle(l, "Повторять вводные комнат", () => S.ShowRepeatedRoomIntros, v => S.ShowRepeatedRoomIntros = v,
+                "При первом входе за занятие вводная показывается всегда");
             l.SelectFirstContent();
         }
 
@@ -164,7 +166,7 @@ namespace Rostok.UI
                     d > 0 ? GraphicsQualityLevel.High : GraphicsQualityLevel.Economy),
                 "Высокая: до 60 кадров/с. Экономная: до 30 кадров/с, нагрузка ниже.");
             l.AddValue("Здоровая рука", () => S.HealthyHand == HealthyHand.Left ? "Левая" : "Правая",
-                d => { S.HealthyHand = S.HealthyHand == HealthyHand.Left ? HealthyHand.Right : HealthyHand.Left; Save(); }, "Колбы и кнопка паузы будут с этой стороны");
+                d => { S.HealthyHand = S.HealthyHand == HealthyHand.Left ? HealthyHand.Right : HealthyHand.Left; Save(); }, "Кнопка паузы и сенсорное меню будут с этой стороны");
             Toggle(l, "Крупный текст", () => a.LargeText, v => a.LargeText = v);
             Toggle(l, "Высокая контрастность", () => a.HighContrast, v => a.HighContrast = v);
             Toggle(l, "Всегда показывать коридор", () => a.ShowCorridor, a.SetAlwaysShowCorridor,

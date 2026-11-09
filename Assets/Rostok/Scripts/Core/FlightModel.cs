@@ -65,6 +65,8 @@ namespace Rostok.Core
         public bool Blocked { get; private set; }
         /// <summary>Если false, робот висит на месте по x (станции обучения) и может только подниматься/опускаться.</summary>
         public bool ForwardEnabled { get; set; } = true;
+        /// <summary>Station approach speed; separate from vertical force control.</summary>
+        public float ForwardSpeedScale { get; set; } = 1f;
         /// <summary>Вертикальные ограничения вне коридора (для станций обучения), абсолютные высоты.</summary>
         public float MinY { get; set; } = float.NegativeInfinity;
         public float MaxY { get; set; } = float.PositiveInfinity;
@@ -134,10 +136,10 @@ namespace Rostok.Core
             bool beyondWall = false;
             if (ForwardEnabled)
             {
-                newX = Math.Min(Route.Length, X + Profile.ForwardSpeed * dt);
+                newX = Math.Min(Route.Length, X + Profile.ForwardSpeed * MathUtil.Clamp01(ForwardSpeedScale) * dt);
                 beyondWall = Math.Abs(Y - Route.CenterAt(newX)) > allowed + 0.001f;
             }
-            Blocked = ForwardEnabled && (beyondWall || pressingWall);
+            Blocked = pressingWall || ForwardEnabled && beyondWall;
             if (Blocked)
             {
                 newX = X;

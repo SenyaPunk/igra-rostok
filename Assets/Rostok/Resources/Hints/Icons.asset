@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e900bead79e63535ab03b3c87f6f8e06, type: 3}
+  m_Name: Icons
+  m_EditorClassIdentifier: Rostok::Rostok.UI.Hints.VectorSceneAsset
+  json: 
+  drawings:
+  - path: ch1
+    vector: {fileID: 11400000, guid: 3805a967d1f84c260a45598742e305f8, type: 2}
+    raster: {fileID: 0}
+  - path: ch2
+    vector: {fileID: 11400000, guid: fb90708517a8516d8a8abc99c3cf32fb, type: 2}
+    raster: {fileID: 0}
+  - path: gate_band
+    vector: {fileID: 11400000, guid: 60f80256c4c450248bc5b9567206b29c, type: 2}
+    raster: {fileID: 0}
+  - path: grip
+    vector: {fileID: 11400000, guid: 4c9188801aa9518d8869209618395851, type: 2}
+    raster: {fileID: 0}
+  - path: gust
+    vector: {fileID: 11400000, guid: 9a0c77ba2878116978432e7de3bfa879, type: 2}
+    raster: {fileID: 0}
+  - path: hold
+    vector: {fileID: 11400000, guid: b3e38ed3a01656289950621856e26003, type: 2}
+    raster: {fileID: 0}
+  - path: hook
+    vector: {fileID: 11400000, guid: 9d7d11a42c07d9b3397e2de0a8100133, type: 2}
+    raster: {fileID: 0}
+  - path: water
+    vector: {fileID: 11400000, guid: bde15cf3abb920dc2bcd05ea192c5f47, type: 2}
+    raster: {fileID: 0}

@@ -14,6 +14,34 @@ namespace Rostok.Gameplay
     {
         bool _flowOnly;
 
+        bool _gripPilotInMode;
+        float _gripPilotForceIntent, _gripPilotSettleUntil;
+
+        void PilotTutorialGrip(TutorialRunner tutorial, float elapsed)
+        {
+            var app = RostokApp.Instance;
+            bool pattern = app.Signals.Source is PatternStreamSource;
+            if (!tutorial.GripActive)
+            {
+                _gripPilotInMode = false;
+                if (tutorial.Current.UseHoverEntry || tutorial.GripCracked) SetIntent(0, 0);
+                else { float command = elapsed % 2f < .55f ? (pattern ? 1f : .65f) : 0f; SetIntent(command, command); }
+                return;
+            }
+            if (!_gripPilotInMode)
+            {
+                _gripPilotInMode = true;
+                _gripPilotSettleUntil = Time.unscaledTime + .3f;
+                _gripPilotForceIntent = pattern ? .82f : .58f;
+            }
+            if (Time.unscaledTime < _gripPilotSettleUntil) { SetIntent(0, 0); return; }
+            float target = (tutorial.GripBandMin + tutorial.GripBandMax) * .5f;
+            _gripPilotForceIntent = Mathf.Clamp(_gripPilotForceIntent + (target - app.Signals.Current.Intensity2) * Time.unscaledDeltaTime * .6f,
+                pattern ? .61f : .2f, 1f);
+            SetIntent(0, _gripPilotForceIntent);
+        }
+
+
         /// <summary>Runtime chain acceptance: real lessons and signal confirmations, without lesson completion writes or teleport.</summary>
         IEnumerator RunTutorialFlow()
         {
@@ -83,13 +111,12 @@ namespace Rostok.Gameplay
                             if (elapsed > .4f && captured.Add("band"))
                                 yield return Capture("08_lesson_band");
                             break;
-                        case LessonKind.CoActivationDemo:
-                            if (elapsed < .9f) SetIntent(.65f, .65f);
-                            else SetIntent(0f, 0f);
+                        case LessonKind.Grip:
+                            PilotTutorialGrip(runner, elapsed);
                             break;
                         case LessonKind.Deliver:
                             SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + .55f)), 1.4f);
-                            if (flight.X > 7.8f && Read<GameObject>(controller, "_carried") && captured.Add("delivery"))
+                            if (flight.X > 7.8f && Read<int>(controller, "_storedTrainingSeeds") > 0 && captured.Add("delivery"))
                                 yield return Capture("10_delivery_flight");
                             break;
                     }

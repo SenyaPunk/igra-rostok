@@ -117,14 +117,13 @@ namespace Rostok.Gameplay
                             bandIntent = Mathf.Clamp(bandIntent + (.43f - actual) * Time.unscaledDeltaTime * .45f, .1f, 1);
                             SetIntent(up ? bandIntent : 0, up ? 0 : bandIntent);
                             break;
-                        case LessonKind.HoverHook:
-                            SetIntent(0, 0);
-                            if (!filling && flight.Anchor.Progress > .25f && flight.Anchor.Progress < 1)
-                            { yield return Capture("pattern2_hook_filling"); filling = true; }
+                        case LessonKind.Grip:
+                            PilotTutorialGrip(tutorial, elapsed);
+                            if (!filling && tutorial.GripEntryProgress > .25f && tutorial.GripEntryProgress < 1)
+                            { yield return Capture("pattern2_grip_entry"); filling = true; }
                             break;
                         case LessonKind.Deliver:
-                            if (flight.Anchor.Anchored) SetIntent(1, 0);
-                            else { SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + .55f)), 1.4f); BoostGestureIntent(); }
+                            SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + .55f)), 1.4f); BoostGestureIntent();
                             break;
                     }
                     Require(app.Signals.Current.State != ControlState.Both, "Pattern2 produced action 3");
@@ -132,11 +131,11 @@ namespace Rostok.Gameplay
                 else
                 {
                     SetIntent(0, 0);
-                    if (!hooked && tutorial.Current?.Kind == LessonKind.HoverHook && phase == "LessonDone")
-                    { Require(flight.Anchor.Anchored, "Hook lesson completed without docking"); yield return Capture("pattern2_hook_attached"); hooked = true; }
+                    if (!hooked && tutorial.Current?.Kind == LessonKind.Grip && phase == "LessonDone")
+                    { Require(tutorial.GripProgress >= 1f, "Grip lesson completed without seed"); yield return Capture("pattern2_seed_gripped"); hooked = true; }
                     if (phase == "Results")
                     {
-                        Require(filling && hooked && secondBand, "Pattern2 hook frames missing");
+                        Require(filling && hooked && secondBand, "Pattern2 grip frames missing");
                         Require(app.Signals.PatternStream.Decoder.PacketsAccepted > 0, "Pattern2 did not use emulator packets");
                         yield return new WaitForSecondsRealtime(.5f);
                         yield return Capture("pattern2_results");
@@ -163,9 +162,11 @@ namespace Rostok.Gameplay
             {
                 var rect = element.worldBound;
                 Require(bounds.Contains(rect.min) && bounds.Contains(rect.max), "Touch control outside safe area");
-                Require(hand == HealthyHand.Left ? rect.center.x < bounds.center.x : rect.center.x > bounds.center.x,
-                    "Touch control is on the wrong hand side");
             }
+            Require(g1.worldBound.center.x < bounds.center.x, "Channel 1 must stay at the left edge");
+            Require(g2.worldBound.center.x > bounds.center.x, "Channel 2 must stay at the right edge");
+            Require(hand == HealthyHand.Left ? button.worldBound.center.x < bounds.center.x : button.worldBound.center.x > bounds.center.x,
+                "Pause is on the wrong hand side");
             Require(!g1.worldBound.Overlaps(g2.worldBound), "Touch gauges overlap");
             Require(!button.worldBound.Overlaps(g1.worldBound) && !button.worldBound.Overlaps(g2.worldBound), "Pause overlaps a gauge");
         }

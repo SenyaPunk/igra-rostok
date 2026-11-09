@@ -244,7 +244,10 @@ namespace Rostok.Gameplay
             if (big && CelebrateSparks) CelebrateSparks.Play();
         }
 
-        /// <summary>Взять объект в клешню (семя при доставке).</summary>
+        /// <summary>Есть ли предмет в клешне.</summary>
+        public bool HasPayload => _carried != null;
+
+        /// <summary>Прикрепить временный предмет к клешне.</summary>
         public void Carry(GameObject item)
         {
             if (_carried && _carried != item) _carried.transform.SetParent(null, true);

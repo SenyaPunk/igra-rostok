@@ -144,24 +144,26 @@
     background-color: rgba(14, 38, 31, 0.38);
     overflow: hidden;
 }
-.gauge__fill {
+.gauge__fill, .gauge__band {
     position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 0%;
-    border-top-left-radius: 26px;
-    border-top-right-radius: 26px;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: transparent;
 }
-.gauge--up .gauge__fill { background-color: var(--mint); }
-.gauge--down .gauge__fill { background-color: var(--amber); }
 .gauge__fill--idle { opacity: 0.4; }
-.gauge__band {
+.gauge__mode {
     position: absolute;
-    left: 6px; right: 6px;
-    border-width: 2px;
-    border-color: rgba(255, 252, 235, 0.95);
-    background-color: rgba(255, 255, 255, 0.18);
-    border-radius: 10px;
+    left: 0; right: 0; top: -36px;
+    font-size: 24px;
+    -unity-font-definition: var(--font-body-bold);
+    -unity-text-align: middle-center;
+    color: var(--paper);
+    background-color: rgba(14, 38, 31, 0.94);
+    border-radius: 12px;
+    padding-top: 3px; padding-bottom: 3px;
 }
+.gauge--force-active .gauge__tube { border-color: var(--brass-light); border-width: 4px; }
+.gauge--force-active .gauge__fill--idle { opacity: 0.8; }
+.gauge--force-muted { opacity: 0.45; }
 .gauge__threshold {
     position: absolute;
     left: -2px; right: -2px;
@@ -184,8 +186,8 @@
     padding-left: 9px; padding-right: 9px;
 }
 .gauge--down .gauge__word { margin-top: 0; }
-.gauge--both .gauge__fill { background-color: var(--lilac); }
 .gauge--both .gauge__tube { border-color: var(--lilac); }
+.gauge--force-active.gauge--both .gauge__tube { border-color: var(--brass-light); }
 
 /* ---------- Подпись урока ---------- */
 .caption {
@@ -476,28 +478,59 @@
 .signal-pause { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgb(14, 38, 31); align-items: center; justify-content: center; padding: 48px; }
 .signal-pause__text { color: rgb(238, 242, 226); font-size: 32px; white-space: normal; max-width: 760px; margin-bottom: 32px; }
 
-/* Both touch channels stay within reach of the healthy hand. Text keeps its reading direction. */
+/* Channel positions stay fixed for two-thumb input in every screen and hand setting. */
 .has-pads .gauge { width: 110px; top: 22%; height: 64%; }
-.has-pads.left-hand .gauge--up { left: 20px; right: auto; }
-.has-pads.left-hand .gauge--down { left: 150px; right: auto; }
-.has-pads.right-hand .gauge--up { right: 20px; left: auto; }
-.has-pads.right-hand .gauge--down { right: 150px; left: auto; }
+.has-pads .gauge--up { left: 20px; right: auto; }
+.has-pads .gauge--down { right: 20px; left: auto; }
 .left-hand .pause-button { left: 20px; right: auto; }
 .right-hand .pause-button { right: 20px; left: auto; }
-.has-pads.left-hand .masthead, .has-pads.left-hand .caption, .has-pads.left-hand .notebook,
-.has-pads.left-hand .legend, .has-pads.left-hand .toast { left: 300px; right: auto; width: 760px; }
-.has-pads.right-hand .masthead, .has-pads.right-hand .caption, .has-pads.right-hand .notebook,
-.has-pads.right-hand .legend, .has-pads.right-hand .toast { left: 40px; right: auto; width: 760px; }
-.has-pads.left-hand .results { left: 300px; right: 40px; }
-.has-pads.right-hand .results { left: 40px; right: 300px; }
+.has-pads .masthead, .has-pads .caption, .has-pads .legend, .has-pads .toast {
+    left: 196px; right: 196px; width: auto; max-width: 760px;
+}
+.has-pads .notebook { left: 196px; right: auto; width: 760px; }
+.has-pads .results { left: 196px; right: 196px; }
 
 .hook-hint { position: absolute; bottom: 180px; left: 30%; width: 50%; font-size: 28px; color: rgb(238, 242, 226); background-color: rgb(14, 38, 31); border-radius: 12px; padding: 12px; white-space: normal; }
 
 /* Keep notebook rows within reach of the selected healthy hand. */
-.has-pads.right-hand .notebook { left: auto; right: 300px; width: 760px; }
+.has-pads.right-hand .notebook { left: auto; right: 196px; width: 760px; }
 
-/* The mode card and its signs share the space beside the healthy-hand controls. */
-.has-pads.left-hand .mode-column { left: 300px; }
-.has-pads.right-hand .mode-column { left: 40px; }
-.has-pads.left-hand .mode-footer { left: 300px; right: 40px; }
-.has-pads.right-hand .mode-footer { left: 40px; right: 300px; }
+/* Leave both gauge edges clear on the mode screen. */
+.has-pads .mode-column { left: 196px; }
+.has-pads .mode-footer { left: 196px; right: 196px; }
+
+/* N2 vector hints */
+.hint-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(14,38,31,.72); }
+.hint-card { position: absolute; background-color: var(--paper); border-radius: 12px; padding: 24px; border-width: 3px; border-color: var(--brass-light); }
+.hint-caption { color: var(--fern); font-size: 32px; -unity-text-align: middle-center; white-space: normal; min-height: 54px; margin: 12px 0; }
+.hint-timeline { height: 5px; background-color: rgba(32,66,46,.16); flex-shrink: 0; }
+.hint-timeline__fill { height: 5px; background-color: var(--fern); }
+.hint-overlay--finale { background-color: var(--paper); }
+.hint-overlay--finale .hint-card { border-width: 0; border-radius: 0; padding: 28px 48px; }
+.mode-card__scene { height: 230px; flex-grow: 0; margin-bottom: 8px; }
+.mode-card__recommended { position: absolute; right: 24px; top: 26px; background-color: var(--mint); color: var(--fern); border-radius: 6px; padding: 5px 12px; font-size: 23px; }
+.mode-controls { flex-direction: row; flex-wrap: wrap; }
+.mode-control { flex-direction: row; align-items: center; margin-right: 24px; }
+.mode-control .mode-footer__line { max-width: 420px; font-size: 20px; margin-left: 8px; }
+.difficulty-screen .mode-heading { font-size: 48px; }
+.difficulty-screen .mode-column { top: 26px; width: 700px; }
+.difficulty-screen .mode-subtitle { margin-bottom: 12px; }
+.difficulty-screen .mode-recommendation { font-size: 22px; padding: 10px 16px; margin-bottom: 12px; }
+.difficulty-screen .mode-card { padding: 12px 20px; }
+.difficulty-screen .mode-card__title { font-size: 34px; margin-bottom: 0; }
+.difficulty-screen .mode-scale { margin: 3px 0; }
+.difficulty-screen .mode-scale__label, .difficulty-screen .mode-scale__value { font-size: 22px; }
+.difficulty-screen .mode-card__for { font-size: 22px; margin-top: 8px; }
+.difficulty-screen .mode-card__recommended { top: 18px; }
+.difficulty-screen .mode-status { margin-top: 8px; font-size: 24px; }
+
+/* N2 lesson diagrams: full canvas above the words on compact displays. */
+.caption__body { flex-direction: row; align-items: flex-start; }
+.caption__words { flex-shrink: 1; min-width: 0; }
+.caption__diagram { border-radius: 10px; overflow: hidden; }
+.caption--schema .caption__title { font-size: 50px; white-space: normal; }
+.caption--schema .caption__text { font-size: 28px; max-width: none; }
+.caption--schema .seeds { margin-bottom: 10px; }
+.caption--schema .vine { width: 100%; }
+.caption--schema .caption__hint { font-size: 24px; }
+.large-text .caption--schema .caption__text { font-size: 34px; }

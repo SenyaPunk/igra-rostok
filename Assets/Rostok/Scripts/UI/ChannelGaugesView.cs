@@ -15,7 +15,9 @@ namespace Rostok.UI
         readonly Gauge _g1, _g2;
         float _bandMin, _bandMax;
         ControlState _bandChannel = ControlState.Rest;
-        bool _touch;
+        bool _touch, _precisionMode;
+        int _forceChannel;
+        float? _debugPreviewLevel;
         VisualElement _gesture;
         float _gestureStart;
 
@@ -23,8 +25,9 @@ namespace Rostok.UI
         sealed class Gauge
         {
             public int Channel;
-            public VisualElement Root, Tube, Fill, Band, Threshold;
-            public Label Value, Word;
+            public VisualElement Root, Tube, Threshold;
+            public CapsuleGaugeVisual Fill, Band;
+            public Label Value, Word, Mode;
             public int Pointer = -1;
         }
 
@@ -43,13 +46,22 @@ namespace Rostok.UI
             g.Root.AddToClassList("gauge"); g.Root.AddToClassList(cls);
             g.Value = new Label("0%") { pickingMode = PickingMode.Ignore }; g.Value.AddToClassList("gauge__value");
             g.Tube = new VisualElement(); g.Tube.AddToClassList("gauge__tube");
-            g.Fill = new VisualElement { pickingMode = PickingMode.Ignore }; g.Fill.AddToClassList("gauge__fill");
-            g.Band = new VisualElement { pickingMode = PickingMode.Ignore }; g.Band.AddToClassList("gauge__band"); g.Band.style.display = DisplayStyle.None;
+            g.Tube.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                // A huge CSS radius is normalised per axis by UI Toolkit and becomes an ellipse.
+                float radius = Mathf.Min(g.Tube.resolvedStyle.width, g.Tube.resolvedStyle.height) * .5f;
+                if (!(radius > 0f)) return;
+                g.Tube.style.borderTopLeftRadius = g.Tube.style.borderTopRightRadius = radius;
+                g.Tube.style.borderBottomLeftRadius = g.Tube.style.borderBottomRightRadius = radius;
+            });
+            g.Fill = new CapsuleGaugeVisual(); g.Fill.AddToClassList("gauge__fill");
+            g.Band = new CapsuleGaugeVisual(true); g.Band.AddToClassList("gauge__band"); g.Band.style.display = DisplayStyle.None;
             g.Threshold = new VisualElement { pickingMode = PickingMode.Ignore }; g.Threshold.AddToClassList("gauge__threshold");
             g.Tube.Add(g.Fill); g.Tube.Add(g.Band); g.Tube.Add(g.Threshold);
             var n = new Label(num) { pickingMode = PickingMode.Ignore }; n.AddToClassList("gauge__num");
             var w = g.Word = new Label(word) { pickingMode = PickingMode.Ignore }; w.AddToClassList("gauge__word");
-            g.Root.Add(g.Value); g.Root.Add(g.Tube); g.Root.Add(n); g.Root.Add(w);
+            g.Mode = new Label { pickingMode = PickingMode.Ignore }; g.Mode.AddToClassList("gauge__mode"); g.Mode.style.display = DisplayStyle.None;
+            g.Root.Add(g.Mode); g.Root.Add(g.Value); g.Root.Add(g.Tube); g.Root.Add(n); g.Root.Add(w);
             g.Tube.RegisterCallback<PointerDownEvent>(e => { if (!_touch) return; g.Pointer = e.pointerId; g.Tube.CapturePointer(e.pointerId); Press(g, e.localPosition); });
             g.Tube.RegisterCallback<PointerMoveEvent>(e => { if (e.pointerId == g.Pointer) Press(g, e.localPosition); });
             g.Tube.RegisterCallback<PointerUpEvent>(e => { if (e.pointerId == g.Pointer) Lift(g); });
@@ -65,6 +77,15 @@ namespace Rostok.UI
             _touch = on;
             _g1.Tube.pickingMode = on ? PickingMode.Position : PickingMode.Ignore;
             _g2.Tube.pickingMode = on ? PickingMode.Position : PickingMode.Ignore;
+        }
+
+        /// <summary>Rooms display the same calibrated, sensitivity-adjusted intensity used by precision mechanics.</summary>
+        public void SetPrecisionMode(bool on)
+        {
+            _precisionMode = on;
+            // Intensity already starts at the activation threshold; the raw threshold has no meaning in this space.
+            _g1.Threshold.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
+            _g2.Threshold.style.display = on ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         /// <summary>A visual-only touch demonstration. It never changes the signal.</summary>
@@ -99,8 +120,15 @@ namespace Rostok.UI
         {
             float h = g.Tube.resolvedStyle.height;
             if (h <= 1f) return;
-            float amp = Mathf.Lerp(0.18f, 1f, Mathf.Clamp01(1f - local.y / h));
-            RostokApp.Instance.Signals.Emulator.SetPad(g.Channel, amp);
+            float value = CapsuleGaugeVisual.LevelAtY(g.Tube.contentRect.size, local.y);
+            float amp = value;
+            if (_precisionMode)
+            {
+                var settings = RostokApp.Instance.Settings.Channels;
+                float off = (g.Channel == 1 ? settings.Threshold1 : settings.Threshold2) - settings.Hysteresis;
+                amp = off + value / Mathf.Max(.01f, settings.Sensitivity) * (1f - off);
+            }
+            RostokApp.Instance.Signals.Emulator.SetPad(g.Channel, Mathf.Clamp01(amp));
         }
 
         void Lift(Gauge g)
@@ -122,9 +150,26 @@ namespace Rostok.UI
         {
             g.Band.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
             if (!on) return;
-            g.Band.style.bottom = Length.Percent(_bandMin * 100f);
-            g.Band.style.height = Length.Percent((_bandMax - _bandMin) * 100f);
+            g.Band.SetBand(_bandMin, _bandMax);
         }
+
+        /// <summary>Modes turn the relevant tube into a force control; the other tube remains touchable.</summary>
+        public void SetForceContext(int activeChannel, string modeLabel)
+        {
+            _forceChannel = activeChannel == 1 || activeChannel == 2 ? activeChannel : 0;
+            SetForceContext(_g1, modeLabel); SetForceContext(_g2, modeLabel);
+        }
+        void SetForceContext(Gauge gauge, string label)
+        {
+            bool active = _forceChannel == gauge.Channel;
+            gauge.Root.EnableInClassList("gauge--force-active", active);
+            gauge.Root.EnableInClassList("gauge--force-muted", _forceChannel != 0 && !active);
+            gauge.Mode.text = active ? label ?? "" : "";
+            gauge.Mode.style.display = active && !string.IsNullOrEmpty(label) ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        /// <summary>Opt-in capture preview; it changes rendering only and never feeds the game signal.</summary>
+        public void DebugPreviewLevel(float? level) => _debugPreviewLevel = level;
 
         public void SetCalibrationCue(int channel)
         {
@@ -136,15 +181,19 @@ namespace Rostok.UI
         {
             _g1.Word.text = ControlTerms.Current.GaugeUp;
             _g2.Word.text = ControlTerms.Current.GaugeDown;
-            Set(_g1, s.Smoothed1, s.Active1, st.Threshold1, s.State == ControlState.Both);
-            Set(_g2, s.Smoothed2, s.Active2, st.Threshold2, s.State == ControlState.Both);
+            Set(_g1, _debugPreviewLevel ?? (_precisionMode ? s.Intensity1 : s.Smoothed1), _debugPreviewLevel.HasValue || s.Active1, st.Threshold1, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);
+            Set(_g2, _debugPreviewLevel ?? (_precisionMode ? s.Intensity2 : s.Smoothed2), _debugPreviewLevel.HasValue || s.Active2, st.Threshold2, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);
         }
 
         static void Set(Gauge g, float v, bool active, float threshold, bool both)
         {
-            g.Fill.style.height = Length.Percent(v * 100f);
+            var mint = new Color(.51f, .80f, .65f);
+            var amber = new Color(.91f, .69f, .33f);
+            var lilac = new Color(.65f, .52f, .79f);
+            g.Fill.SetLevel(v, both ? lilac : g.Channel == 1 ? mint : amber);
             g.Fill.EnableInClassList("gauge__fill--idle", !active);
-            g.Threshold.style.bottom = Length.Percent(threshold * 100f);
+            float height = g.Tube.contentRect.height, width = g.Tube.contentRect.width;
+            g.Threshold.style.bottom = height > 0f ? width + threshold * Mathf.Max(0f, height - width) : 0f;
             g.Root.EnableInClassList("gauge--both", both);
             g.Value.text = $"{Mathf.RoundToInt(v * 100f)}%";
         }

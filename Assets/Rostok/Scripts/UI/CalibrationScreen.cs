@@ -88,11 +88,10 @@ namespace Rostok.UI
         {
             float available = _ui.Safe.resolvedStyle.width;
             if (float.IsNaN(available) || available <= 0) return;
-            bool left = RostokApp.Instance.Settings.HealthyHand == HealthyHand.Left;
-            float side = _ui.TouchInput ? 300f : 40f;
-            _page.style.width = Mathf.Min(1080f, available - side - 40f);
-            _page.style.left = left ? side : StyleKeyword.Auto;
-            _page.style.right = left ? StyleKeyword.Auto : side;
+            float side = _ui.TouchInput ? 196f : 40f;
+            _page.style.width = Mathf.Min(1080f, available - side * 2f);
+            _page.style.left = side;
+            _page.style.right = StyleKeyword.Auto;
         }
 
         void SetChoices(string firstText, Action first, string secondText, Action second)

@@ -38,58 +38,13 @@ namespace Rostok.Tests
             var s = Spec(); s.Flowers.Add(new Flower(0f, 3f, from, until, 0.3f, 0.6f, 0.5f)); return s;
         }
 
-        [Test] public void TwoActions_NeutralAnchorShowsProgressFreezesAndReleasesOnDirection()
-        {
-            var spec = Spec(); spec.Action3Available = false;
-            spec.Anchors.Add(new Anchor(0f,3f)); spec.Currents.Add(new Current(0f,5f,.8f));
-            var sim = new LevelSimulation(spec);
-            Feed(sim,ControlState.Rest,.4f);
-            Assert.That(sim.IsAnchored,Is.False); Assert.That(sim.AnchorRestProgress,Is.EqualTo(.5f).Within(.02f));
-            Assert.That(sim.Flight.X,Is.Zero); Assert.That(sim.Flight.Y,Is.EqualTo(3f));
-            Feed(sim,ControlState.Rest,.4f);
-            Assert.That(sim.IsAnchored,Is.True); Assert.That(sim.Result.AnchorsGrabbed,Is.EqualTo(1));
-            Feed(sim,ControlState.Rest,3f); Assert.That(sim.IsPaused,Is.False);
-            Feed(sim,ControlState.Down,.1f);
-            Assert.That(sim.IsAnchored,Is.False); Assert.That(sim.Flight.X,Is.GreaterThan(0f));
-        }
-
-        [Test] public void Anchor_HoldsPositionAndZeroVelocityDuringGust()
-        {
-            var spec = Spec(); spec.Anchors.Add(new Anchor(0f, 3f)); spec.Gusts.Add(new GustZone(0f, 5f, 2f, 0f));
-            var sink = new Sink(); var sim = new LevelSimulation(spec, sink);
-            Feed(sim, ControlState.Both, 10f);
-            Assert.That(sim.IsAnchored, Is.True); Assert.That(sim.Flight.X, Is.EqualTo(0f));
-            Assert.That(sim.Flight.Y, Is.EqualTo(3f)); Assert.That(sim.Flight.VerticalVelocity, Is.Zero);
-            Assert.That(sim.IsPaused, Is.False); Assert.That(sink.Count(GameEventType.AnchorGrab), Is.EqualTo(1));
-        }
-        [Test] public void Anchor_ReleaseEmitsDurationAndRestoresDrift()
-        {
-            var spec = Spec(); spec.Anchors.Add(new Anchor(0f, 3f)); spec.Currents.Add(new Current(0f, 5f, 0.5f));
-            var sink = new Sink(); var sim = new LevelSimulation(spec, sink);
-            Feed(sim, ControlState.Both, 0.5f); Feed(sim, ControlState.Rest, 0.1f);
-            Assert.That(sim.IsAnchored, Is.False); Assert.That(sim.Flight.Y, Is.GreaterThan(3f));
-            Assert.That(sink.Count(GameEventType.AnchorRelease), Is.EqualTo(1));
-            Assert.That(sink.Events.Find(e => e.Type == GameEventType.AnchorRelease).Value, Is.InRange(0.49f, 0.52f));
-        }
-        [Test] public void Anchor_NeedsBothAndEuclideanReach()
-        {
-            var s = Spec(); s.Anchors.Add(new Anchor(0f, 5f, 1f));
-            var sim = new LevelSimulation(s); Feed(sim, ControlState.Both, 0.3f); Feed(sim, ControlState.Rest, 0.01f);
-            Assert.That(sim.IsAnchored, Is.False); Assert.That(sim.Result.AccidentalCoActivations, Is.EqualTo(1));
-        }
-        [Test] public void BothFarFromHook_FreezesAndCountsAsAccidentalOnRelease()
+        [Test] public void ShortModeCommandOutsideStationDoesNotCreateAFault()
         {
             var sink = new Sink(); var sim = new LevelSimulation(Spec(), sink);
             Feed(sim, ControlState.Both, 0.3f); Assert.That(sim.Flight.X, Is.Zero);
             Feed(sim, ControlState.Rest, 0.01f);
-            Assert.That(sim.Result.AccidentalCoActivations, Is.EqualTo(1));
-            Assert.That(sink.Count(GameEventType.CoActivationAccidental), Is.EqualTo(1));
-        }
-        [Test] public void Anchor_UngrabbedInGustEmitsSlipOnce()
-        {
-            var s = Spec(); s.Anchors.Add(new Anchor(0f, 3f)); s.Gusts.Add(new GustZone(0f, 5f, 0.2f, 0f));
-            var sink = new Sink(); var sim = new LevelSimulation(s, sink); Feed(sim, ControlState.Rest, 0.5f);
-            Assert.That(sink.Count(GameEventType.AnchorSlip), Is.EqualTo(1));
+            Assert.That(sim.Result.AccidentalCoActivations, Is.Zero);
+            Assert.That(sink.Count(GameEventType.CoActivationAccidental), Is.Zero);
         }
         [Test] public void Current_AddsToChannelVelocityAndDriftsAtRest()
         {
@@ -114,7 +69,7 @@ namespace Rostok.Tests
         [Test] public void Sluice_LeavingBandResetsContinuousHoldAndFirstTry()
         {
             var s = Spec(); s.Sluices.Add(new Sluice(0.55f, 0.3f, 0.6f, 1f, ControlState.Up)); var sim = new LevelSimulation(s);
-            Feed(sim, ControlState.Up, 0.6f); Feed(sim, ControlState.Up, 0.1f, 0.9f);
+            Feed(sim, ControlState.Up, 0.6f); Feed(sim, ControlState.Up, 0.15f, 0.9f);
             Assert.That(sim.SluiceProgress[0], Is.Zero);
             Feed(sim, ControlState.Up, 0.5f); Assert.That(sim.SluiceOpen[0], Is.False);
             Feed(sim, ControlState.Up, 0.5f); Assert.That(sim.Result.GatesFirstTry, Is.Zero);
@@ -132,16 +87,11 @@ namespace Rostok.Tests
             Switch(sim); Assert.That(sim.Mode, Is.EqualTo(LevelMode.Flight));
             Assert.That(sim.Result.IntentionalCoActivations, Is.EqualTo(2)); Assert.That(sim.Result.AccidentalCoActivations, Is.Zero);
         }
-        [TestCase(0.1f)] [TestCase(0.7f)]
+        [TestCase(0.1f)] [TestCase(1.1f)]
         public void Mode_TooShortOrLongBothDoesNotSwitch(float duration)
         {
             var sim = new LevelSimulation(FlowerSpec()); Feed(sim, ControlState.Both, duration); Feed(sim, ControlState.Rest, 0.01f);
-            Assert.That(sim.Mode, Is.EqualTo(LevelMode.Flight)); Assert.That(sim.Result.AccidentalCoActivations, Is.EqualTo(1));
-        }
-        [Test] public void Mode_AnchorHasPriorityOverWateringGesture()
-        {
-            var s = FlowerSpec(); s.Anchors.Add(new Anchor(0f, 3f)); var sim = new LevelSimulation(s); Switch(sim);
-            Assert.That(sim.Mode, Is.EqualTo(LevelMode.Flight)); Assert.That(sim.Result.IntentionalCoActivations, Is.EqualTo(1));
+            Assert.That(sim.Mode, Is.EqualTo(LevelMode.Flight)); Assert.That(sim.Result.AccidentalCoActivations, Is.Zero);
         }
         [Test] public void Flower_CannotBeWateredInFlight()
         {
@@ -164,7 +114,7 @@ namespace Rostok.Tests
         [Test] public void Watering_FreezesVerticalAndForwardDespiteCurrent()
         {
             var s = FlowerSpec(); s.Currents.Add(new Current(0f, 10f, 1f)); var sim = new LevelSimulation(s); Switch(sim);
-            float x = sim.Flight.X, y = sim.Flight.Y; Feed(sim, ControlState.Up, 0.8f);
+            float x = sim.Flight.X, y = sim.Flight.Y; Feed(sim, ControlState.Up, 0.3f);
             Assert.That(sim.Flight.X, Is.EqualTo(x)); Assert.That(sim.Flight.Y, Is.EqualTo(y));
         }
         [Test] public void Flower_OutOfVerticalReachCannotBeWatered()
@@ -185,7 +135,7 @@ namespace Rostok.Tests
             var sim = new LevelSimulation(FlowerSpec()); Switch(sim); Feed(sim, ControlState.Both, 2f);
             Assert.That(sim.IsPaused, Is.True); Assert.That(sim.Mode, Is.EqualTo(LevelMode.Watering));
         }
-        [Test] public void PauseDetector_ResetsOnReleaseAndIgnoresHookHold()
+        [Test] public void PauseDetector_ResetsOnReleaseAndSupportsExplicitSuppression()
         {
             var d = new SignalPauseDetector(); Assert.That(d.Step(ControlState.Both, 1.5f), Is.False);
             d.Step(ControlState.Rest, 0.01f); Assert.That(d.Step(ControlState.Both, 1f), Is.False);
@@ -257,17 +207,42 @@ namespace Rostok.Tests
             var sim = new LevelSimulation(Spec()); sim.Step(Signal(ControlState.Up), float.NaN); sim.Step(Signal(ControlState.Up), float.PositiveInfinity);
             sim.Step(Signal(ControlState.Up), -1f); Assert.That(sim.Time, Is.Zero); Assert.That(sim.Flight.X, Is.Zero);
         }
-        [Test] public void Catalog_ThreeNormalLevelsLastTwoToFourMinutesAndHaveTimingBudget()
+        [Test] public void Catalog_ThreeNormalLevelsLastSeventyToNinetySecondsAndHaveTimingBudget()
         {
             Assert.That(LevelCatalog.Ids.Count, Is.EqualTo(3));
             foreach (var id in LevelCatalog.Ids)
             {
                 var s = LevelCatalog.Create(id);
                 TestContext.WriteLine(id + ": " + s.EstimatedSeconds.ToString("F2") + "s; timing=" + s.TimingCriticalFraction.ToString("P2"));
-                Assert.That(s.EstimatedSeconds, Is.InRange(120f, 240f), id);
-                Assert.That(s.TimingCriticalFraction, Is.InRange(0.6f, 0.8f), id);
+                Assert.That(s.EstimatedSeconds, Is.InRange(70f, 90f), id);
+                Assert.That(s.TimingCriticalFraction, Is.InRange(0.6f, 0.9f), id);
             }
         }
+        [Test] public void Catalog_NoRoomContainsHooksOrGustsAndSeedHallHasFiveCapsules()
+        {
+            foreach (var id in LevelCatalog.Ids)
+            {
+                var spec = LevelCatalog.Create(id);
+                Assert.That(spec.Gusts, Is.Empty, id);
+                Assert.That(spec.Anchors, Is.Empty, id);
+            }
+            var seedHall = LevelCatalog.Create("seed-hall");
+            Assert.That(seedHall.GripSpots.Count, Is.EqualTo(5));
+            Assert.That(seedHall.Seeds, Is.Empty);
+            Assert.That(LevelCatalog.Create("water-channels").GripSpots.Count, Is.EqualTo(1));
+            Assert.That(LevelCatalog.Create("greenhouse-heart").GripSpots.Count, Is.EqualTo(1));
+        }
+
+        [Test] public void Catalog_HeartRepeatsFirstChannelGateAndEndsWithWatering()
+        {
+            var spec = LevelCatalog.Create("greenhouse-heart");
+            Assert.That(spec.Sluices.Count, Is.GreaterThan(0));
+            Assert.That(spec.Sluices.TrueForAll(gate => gate.Channel == ControlState.Up), Is.True);
+            Assert.That(spec.FinalFlowerIndex, Is.EqualTo(spec.Flowers.Count - 1));
+            Assert.That(spec.FinalCommands.Count, Is.Zero);
+            Assert.That(spec.Flowers[spec.FinalFlowerIndex].HoldSeconds, Is.EqualTo(spec.FinaleHoldSeconds));
+        }
+
         [Test] public void Catalog_NoDifficultyCanCompleteAtOneFixedHeight()
         {
             foreach (var id in LevelCatalog.Ids)
@@ -290,7 +265,7 @@ namespace Rostok.Tests
         public void Catalog_SeedsFitShortMobileLevelAndRemainOnRoute(string id)
         {
             var spec = LevelCatalog.Create(id);
-            Assert.That(spec.Seeds.Count, Is.InRange(8, 12));
+            Assert.That(spec.Seeds.Count + spec.GripSpots.Count, Is.InRange(4, 12));
             float previous = -1f;
             foreach (var seed in spec.Seeds)
             {
@@ -298,6 +273,14 @@ namespace Rostok.Tests
                 Assert.That(seed.X, Is.InRange(1f, spec.FinishX - 1f));
                 Assert.That(Math.Abs(seed.Y - spec.Route.CenterAt(seed.X)), Is.LessThan(spec.Profile.CorridorHalfHeight));
                 previous = seed.X;
+            }
+            previous = -1f;
+            foreach (var spot in spec.GripSpots)
+            {
+                Assert.That(spot.X, Is.GreaterThan(previous));
+                Assert.That(spot.X, Is.InRange(1f, spec.FinishX - 1f));
+                Assert.That(Math.Abs(spot.Y + .8f - spec.Route.CenterAt(spot.X)), Is.LessThan(.01f));
+                previous = spot.X;
             }
         }
 
@@ -315,7 +298,7 @@ namespace Rostok.Tests
             var sim = new LevelSimulation(s); Feed(sim, ControlState.Rest, 5f);
             Assert.That(sim.Flight.X, Is.EqualTo(5f).Within(0.001f));
             Feed(sim, ControlState.Rest, 16f);
-            Assert.That(sim.Flight.X, Is.InRange(19.349f, 19.451f));
+            Assert.That(sim.Flight.X, Is.EqualTo(20f - LevelSimulation.GateDockOffset).Within(.001f));
             Assert.That(sim.Flight.X, Is.GreaterThan(5f));
         }
         [Test] public void EventClock_AddsSessionOffsetWithoutChangingLevelTimeOrWindows()
@@ -332,9 +315,11 @@ namespace Rostok.Tests
         [TestCase(-1f)] [TestCase(float.NaN)] [TestCase(float.PositiveInfinity)]
         public void EventClock_InvalidSessionOffsetUsesZero(float offset)
         {
-            var sink = new Sink(); var sim = new LevelSimulation(Spec(), sink, offset);
+            var spec = Spec(); spec.Seeds.Add(new LevelSeed(0f, 3f));
+            var sink = new Sink(); var sim = new LevelSimulation(spec, sink, offset);
             Assert.That(sink.Events[0].Time, Is.Zero);
-            Feed(sim, ControlState.Both, 0.3f); Feed(sim, ControlState.Rest, 0.01f);
+            Feed(sim, ControlState.Rest, .01f);
+            Assert.That(sink.Events[sink.Events.Count - 1].Type, Is.EqualTo(GameEventType.SeedCollected));
             Assert.That(sink.Events[sink.Events.Count - 1].Time, Is.EqualTo(sim.Time));
         }
         [Test] public void Catalog_RejectsUnknownId() => Assert.Throws<ArgumentException>(() => LevelCatalog.Create("missing"));

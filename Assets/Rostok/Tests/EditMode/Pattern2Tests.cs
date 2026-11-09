@@ -5,7 +5,7 @@ namespace Rostok.Tests
 {
     public class Pattern2Tests
     {
-        [Test] public void TwoGesturesHaveHookLessonAndNoTurnCopy()
+        [Test] public void TwoGesturesHaveGripLessonAndNoTurnCopy()
         {
             Assert.AreSame(ControlTerms.Pattern2, ControlTerms.For(SignalSourceKind.HostPattern, 2));
             Assert.AreSame(ControlTerms.Pattern2, ControlTerms.For(SignalSourceKind.PatternStreamEmulator, 2));
@@ -15,26 +15,32 @@ namespace Rostok.Tests
                 StringAssert.DoesNotContain("поворот", lesson.Instruction);
                 StringAssert.DoesNotContain("мышц", lesson.Instruction);
             }
-            Assert.IsTrue(ControlTerms.Pattern2.Lessons.Exists(l => l.Kind == LessonKind.HoverHook));
+            Assert.IsTrue(ControlTerms.Pattern2.Lessons.Exists(l => l.Kind == LessonKind.Grip && l.UseHoverEntry));
         }
-        [Test] public void HoverRequiresNearbyNeutralAndReleasesWithEitherGesture()
+        [Test] public void HoverEntersGripAndSecondGestureTakesSeed()
         {
-            var hook = new HookAnchor(); Assert.IsFalse(hook.Step(false, ControlState.Rest, true, 3));
-            hook.Step(true, ControlState.Rest, true, .4f); Assert.AreEqual(.5f, hook.Progress);
-            hook.Step(true, ControlState.Up, true, .1f); Assert.AreEqual(0, hook.Progress);
-            hook.Step(true, ControlState.Rest, true, .8f); Assert.IsTrue(hook.Anchored);
-            Assert.IsFalse(hook.Step(true, ControlState.Down, true, .1f)); Assert.IsFalse(hook.Anchored);
-            Assert.IsFalse(hook.Step(true, ControlState.Rest, true, 2));
-            hook.Step(false, ControlState.Rest, true, .1f); hook.Step(true, ControlState.Rest, true, .8f);
-            Assert.IsTrue(hook.Anchored);
+            var tutorial = new TutorialRunner(ControlTerms.Pattern2.Lessons);
+            var profile = DifficultyProfile.For(DifficultyLevel.Gentle);
+            tutorial.Begin(2f, "both");
+            var rest = new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0);
+            tutorial.Step(rest, 2f, .4f, profile); Assert.IsFalse(tutorial.GripActive);
+            Assert.AreEqual(.5f, tutorial.GripEntryProgress, .0001f);
+            tutorial.Step(rest, 2f, .4f, profile); Assert.IsTrue(tutorial.GripActive);
+            var bend = new ProcessedSignal(0, .95f, false, true, ControlState.Down, 0, .525f);
+            Assert.AreEqual(TutorialEvent.LessonCompleted, tutorial.Step(bend, 2f, .8f, profile));
+            Assert.IsFalse(tutorial.GripActive);
         }
-        [Test] public void FlightStopsWhileDockingThenContinuesAfterRelease()
+        [Test] public void HoverEntryResetsWhenGestureMovesRobot()
         {
-            var f = new FlightModel(new FlightRoute(new[] {(0f, 2f), (10f, 2f)}), DifficultyProfile.For(DifficultyLevel.Gentle)) { HoverHooks = true };
-            f.Hooks.Add(new FlightHook(0, 2));
-            for(int i=0;i<17;i++) f.Step(new ProcessedSignal(0,0,false,false,ControlState.Rest,0,0), .05f);
-            Assert.IsTrue(f.Anchor.Anchored); Assert.AreEqual(0, f.X);
-            f.Step(new ProcessedSignal(1,0,true,false,ControlState.Up,1,0), .05f); Assert.Greater(f.X, 0);
+            var tutorial = new TutorialRunner(ControlTerms.Pattern2.Lessons);
+            var profile = DifficultyProfile.For(DifficultyLevel.Gentle);
+            tutorial.Begin(2f, "both");
+            var rest = new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0);
+            tutorial.Step(rest, 2f, .7f, profile);
+            tutorial.Step(new ProcessedSignal(1, 0, true, false, ControlState.Up, 1, 0), 2f, .1f, profile);
+            Assert.AreEqual(0, tutorial.GripEntryProgress);
+            tutorial.Step(rest, 2f, .7f, profile); Assert.IsFalse(tutorial.GripActive);
+            tutorial.Step(rest, 2f, .1f, profile); Assert.IsTrue(tutorial.GripActive);
         }
         [Test] public void ActionThreeAndCoachAreDisabled()
         {

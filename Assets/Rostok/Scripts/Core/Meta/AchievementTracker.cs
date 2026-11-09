@@ -29,7 +29,6 @@ namespace Rostok.Core.Meta
             switch (e.Type)
             {
                 case GameEventType.SeedCollected: s.SeedsCollected = Increment(s.SeedsCollected); break;
-                case GameEventType.AnchorGrab: s.AnchorGrabs = Increment(s.AnchorGrabs); break;
                 case GameEventType.GateOpened: s.GatesOpened = Increment(s.GatesOpened); break;
                 case GameEventType.FlowerWatered: s.FlowersWatered = Increment(s.FlowersWatered); break;
                 case GameEventType.ModeSwitched: s.ModeSwitches = Increment(s.ModeSwitches); break;
@@ -65,7 +64,6 @@ namespace Rostok.Core.Meta
                 case "isolation_95": return Any(s => s.Completed && s.DurationSeconds > 0f && s.IsolationPercent >= 95f);
                 case "force_80": return Any(s => s.Completed && s.DurationSeconds > 0f && s.ForceControlPercent >= 80f);
                 case "quick_reaction": return Any(s => s.Completed && s.AverageReactionSeconds > 0f && s.AverageReactionSeconds <= 0.6f);
-                case "anchors_50": return _progress.Statistics.AnchorGrabs >= 50;
                 case "seeds_100": return _progress.Statistics.SeedsCollected >= 100;
                 case "gates_10": return _progress.Statistics.GatesOpened >= 10;
                 case "flowers_20": return _progress.Statistics.FlowersWatered >= 20;

@@ -397,7 +397,7 @@ namespace Rostok.Gameplay
                                 yield return Capture("08_lesson_band");
                             }
                             break;
-                        case LessonKind.CoActivationDemo:
+                        case LessonKind.Grip:
                             if (!bothHintShot)
                             {
                                 SetIntent(0f, 0f);
@@ -409,18 +409,18 @@ namespace Rostok.Gameplay
                                 }
                                 break;
                             }
-                            if (elapsed < 0.95f) SetIntent(0.65f, 0.65f); else SetIntent(0f, 0f);
-                            if (!bothShot && elapsed > 0.5f)
+                            PilotTutorialGrip(tutorial, elapsed);
+                            if (!bothShot && tutorial.GripActive && tutorial.GripProgress > .15f)
                             {
                                 bothShot = true;
-                                yield return Capture("09_coactivation");
+                                yield return Capture("09_seed_grip");
                             }
                             break;
                         case LessonKind.Deliver:
                             if (_performance == null) StartPerformance();
                             if (!_perfFinished && elapsed >= 1f) SamplePerformance();
                             SteerTo(flight, flight.Route.CenterAt(Mathf.Min(flight.Route.Length, flight.X + 0.55f)), 1.4f);
-                            if (!deliveryShot && _perfFinished && flight.X > 7.8f && Read<GameObject>(controller, "_carried"))
+                            if (!deliveryShot && _perfFinished && flight.X > 7.8f && Read<int>(controller, "_storedTrainingSeeds") > 0)
                             {
                                 deliveryShot = true;
                                 yield return Capture("10_delivery_flight");

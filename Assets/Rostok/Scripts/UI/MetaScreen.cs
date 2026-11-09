@@ -51,8 +51,8 @@ namespace Rostok.UI
         {
             if (!_ui.TouchInput) return;
             bool left = RostokApp.Instance.Settings.HealthyHand == HealthyHand.Left;
-            _page.style.left = left ? 300f : StyleKeyword.Auto;
-            _page.style.right = left ? StyleKeyword.Auto : 300f;
+            _page.style.left = left ? 196f : StyleKeyword.Auto;
+            _page.style.right = left ? StyleKeyword.Auto : 196f;
             _page.style.width = 760f;
         }
 

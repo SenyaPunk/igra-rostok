@@ -197,11 +197,11 @@ namespace Rostok.Gameplay
                             bandIntent = Mathf.Clamp(bandIntent + (.43f - actual) * Time.unscaledDeltaTime * .45f, .1f, 1);
                             SetIntent(bandUp ? bandIntent : 0, bandUp ? 0 : bandIntent);
                             break;
-                        case LessonKind.CoActivationDemo:
-                            if (elapsed % 3f < 1.35f) SetIntent(1, 1); else SetIntent(0, 0);
-                            if (!both && RostokApp.Instance.Signals.Current.State == ControlState.Both)
+                        case LessonKind.Grip:
+                            PilotTutorialGrip(tutorial, elapsed);
+                            if (!both && tutorial.GripActive && tutorial.GripProgress > .15f)
                             {
-                                yield return Capture("08_lesson6_turn"); both = true;
+                                yield return Capture("08_lesson6_grip"); both = true;
                             }
                             break;
                         case LessonKind.Deliver:

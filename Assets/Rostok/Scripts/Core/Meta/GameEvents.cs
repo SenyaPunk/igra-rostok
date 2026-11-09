@@ -12,11 +12,11 @@ namespace Rostok.Core.Meta
         LevelFailed,           // LevelId, Difficulty
         SeedCollected,         // Value = номер семени
         WallBump,
-        CoActivationAccidental,// совместное сокращение вне крюка/вне ожидаемого момента, Value = длительность, с
-        AnchorGrab,            // намеренное совместное сокращение у крюка, Value = время от появления крюка в досягаемости до захвата, с
-        AnchorRelease,         // Value = сколько висел, с
-        AnchorSlip,            // крюк был нужен (порыв/течение), а захвата не было
-        ModeSwitched,          // смена режима полёт ↔ полив (уровень 3), Value = 0 полёт / 1 полив
+        CoActivationAccidental,// неожиданное совместное сокращение, Value = длительность, с
+        AnchorGrab,            // legacy saved event id
+        AnchorRelease,         // legacy saved event id
+        AnchorSlip,            // legacy saved event id
+        ModeSwitched,          // Value = 0 полёт / 1 полив / 2 хват / 3 шлюз (совместимо с историей полива)
         BandHoldCompleted,     // удержание силы в полосе, Value = длительность, с
         RestHoldCompleted,     // удержание покоя, Value = длительность, с
         Reaction,              // Value = секунды от появления задания до первого правильного движения
@@ -24,7 +24,12 @@ namespace Rostok.Core.Meta
         FlowerWatered,         // цветок полит вовремя и нужной силой (уровень 3), Value = точность 0..1
         FlowerMissed,
         PauseOpened,
-        FatigueWarning
+        FatigueWarning,
+        SeedLost,              // legacy saved event id
+        SeedGripped,           // Value = индекс капсулы, количество учитывает SeedCollected
+        CapsuleCracked,        // Value = индекс капсулы; только счётчик, без штрафа
+        CapsuleRegrown,        // Value = индекс капсулы
+        CapsuleMissed          // Value = индекс пропущенной капсулы; без штрафа
     }
 
     public struct GameEvent

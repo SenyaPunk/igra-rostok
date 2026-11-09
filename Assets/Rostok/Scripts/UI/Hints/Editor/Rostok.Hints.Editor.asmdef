@@ -1,0 +1,6 @@
+{
+  "name": "Rostok.Hints.Editor",
+  "references": ["Rostok", "Rostok.Core"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

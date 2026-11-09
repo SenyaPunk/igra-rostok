@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e900bead79e63535ab03b3c87f6f8e06, type: 3}
+  m_Name: _sample
+  m_EditorClassIdentifier: Rostok::Rostok.UI.Hints.VectorSceneAsset
+  json: "{\n \"size\": [\n  640,\n  360\n ],\n \"duration\": 2.0,\n \"loop\": true,\n
+    \"layers\": [\n  {\n   \"id\": \"bg\",\n   \"svg\": \"bg.svg\"\n  },\n  {\n  
+    \"id\": \"rostok\",\n   \"svg\": \"rostok.svg\",\n   \"pivot\": [\n    320,\n   
+    170\n   ]\n  },\n  {\n   \"id\": \"claw\",\n   \"svg\": \"claw.svg\",\n   \"pivot\":
+    [\n    320,\n    216\n   ],\n   \"parent\": \"rostok\"\n  }\n ],\n \"tracks\":
+    [\n  {\n   \"layer\": \"rostok\",\n   \"prop\": \"y\",\n   \"keys\": [\n    [\n    
+    0,\n     0\n    ],\n    [\n     1.0,\n     -14,\n     \"inOut\"\n    ],\n   
+    [\n     2.0,\n     0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"rostok\",\n   \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n     -3\n   
+    ],\n    [\n     1.0,\n     3,\n     \"inOut\"\n    ],\n    [\n     2.0,\n    
+    -3,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"claw\",\n   \"prop\":
+    \"rot\",\n   \"keys\": [\n    [\n     0,\n     0\n    ],\n    [\n     0.5,\n    
+    12,\n     \"inOut\"\n    ],\n    [\n     1.0,\n     0,\n     \"inOut\"\n    ],\n   
+    [\n     1.5,\n     -12,\n     \"inOut\"\n    ],\n    [\n     2.0,\n     0,\n    
+    \"inOut\"\n    ]\n   ]\n  }\n ],\n \"caption\": [\n  [\n   0,\n   \"\u041F\u0440\u043E\u0431\u043D\u0430\u044F
+    \u0441\u0446\u0435\u043D\u0430\"\n  ]\n ]\n}"
+  drawings:
+  - path: bg.svg
+    vector: {fileID: 11400000, guid: 76643df37abe054dca754f04b1f00036, type: 2}
+    raster: {fileID: 0}
+  - path: rostok.svg
+    vector: {fileID: 11400000, guid: c9643f4b6899d49449b33d430b2c0c6f, type: 2}
+    raster: {fileID: 0}
+  - path: claw.svg
+    vector: {fileID: 11400000, guid: 95bf125e387f4101f8213923dbe5cd7c, type: 2}
+    raster: {fileID: 0}

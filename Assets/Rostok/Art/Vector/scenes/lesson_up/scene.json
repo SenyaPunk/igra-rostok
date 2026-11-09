@@ -1,0 +1,573 @@
+{
+ "size": [
+  320,
+  200
+ ],
+ "duration": 3.6,
+ "loop": true,
+ "layers": [
+  {
+   "id": "bg",
+   "svg": "bg.svg"
+  },
+  {
+   "id": "g1_back",
+   "svg": "g1_back.svg"
+  },
+  {
+   "id": "g1_fill_cap",
+   "svg": "g1_fill_cap.svg"
+  },
+  {
+   "id": "g1_fill",
+   "svg": "g1_fill.svg",
+   "pivot": [
+    30.0,
+    152.0
+   ]
+  },
+  {
+   "id": "g1_fill_top",
+   "svg": "g1_fill_top.svg"
+  },
+  {
+   "id": "g1_front",
+   "svg": "g1_front.svg"
+  },
+  {
+   "id": "g2_back",
+   "svg": "g2_back.svg"
+  },
+  {
+   "id": "g2_fill_cap",
+   "svg": "g2_fill_cap.svg"
+  },
+  {
+   "id": "g2_fill",
+   "svg": "g2_fill.svg",
+   "pivot": [
+    290.0,
+    152.0
+   ]
+  },
+  {
+   "id": "g2_fill_top",
+   "svg": "g2_fill_top.svg"
+  },
+  {
+   "id": "g2_front",
+   "svg": "g2_front.svg"
+  },
+  {
+   "id": "ring",
+   "svg": "ring.svg",
+   "pivot": [
+    160.0,
+    30
+   ]
+  },
+  {
+   "id": "root",
+   "svg": "root.svg",
+   "pivot": [
+    160.0,
+    104
+   ]
+  },
+  {
+   "id": "arm",
+   "svg": "arm.svg",
+   "pivot": [
+    160.0,
+    121.28
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "joint",
+   "svg": "joint.svg",
+   "pivot": [
+    160.0,
+    150.07999999999998
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "prongL",
+   "svg": "prongL.svg",
+   "pivot": [
+    160.0,
+    150.07999999999998
+   ],
+   "parent": "joint"
+  },
+  {
+   "id": "prongR",
+   "svg": "prongR.svg",
+   "pivot": [
+    160.0,
+    150.07999999999998
+   ],
+   "parent": "joint"
+  },
+  {
+   "id": "stem",
+   "svg": "stem.svg",
+   "pivot": [
+    160.0,
+    86.0
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "leafL",
+   "svg": "leafL.svg",
+   "pivot": [
+    160.0,
+    75.2
+   ],
+   "parent": "stem"
+  },
+  {
+   "id": "leafR",
+   "svg": "leafR.svg",
+   "pivot": [
+    160.0,
+    75.2
+   ],
+   "parent": "stem"
+  },
+  {
+   "id": "body",
+   "svg": "body.svg",
+   "pivot": [
+    160.0,
+    121.28
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "eyes",
+   "svg": "eyes.svg",
+   "pivot": [
+    160.0,
+    104
+   ],
+   "parent": "body"
+  },
+  {
+   "id": "eyesH",
+   "svg": "eyesH.svg",
+   "pivot": [
+    160.0,
+    104
+   ],
+   "parent": "body"
+  }
+ ],
+ "tracks": [
+  {
+   "layer": "g1_fill",
+   "prop": "sy",
+   "keys": [
+    [
+     0,
+     0.03
+    ],
+    [
+     0.5,
+     0.7,
+     "inOut"
+    ],
+    [
+     2.2,
+     0.7
+    ],
+    [
+     2.6,
+     0.03,
+     "inOut"
+    ],
+    [
+     3.6,
+     0.03
+    ]
+   ]
+  },
+  {
+   "layer": "g2_fill",
+   "prop": "sy",
+   "keys": [
+    [
+     0,
+     0.03
+    ],
+    [
+     99,
+     0.03
+    ]
+   ]
+  },
+  {
+   "layer": "ring",
+   "prop": "s",
+   "keys": [
+    [
+     0,
+     1
+    ],
+    [
+     2.1,
+     1
+    ],
+    [
+     2.4,
+     1.2,
+     "inOut"
+    ],
+    [
+     2.8,
+     1,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "root",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.5,
+     0
+    ],
+    [
+     2.2,
+     -58,
+     "inOut"
+    ],
+    [
+     2.9,
+     -58
+    ],
+    [
+     3.3,
+     -58
+    ],
+    [
+     3.31,
+     0,
+     "step"
+    ]
+   ]
+  },
+  {
+   "layer": "stem",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.6,
+     4.0,
+     "inOut"
+    ],
+    [
+     1.8,
+     -4.0,
+     "inOut"
+    ],
+    [
+     3.0,
+     4.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "leafL",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.475,
+     7.0,
+     "inOut"
+    ],
+    [
+     1.425,
+     -7.0,
+     "inOut"
+    ],
+    [
+     2.375,
+     7.0,
+     "inOut"
+    ],
+    [
+     3.325,
+     -7.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "leafR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.475,
+     -7.0,
+     "inOut"
+    ],
+    [
+     1.425,
+     7.0,
+     "inOut"
+    ],
+    [
+     2.375,
+     -7.0,
+     "inOut"
+    ],
+    [
+     3.325,
+     7.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "joint",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.55,
+     5.0,
+     "inOut"
+    ],
+    [
+     1.65,
+     -5.0,
+     "inOut"
+    ],
+    [
+     2.75,
+     5.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "eyes",
+   "prop": "sy",
+   "keys": [
+    [
+     0,
+     1.0
+    ],
+    [
+     1.08,
+     1.0
+    ],
+    [
+     1.1600000000000001,
+     0.1,
+     "inOut"
+    ],
+    [
+     1.28,
+     1.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "arm",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -22.319999999999997
+    ],
+    [
+     3.6,
+     -22.319999999999997
+    ]
+   ]
+  },
+  {
+   "layer": "joint",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -22.319999999999997
+    ],
+    [
+     3.6,
+     -22.319999999999997
+    ]
+   ]
+  },
+  {
+   "layer": "eyesH",
+   "prop": "opacity",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     2.2,
+     0
+    ],
+    [
+     2.4,
+     1,
+     "inOut"
+    ],
+    [
+     3.2,
+     1
+    ],
+    [
+     3.3,
+     0
+    ]
+   ]
+  },
+  {
+   "layer": "eyes",
+   "prop": "opacity",
+   "keys": [
+    [
+     0,
+     1
+    ],
+    [
+     2.2,
+     1
+    ],
+    [
+     2.4,
+     0,
+     "inOut"
+    ],
+    [
+     3.2,
+     0
+    ],
+    [
+     3.3,
+     1
+    ]
+   ]
+  },
+  {
+   "layer": "root",
+   "prop": "opacity",
+   "keys": [
+    [
+     0,
+     1
+    ],
+    [
+     3.1,
+     1
+    ],
+    [
+     3.3,
+     0
+    ],
+    [
+     3.4,
+     0
+    ],
+    [
+     3.6,
+     1,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "g1_fill_top",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -3.06
+    ],
+    [
+     0.5,
+     -71.4,
+     "inOut"
+    ],
+    [
+     2.2,
+     -71.4
+    ],
+    [
+     2.6,
+     -3.06,
+     "inOut"
+    ],
+    [
+     3.6,
+     -3.06
+    ]
+   ]
+  },
+  {
+   "layer": "g2_fill_top",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -3.06
+    ],
+    [
+     99,
+     -3.06
+    ]
+   ]
+  }
+ ]
+}

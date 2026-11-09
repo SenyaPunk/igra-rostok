@@ -144,10 +144,20 @@ namespace Rostok.Core.Meta
         public void ZeroBaselineErrorRate_NewErrorsTriggerWithoutDivisionByZero()
         {
             var monitor = new FatigueMonitor();
-            for (int i = 0; i < 5; i++) monitor.Emit(GameEvent.Of(GameEventType.AnchorGrab, i + 1));
+            for (int i = 0; i < 5; i++) monitor.Emit(GameEvent.Of(GameEventType.SeedCollected, i + 1));
             monitor.Evaluate(60f);
             for (int i = 0; i < 5; i++) monitor.Emit(GameEvent.Of(GameEventType.WallBump, 100 + i));
             Assert.That(monitor.Current, Is.EqualTo(FatigueLevel.Mild));
+        }
+
+        [Test]
+        public void CapsuleCracks_DoNotCountAsFatigueErrors()
+        {
+            var monitor = new FatigueMonitor();
+            for (int i = 0; i < 5; i++) monitor.Emit(GameEvent.Of(GameEventType.SeedCollected, i + 1));
+            monitor.Evaluate(60f);
+            for (int i = 0; i < 5; i++) monitor.Emit(GameEvent.Of(GameEventType.CapsuleCracked, 100 + i));
+            Assert.That(monitor.Current, Is.EqualTo(FatigueLevel.None));
         }
 
         [Test]

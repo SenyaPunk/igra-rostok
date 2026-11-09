@@ -1,0 +1,2033 @@
+{
+ "size": [
+  640,
+  360
+ ],
+ "duration": 12.0,
+ "loop": true,
+ "layers": [
+  {
+   "id": "bg",
+   "svg": "bg.svg"
+  },
+  {
+   "id": "lane",
+   "svg": "lane.svg",
+   "pivot": [
+    320,
+    186
+   ]
+  },
+  {
+   "id": "wall_top",
+   "svg": "wall_top.svg"
+  },
+  {
+   "id": "wall_bottom",
+   "svg": "wall_bottom.svg"
+  },
+  {
+   "id": "soft_root",
+   "svg": "soft_root.svg",
+   "pivot": [
+    80,
+    194
+   ]
+  },
+  {
+   "id": "soft_arm",
+   "svg": "soft_arm.svg",
+   "pivot": [
+    80,
+    207.92
+   ],
+   "parent": "soft_root"
+  },
+  {
+   "id": "soft_joint",
+   "svg": "soft_joint.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "soft_root"
+  },
+  {
+   "id": "soft_prongL",
+   "svg": "soft_prongL.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "soft_joint"
+  },
+  {
+   "id": "soft_prongR",
+   "svg": "soft_prongR.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "soft_joint"
+  },
+  {
+   "id": "soft_stem",
+   "svg": "soft_stem.svg",
+   "pivot": [
+    80,
+    179.5
+   ],
+   "parent": "soft_root"
+  },
+  {
+   "id": "soft_leafL",
+   "svg": "soft_leafL.svg",
+   "pivot": [
+    80,
+    170.8
+   ],
+   "parent": "soft_stem"
+  },
+  {
+   "id": "soft_leafR",
+   "svg": "soft_leafR.svg",
+   "pivot": [
+    80,
+    170.8
+   ],
+   "parent": "soft_stem"
+  },
+  {
+   "id": "soft_body",
+   "svg": "soft_body.svg",
+   "pivot": [
+    80,
+    207.92
+   ],
+   "parent": "soft_root"
+  },
+  {
+   "id": "soft_eyes",
+   "svg": "soft_eyes.svg",
+   "pivot": [
+    80,
+    194
+   ],
+   "parent": "soft_body"
+  },
+  {
+   "id": "normal_root",
+   "svg": "normal_root.svg",
+   "pivot": [
+    80,
+    194
+   ]
+  },
+  {
+   "id": "normal_arm",
+   "svg": "normal_arm.svg",
+   "pivot": [
+    80,
+    207.92
+   ],
+   "parent": "normal_root"
+  },
+  {
+   "id": "normal_joint",
+   "svg": "normal_joint.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "normal_root"
+  },
+  {
+   "id": "normal_prongL",
+   "svg": "normal_prongL.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "normal_joint"
+  },
+  {
+   "id": "normal_prongR",
+   "svg": "normal_prongR.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "normal_joint"
+  },
+  {
+   "id": "normal_stem",
+   "svg": "normal_stem.svg",
+   "pivot": [
+    80,
+    179.5
+   ],
+   "parent": "normal_root"
+  },
+  {
+   "id": "normal_leafL",
+   "svg": "normal_leafL.svg",
+   "pivot": [
+    80,
+    170.8
+   ],
+   "parent": "normal_stem"
+  },
+  {
+   "id": "normal_leafR",
+   "svg": "normal_leafR.svg",
+   "pivot": [
+    80,
+    170.8
+   ],
+   "parent": "normal_stem"
+  },
+  {
+   "id": "normal_body",
+   "svg": "normal_body.svg",
+   "pivot": [
+    80,
+    207.92
+   ],
+   "parent": "normal_root"
+  },
+  {
+   "id": "normal_eyes",
+   "svg": "normal_eyes.svg",
+   "pivot": [
+    80,
+    194
+   ],
+   "parent": "normal_body"
+  },
+  {
+   "id": "precise_root",
+   "svg": "precise_root.svg",
+   "pivot": [
+    80,
+    194
+   ]
+  },
+  {
+   "id": "precise_arm",
+   "svg": "precise_arm.svg",
+   "pivot": [
+    80,
+    207.92
+   ],
+   "parent": "precise_root"
+  },
+  {
+   "id": "precise_joint",
+   "svg": "precise_joint.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "precise_root"
+  },
+  {
+   "id": "precise_prongL",
+   "svg": "precise_prongL.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "precise_joint"
+  },
+  {
+   "id": "precise_prongR",
+   "svg": "precise_prongR.svg",
+   "pivot": [
+    80,
+    231.11999999999998
+   ],
+   "parent": "precise_joint"
+  },
+  {
+   "id": "precise_stem",
+   "svg": "precise_stem.svg",
+   "pivot": [
+    80,
+    179.5
+   ],
+   "parent": "precise_root"
+  },
+  {
+   "id": "precise_leafL",
+   "svg": "precise_leafL.svg",
+   "pivot": [
+    80,
+    170.8
+   ],
+   "parent": "precise_stem"
+  },
+  {
+   "id": "precise_leafR",
+   "svg": "precise_leafR.svg",
+   "pivot": [
+    80,
+    170.8
+   ],
+   "parent": "precise_stem"
+  },
+  {
+   "id": "precise_body",
+   "svg": "precise_body.svg",
+   "pivot": [
+    80,
+    207.92
+   ],
+   "parent": "precise_root"
+  },
+  {
+   "id": "precise_eyes",
+   "svg": "precise_eyes.svg",
+   "pivot": [
+    80,
+    194
+   ],
+   "parent": "precise_body"
+  }
+ ],
+ "tracks": [
+  {
+   "layer": "soft_root",
+   "prop": "x",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     5.999,
+     480,
+     "linear"
+    ],
+    [
+     6.0,
+     0,
+     "step"
+    ],
+    [
+     11.999,
+     480,
+     "linear"
+    ]
+   ]
+  },
+  {
+   "layer": "soft_root",
+   "prop": "y",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     1.5,
+     -14,
+     "inOut"
+    ],
+    [
+     3.0,
+     0,
+     "inOut"
+    ],
+    [
+     4.5,
+     14,
+     "inOut"
+    ],
+    [
+     5.999,
+     0,
+     "inOut"
+    ],
+    [
+     6.0,
+     0,
+     "step"
+    ],
+    [
+     7.5,
+     -14,
+     "inOut"
+    ],
+    [
+     9.0,
+     0,
+     "inOut"
+    ],
+    [
+     10.5,
+     14,
+     "inOut"
+    ],
+    [
+     11.999,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "soft_root",
+   "prop": "opacity",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     0.35,
+     1,
+     "inOut"
+    ],
+    [
+     5.6,
+     1
+    ],
+    [
+     5.999,
+     0,
+     "inOut"
+    ],
+    [
+     6.0,
+     0,
+     "step"
+    ],
+    [
+     6.35,
+     1,
+     "inOut"
+    ],
+    [
+     11.6,
+     1
+    ],
+    [
+     11.999,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "soft_root",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     5
+    ],
+    [
+     12,
+     5
+    ]
+   ]
+  },
+  {
+   "layer": "soft_leafL",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     0.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     2.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     2.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     3.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     3.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     4.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     5.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     5.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     6.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     6.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     7.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     8.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     8.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     9.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     9.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     10.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     11.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     11.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "soft_leafR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     0.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     2.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     2.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     3.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     3.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     4.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     5.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     5.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     6.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     6.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     7.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     8.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     8.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     9.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     9.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     10.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     11.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     11.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "soft_stem",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     -8
+    ],
+    [
+     12,
+     -8
+    ]
+   ]
+  },
+  {
+   "layer": "soft_joint",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.4,
+     8.0,
+     "inOut"
+    ],
+    [
+     1.2,
+     -8.0,
+     "inOut"
+    ],
+    [
+     2.0,
+     8.0,
+     "inOut"
+    ],
+    [
+     2.8,
+     -8.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     8.0,
+     "inOut"
+    ],
+    [
+     4.4,
+     -8.0,
+     "inOut"
+    ],
+    [
+     5.2,
+     8.0,
+     "inOut"
+    ],
+    [
+     6.0,
+     -8.0,
+     "inOut"
+    ],
+    [
+     6.8,
+     8.0,
+     "inOut"
+    ],
+    [
+     7.6,
+     -8.0,
+     "inOut"
+    ],
+    [
+     8.4,
+     8.0,
+     "inOut"
+    ],
+    [
+     9.2,
+     -8.0,
+     "inOut"
+    ],
+    [
+     10.0,
+     8.0,
+     "inOut"
+    ],
+    [
+     10.8,
+     -8.0,
+     "inOut"
+    ],
+    [
+     11.6,
+     8.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "soft_arm",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.98
+    ],
+    [
+     12.0,
+     -17.98
+    ]
+   ]
+  },
+  {
+   "layer": "soft_joint",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.98
+    ],
+    [
+     12.0,
+     -17.98
+    ]
+   ]
+  },
+  {
+   "layer": "normal_root",
+   "prop": "x",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     3.999,
+     480,
+     "linear"
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ],
+    [
+     7.999,
+     480,
+     "linear"
+    ],
+    [
+     8.0,
+     0,
+     "step"
+    ],
+    [
+     11.999,
+     480,
+     "linear"
+    ]
+   ]
+  },
+  {
+   "layer": "normal_root",
+   "prop": "y",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     1.0,
+     -9,
+     "inOut"
+    ],
+    [
+     2.0,
+     0,
+     "inOut"
+    ],
+    [
+     3.0,
+     9,
+     "inOut"
+    ],
+    [
+     3.999,
+     0,
+     "inOut"
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ],
+    [
+     5.0,
+     -9,
+     "inOut"
+    ],
+    [
+     6.0,
+     0,
+     "inOut"
+    ],
+    [
+     7.0,
+     9,
+     "inOut"
+    ],
+    [
+     7.999,
+     0,
+     "inOut"
+    ],
+    [
+     8.0,
+     0,
+     "step"
+    ],
+    [
+     9.0,
+     -9,
+     "inOut"
+    ],
+    [
+     10.0,
+     0,
+     "inOut"
+    ],
+    [
+     11.0,
+     9,
+     "inOut"
+    ],
+    [
+     11.999,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "normal_root",
+   "prop": "opacity",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     0.35,
+     1,
+     "inOut"
+    ],
+    [
+     3.6,
+     1
+    ],
+    [
+     3.999,
+     0,
+     "inOut"
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ],
+    [
+     4.35,
+     1,
+     "inOut"
+    ],
+    [
+     7.6,
+     1
+    ],
+    [
+     7.999,
+     0,
+     "inOut"
+    ],
+    [
+     8.0,
+     0,
+     "step"
+    ],
+    [
+     8.35,
+     1,
+     "inOut"
+    ],
+    [
+     11.6,
+     1
+    ],
+    [
+     11.999,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "normal_root",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     5
+    ],
+    [
+     12,
+     5
+    ]
+   ]
+  },
+  {
+   "layer": "normal_leafL",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     0.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     2.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     2.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     3.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     3.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     4.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     5.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     5.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     6.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     6.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     7.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     8.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     8.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     9.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     9.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     10.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     11.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     11.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "normal_leafR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     0.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     2.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     2.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     3.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     3.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     4.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     5.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     5.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     6.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     6.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     7.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     8.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     8.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     9.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     9.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     10.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     11.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     11.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "normal_stem",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     -8
+    ],
+    [
+     12,
+     -8
+    ]
+   ]
+  },
+  {
+   "layer": "normal_joint",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.4,
+     8.0,
+     "inOut"
+    ],
+    [
+     1.2,
+     -8.0,
+     "inOut"
+    ],
+    [
+     2.0,
+     8.0,
+     "inOut"
+    ],
+    [
+     2.8,
+     -8.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     8.0,
+     "inOut"
+    ],
+    [
+     4.4,
+     -8.0,
+     "inOut"
+    ],
+    [
+     5.2,
+     8.0,
+     "inOut"
+    ],
+    [
+     6.0,
+     -8.0,
+     "inOut"
+    ],
+    [
+     6.8,
+     8.0,
+     "inOut"
+    ],
+    [
+     7.6,
+     -8.0,
+     "inOut"
+    ],
+    [
+     8.4,
+     8.0,
+     "inOut"
+    ],
+    [
+     9.2,
+     -8.0,
+     "inOut"
+    ],
+    [
+     10.0,
+     8.0,
+     "inOut"
+    ],
+    [
+     10.8,
+     -8.0,
+     "inOut"
+    ],
+    [
+     11.6,
+     8.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "normal_arm",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.98
+    ],
+    [
+     12.0,
+     -17.98
+    ]
+   ]
+  },
+  {
+   "layer": "normal_joint",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.98
+    ],
+    [
+     12.0,
+     -17.98
+    ]
+   ]
+  },
+  {
+   "layer": "precise_root",
+   "prop": "x",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     2.999,
+     480,
+     "linear"
+    ],
+    [
+     3.0,
+     0,
+     "step"
+    ],
+    [
+     5.999,
+     480,
+     "linear"
+    ],
+    [
+     6.0,
+     0,
+     "step"
+    ],
+    [
+     8.999,
+     480,
+     "linear"
+    ],
+    [
+     9.0,
+     0,
+     "step"
+    ],
+    [
+     11.999,
+     480,
+     "linear"
+    ]
+   ]
+  },
+  {
+   "layer": "precise_root",
+   "prop": "y",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     0.75,
+     -3,
+     "inOut"
+    ],
+    [
+     1.5,
+     0,
+     "inOut"
+    ],
+    [
+     2.25,
+     3,
+     "inOut"
+    ],
+    [
+     2.999,
+     0,
+     "inOut"
+    ],
+    [
+     3.0,
+     0,
+     "step"
+    ],
+    [
+     3.75,
+     -3,
+     "inOut"
+    ],
+    [
+     4.5,
+     0,
+     "inOut"
+    ],
+    [
+     5.25,
+     3,
+     "inOut"
+    ],
+    [
+     5.999,
+     0,
+     "inOut"
+    ],
+    [
+     6.0,
+     0,
+     "step"
+    ],
+    [
+     6.75,
+     -3,
+     "inOut"
+    ],
+    [
+     7.5,
+     0,
+     "inOut"
+    ],
+    [
+     8.25,
+     3,
+     "inOut"
+    ],
+    [
+     8.999,
+     0,
+     "inOut"
+    ],
+    [
+     9.0,
+     0,
+     "step"
+    ],
+    [
+     9.75,
+     -3,
+     "inOut"
+    ],
+    [
+     10.5,
+     0,
+     "inOut"
+    ],
+    [
+     11.25,
+     3,
+     "inOut"
+    ],
+    [
+     11.999,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "precise_root",
+   "prop": "opacity",
+   "keys": [
+    [
+     0.0,
+     0,
+     "step"
+    ],
+    [
+     0.35,
+     1,
+     "inOut"
+    ],
+    [
+     2.6,
+     1
+    ],
+    [
+     2.999,
+     0,
+     "inOut"
+    ],
+    [
+     3.0,
+     0,
+     "step"
+    ],
+    [
+     3.35,
+     1,
+     "inOut"
+    ],
+    [
+     5.6,
+     1
+    ],
+    [
+     5.999,
+     0,
+     "inOut"
+    ],
+    [
+     6.0,
+     0,
+     "step"
+    ],
+    [
+     6.35,
+     1,
+     "inOut"
+    ],
+    [
+     8.6,
+     1
+    ],
+    [
+     8.999,
+     0,
+     "inOut"
+    ],
+    [
+     9.0,
+     0,
+     "step"
+    ],
+    [
+     9.35,
+     1,
+     "inOut"
+    ],
+    [
+     11.6,
+     1
+    ],
+    [
+     11.999,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "precise_root",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     5
+    ],
+    [
+     12,
+     5
+    ]
+   ]
+  },
+  {
+   "layer": "precise_leafL",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     0.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     2.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     2.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     3.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     3.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     4.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     5.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     5.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     6.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     6.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     7.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     8.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     8.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     9.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     9.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     10.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     11.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     11.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "precise_leafR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     0.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     2.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     2.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     3.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     3.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     4.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     5.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     5.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     6.3,
+     -9.0,
+     "inOut"
+    ],
+    [
+     6.9,
+     9.0,
+     "inOut"
+    ],
+    [
+     7.5,
+     -9.0,
+     "inOut"
+    ],
+    [
+     8.1,
+     9.0,
+     "inOut"
+    ],
+    [
+     8.7,
+     -9.0,
+     "inOut"
+    ],
+    [
+     9.3,
+     9.0,
+     "inOut"
+    ],
+    [
+     9.9,
+     -9.0,
+     "inOut"
+    ],
+    [
+     10.5,
+     9.0,
+     "inOut"
+    ],
+    [
+     11.1,
+     -9.0,
+     "inOut"
+    ],
+    [
+     11.7,
+     9.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "precise_stem",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     -8
+    ],
+    [
+     12,
+     -8
+    ]
+   ]
+  },
+  {
+   "layer": "precise_joint",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.4,
+     8.0,
+     "inOut"
+    ],
+    [
+     1.2,
+     -8.0,
+     "inOut"
+    ],
+    [
+     2.0,
+     8.0,
+     "inOut"
+    ],
+    [
+     2.8,
+     -8.0,
+     "inOut"
+    ],
+    [
+     3.6,
+     8.0,
+     "inOut"
+    ],
+    [
+     4.4,
+     -8.0,
+     "inOut"
+    ],
+    [
+     5.2,
+     8.0,
+     "inOut"
+    ],
+    [
+     6.0,
+     -8.0,
+     "inOut"
+    ],
+    [
+     6.8,
+     8.0,
+     "inOut"
+    ],
+    [
+     7.6,
+     -8.0,
+     "inOut"
+    ],
+    [
+     8.4,
+     8.0,
+     "inOut"
+    ],
+    [
+     9.2,
+     -8.0,
+     "inOut"
+    ],
+    [
+     10.0,
+     8.0,
+     "inOut"
+    ],
+    [
+     10.8,
+     -8.0,
+     "inOut"
+    ],
+    [
+     11.6,
+     8.0,
+     "inOut"
+    ],
+    [
+     12,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "precise_arm",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.98
+    ],
+    [
+     12.0,
+     -17.98
+    ]
+   ]
+  },
+  {
+   "layer": "precise_joint",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.98
+    ],
+    [
+     12.0,
+     -17.98
+    ]
+   ]
+  }
+ ],
+ "params": {
+  "mode_walls": {
+   "layer": [
+    "wall_top",
+    "wall_bottom"
+   ],
+   "prop": "y",
+   "values": {
+    "soft": [
+     -34,
+     34
+    ],
+    "normal": [
+     0,
+     0
+    ],
+    "precise": [
+     24,
+     -24
+    ]
+   }
+  },
+  "mode_lane": {
+   "layer": [
+    "lane"
+   ],
+   "prop": "sy",
+   "values": {
+    "soft": [
+     0.53
+    ],
+    "normal": [
+     0.0
+    ],
+    "precise": [
+     -0.375
+    ]
+   }
+  },
+  "mode_rostok": {
+   "layer": [
+    "soft_root",
+    "normal_root",
+    "precise_root"
+   ],
+   "prop": "opacity",
+   "values": {
+    "soft": [
+     0,
+     -1,
+     -1
+    ],
+    "normal": [
+     -1,
+     0,
+     -1
+    ],
+    "precise": [
+     -1,
+     -1,
+     0
+    ]
+   }
+  }
+ },
+ "notes": "Все три параметра задаются одним значением режима: mode_walls = mode_lane = mode_rostok = soft|normal|precise."
+}

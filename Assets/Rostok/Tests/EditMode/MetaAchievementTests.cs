@@ -13,10 +13,10 @@ namespace Rostok.Tests
         static bool Has(IEnumerable<AchievementDefinition> achievements, string id) => achievements.Any(a => a.Id == id);
 
         [Test]
-        public void Catalog_HasFifteenUniqueDescriptions()
+        public void Catalog_HasFourteenUniqueDescriptions()
         {
-            Assert.AreEqual(15, AchievementCatalog.All.Count);
-            Assert.AreEqual(15, AchievementCatalog.All.Select(a => a.Id).Distinct().Count());
+            Assert.AreEqual(14, AchievementCatalog.All.Count);
+            Assert.AreEqual(14, AchievementCatalog.All.Select(a => a.Id).Distinct().Count());
             Assert.IsTrue(AchievementCatalog.All.All(a => !string.IsNullOrWhiteSpace(a.Title) && !string.IsNullOrWhiteSpace(a.Description)));
         }
 
@@ -104,15 +104,14 @@ namespace Rostok.Tests
         }
 
         [Test]
-        public void FiftyAnchors_UseEventsAndRestoreHistoricalTotals()
+        public void RemovedHookAchievement_CannotUnlockFromHistoricalProgress()
         {
             var progress = new ProgressData();
-            progress.Sessions.Add(new SessionRecord { AnchorGrabs = 49 });
+            progress.Sessions.Add(new SessionRecord { AnchorGrabs = 50 });
             var tracker = new AchievementTracker(progress);
-            Assert.IsFalse(Has(tracker.Evaluate(), "anchors_50"));
             tracker.Emit(GameEvent.Of(GameEventType.AnchorGrab, 1));
-            Assert.IsTrue(Has(tracker.Evaluate(), "anchors_50"));
-            Assert.AreEqual(50, progress.Statistics.AnchorGrabs);
+            Assert.IsFalse(Has(AchievementCatalog.All, "anchors_50"));
+            Assert.IsFalse(Has(tracker.Evaluate(), "anchors_50"));
         }
 
         [Test]
@@ -120,10 +119,10 @@ namespace Rostok.Tests
         {
             var progress = new ProgressData();
             var tracker = new AchievementTracker(progress);
-            for (int i = 0; i < 30; i++) tracker.Emit(GameEvent.Of(GameEventType.AnchorGrab, i));
-            progress.Sessions.Add(new SessionRecord { AnchorGrabs = 30 });
-            Assert.IsFalse(Has(tracker.Evaluate(), "anchors_50"));
-            Assert.AreEqual(30, progress.Statistics.AnchorGrabs);
+            for (int i = 0; i < 30; i++) tracker.Emit(GameEvent.Of(GameEventType.SeedCollected, i));
+            progress.Sessions.Add(new SessionRecord { SeedsCollected = 30 });
+            Assert.IsFalse(Has(tracker.Evaluate(), "seeds_100"));
+            Assert.AreEqual(30, progress.Statistics.SeedsCollected);
         }
 
         [Test]

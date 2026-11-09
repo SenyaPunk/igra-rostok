@@ -1,0 +1,109 @@
+{
+ "size": [
+  640,
+  360
+ ],
+ "duration": 2.0,
+ "loop": true,
+ "layers": [
+  {
+   "id": "bg",
+   "svg": "bg.svg"
+  },
+  {
+   "id": "rostok",
+   "svg": "rostok.svg",
+   "pivot": [
+    320,
+    170
+   ]
+  },
+  {
+   "id": "claw",
+   "svg": "claw.svg",
+   "pivot": [
+    320,
+    216
+   ],
+   "parent": "rostok"
+  }
+ ],
+ "tracks": [
+  {
+   "layer": "rostok",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     1.0,
+     -14,
+     "inOut"
+    ],
+    [
+     2.0,
+     0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "rostok",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     -3
+    ],
+    [
+     1.0,
+     3,
+     "inOut"
+    ],
+    [
+     2.0,
+     -3,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "claw",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.5,
+     12,
+     "inOut"
+    ],
+    [
+     1.0,
+     0,
+     "inOut"
+    ],
+    [
+     1.5,
+     -12,
+     "inOut"
+    ],
+    [
+     2.0,
+     0,
+     "inOut"
+    ]
+   ]
+  }
+ ],
+ "caption": [
+  [
+   0,
+   "Пробная сцена"
+  ]
+ ]
+}

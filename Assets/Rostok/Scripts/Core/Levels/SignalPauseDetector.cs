@@ -2,7 +2,7 @@ using System;
 
 namespace Rostok.Core.Levels
 {
-    /// <summary>Общий жест паузы для уроков и уровней. Захват крюка никогда не открывает паузу.</summary>
+    /// <summary>Совместимый детектор удержания для старых вызовов; комнаты используют Action3Gesture.</summary>
     public sealed class SignalPauseDetector
     {
         public const float HoldSeconds = 2f;

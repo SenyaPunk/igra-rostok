@@ -1,0 +1,131 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e900bead79e63535ab03b3c87f6f8e06, type: 3}
+  m_Name: lesson_deliver
+  m_EditorClassIdentifier: Rostok::Rostok.UI.Hints.VectorSceneAsset
+  json: "{\n \"size\": [\n  320,\n  200\n ],\n \"duration\": 4.0,\n \"loop\": true,\n
+    \"layers\": [\n  {\n   \"id\": \"bg\",\n   \"svg\": \"bg.svg\"\n  },\n  {\n  
+    \"id\": \"corridor\",\n   \"svg\": \"corridor.svg\"\n  },\n  {\n   \"id\": \"flower\",\n  
+    \"svg\": \"flower.svg\",\n   \"pivot\": [\n    270,\n    188\n   ]\n  },\n  {\n  
+    \"id\": \"seed\",\n   \"svg\": \"seed.svg\"\n  },\n  {\n   \"id\": \"root\",\n  
+    \"svg\": \"root.svg\",\n   \"pivot\": [\n    40,\n    64\n   ]\n  },\n  {\n  
+    \"id\": \"arm\",\n   \"svg\": \"arm.svg\",\n   \"pivot\": [\n    40,\n    77.2\n  
+    ],\n   \"parent\": \"root\"\n  },\n  {\n   \"id\": \"joint\",\n   \"svg\": \"joint.svg\",\n  
+    \"pivot\": [\n    40,\n    99.2\n   ],\n   \"parent\": \"root\"\n  },\n  {\n  
+    \"id\": \"prongL\",\n   \"svg\": \"prongL.svg\",\n   \"pivot\": [\n    40,\n   
+    99.2\n   ],\n   \"parent\": \"joint\"\n  },\n  {\n   \"id\": \"prongR\",\n  
+    \"svg\": \"prongR.svg\",\n   \"pivot\": [\n    40,\n    99.2\n   ],\n   \"parent\":
+    \"joint\"\n  },\n  {\n   \"id\": \"stem\",\n   \"svg\": \"stem.svg\",\n   \"pivot\":
+    [\n    40,\n    50.25\n   ],\n   \"parent\": \"root\"\n  },\n  {\n   \"id\":
+    \"leafL\",\n   \"svg\": \"leafL.svg\",\n   \"pivot\": [\n    40,\n    42.0\n  
+    ],\n   \"parent\": \"stem\"\n  },\n  {\n   \"id\": \"leafR\",\n   \"svg\": \"leafR.svg\",\n  
+    \"pivot\": [\n    40,\n    42.0\n   ],\n   \"parent\": \"stem\"\n  },\n  {\n  
+    \"id\": \"body\",\n   \"svg\": \"body.svg\",\n   \"pivot\": [\n    40,\n    77.2\n  
+    ],\n   \"parent\": \"root\"\n  },\n  {\n   \"id\": \"eyes\",\n   \"svg\": \"eyes.svg\",\n  
+    \"pivot\": [\n    40,\n    64\n   ],\n   \"parent\": \"body\"\n  }\n ],\n \"tracks\":
+    [\n  {\n   \"layer\": \"root\",\n   \"prop\": \"x\",\n   \"keys\": [\n    [\n    
+    0,\n     0\n    ],\n    [\n     0.8,\n     60,\n     \"inOut\"\n    ],\n    [\n    
+    1.6,\n     130,\n     \"inOut\"\n    ],\n    [\n     2.4,\n     205,\n     \"inOut\"\n   
+    ],\n    [\n     2.8,\n     222,\n     \"inOut\"\n    ],\n    [\n     3.9,\n    
+    222\n    ],\n    [\n     4.0,\n     0,\n     \"step\"\n    ]\n   ]\n  },\n  {\n  
+    \"layer\": \"root\",\n   \"prop\": \"y\",\n   \"keys\": [\n    [\n     0,\n    
+    0\n    ],\n    [\n     0.8,\n     -6,\n     \"inOut\"\n    ],\n    [\n     1.6,\n    
+    2,\n     \"inOut\"\n    ],\n    [\n     2.4,\n     26,\n     \"inOut\"\n    ],\n   
+    [\n     2.8,\n     34,\n     \"inOut\"\n    ],\n    [\n     3.9,\n     34\n   
+    ],\n    [\n     4.0,\n     0,\n     \"step\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"root\",\n   \"prop\": \"opacity\",\n   \"keys\": [\n    [\n     0,\n     0\n   
+    ],\n    [\n     0.3,\n     1,\n     \"inOut\"\n    ],\n    [\n     3.6,\n    
+    1\n    ],\n    [\n     3.9,\n     0,\n     \"inOut\"\n    ],\n    [\n     4.0,\n    
+    0\n    ]\n   ]\n  },\n  {\n   \"layer\": \"prongL\",\n   \"prop\": \"rot\",\n  
+    \"keys\": [\n    [\n     0,\n     -4\n    ],\n    [\n     2.9,\n     -4\n   
+    ],\n    [\n     3.2,\n     22,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"prongR\",\n   \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n     4\n   
+    ],\n    [\n     2.9,\n     4\n    ],\n    [\n     3.2,\n     -22,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"seed\",\n   \"prop\": \"x\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     0.8,\n     60,\n     \"inOut\"\n   
+    ],\n    [\n     1.6,\n     130,\n     \"inOut\"\n    ],\n    [\n     2.4,\n    
+    205,\n     \"inOut\"\n    ],\n    [\n     2.8,\n     222,\n     \"inOut\"\n   
+    ],\n    [\n     3.9,\n     222\n    ],\n    [\n     4.0,\n     0,\n     \"step\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"seed\",\n   \"prop\": \"y\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     0.8,\n     -6,\n     \"inOut\"\n   
+    ],\n    [\n     1.6,\n     2,\n     \"inOut\"\n    ],\n    [\n     2.4,\n    
+    26,\n     \"inOut\"\n    ],\n    [\n     2.8,\n     34,\n     \"inOut\"\n   
+    ],\n    [\n     3.0,\n     34\n    ],\n    [\n     3.5,\n     56,\n     \"in\"\n   
+    ],\n    [\n     3.9,\n     56\n    ],\n    [\n     4.0,\n     0,\n     \"step\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"seed\",\n   \"prop\": \"opacity\",\n   \"keys\":
+    [\n    [\n     0,\n     0\n    ],\n    [\n     0.3,\n     1,\n     \"inOut\"\n   
+    ],\n    [\n     3.4,\n     1\n    ],\n    [\n     3.6,\n     0,\n     \"inOut\"\n   
+    ],\n    [\n     4.0,\n     0\n    ]\n   ]\n  },\n  {\n   \"layer\": \"flower\",\n  
+    \"prop\": \"s\",\n   \"keys\": [\n    [\n     0,\n     1\n    ],\n    [\n    
+    3.5,\n     1\n    ],\n    [\n     3.75,\n     1.12,\n     \"inOut\"\n    ],\n   
+    [\n     4.0,\n     1,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"leafL\",\n   \"prop\": \"rot\",\n   \"keys\": [\n    [\n     0,\n     0.0\n   
+    ],\n    [\n     0.475,\n     7.0,\n     \"inOut\"\n    ],\n    [\n     1.425,\n    
+    -7.0,\n     \"inOut\"\n    ],\n    [\n     2.375,\n     7.0,\n     \"inOut\"\n   
+    ],\n    [\n     3.325,\n     -7.0,\n     \"inOut\"\n    ],\n    [\n     4,\n    
+    0.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\": \"leafR\",\n   \"prop\":
+    \"rot\",\n   \"keys\": [\n    [\n     0,\n     0.0\n    ],\n    [\n     0.475,\n    
+    -7.0,\n     \"inOut\"\n    ],\n    [\n     1.425,\n     7.0,\n     \"inOut\"\n   
+    ],\n    [\n     2.375,\n     -7.0,\n     \"inOut\"\n    ],\n    [\n     3.325,\n    
+    7.0,\n     \"inOut\"\n    ],\n    [\n     4,\n     0.0,\n     \"inOut\"\n   
+    ]\n   ]\n  },\n  {\n   \"layer\": \"stem\",\n   \"prop\": \"rot\",\n   \"keys\":
+    [\n    [\n     0,\n     0.0\n    ],\n    [\n     0.5,\n     4.0,\n     \"inOut\"\n   
+    ],\n    [\n     1.5,\n     -4.0,\n     \"inOut\"\n    ],\n    [\n     2.5,\n    
+    4.0,\n     \"inOut\"\n    ],\n    [\n     3.5,\n     -4.0,\n     \"inOut\"\n   
+    ],\n    [\n     4,\n     0.0,\n     \"inOut\"\n    ]\n   ]\n  },\n  {\n   \"layer\":
+    \"arm\",\n   \"prop\": \"y\",\n   \"keys\": [\n    [\n     0,\n     -17.05\n   
+    ],\n    [\n     4.0,\n     -17.05\n    ]\n   ]\n  },\n  {\n   \"layer\": \"joint\",\n  
+    \"prop\": \"y\",\n   \"keys\": [\n    [\n     0,\n     -17.05\n    ],\n    [\n    
+    4.0,\n     -17.05\n    ]\n   ]\n  }\n ]\n}"
+  drawings:
+  - path: bg.svg
+    vector: {fileID: 11400000, guid: cea493fd7ea51c8829b93c1e49589d9d, type: 2}
+    raster: {fileID: 0}
+  - path: corridor.svg
+    vector: {fileID: 11400000, guid: da016644b10eec5928e2a42cab02dc39, type: 2}
+    raster: {fileID: 0}
+  - path: flower.svg
+    vector: {fileID: 11400000, guid: 1160a745aec9be27381d9ffe38b65ddb, type: 2}
+    raster: {fileID: 0}
+  - path: seed.svg
+    vector: {fileID: 11400000, guid: 3f1b6814243c0cbe8ab284c1b75231c8, type: 2}
+    raster: {fileID: 0}
+  - path: root.svg
+    vector: {fileID: 11400000, guid: 2a9703fb0eb64b6eca0aa7a8c8ce1eb2, type: 2}
+    raster: {fileID: 0}
+  - path: arm.svg
+    vector: {fileID: 11400000, guid: cb260447307b612a68350796644c0f20, type: 2}
+    raster: {fileID: 0}
+  - path: joint.svg
+    vector: {fileID: 11400000, guid: deaa0865acfdc44588f76bb6ec58cf2b, type: 2}
+    raster: {fileID: 0}
+  - path: prongL.svg
+    vector: {fileID: 11400000, guid: ab6a051c1186db457b6bab6749bf3075, type: 2}
+    raster: {fileID: 0}
+  - path: prongR.svg
+    vector: {fileID: 11400000, guid: b7b6f8c788e5f268ea79ca66e1731d3d, type: 2}
+    raster: {fileID: 0}
+  - path: stem.svg
+    vector: {fileID: 11400000, guid: 441f509c4ecfd325990852d59b05fbd5, type: 2}
+    raster: {fileID: 0}
+  - path: leafL.svg
+    vector: {fileID: 11400000, guid: a8668a242fb7fce2d92ca497644b2b34, type: 2}
+    raster: {fileID: 0}
+  - path: leafR.svg
+    vector: {fileID: 11400000, guid: a49115e216fad9d87951e7857c27e77a, type: 2}
+    raster: {fileID: 0}
+  - path: body.svg
+    vector: {fileID: 11400000, guid: 03144be8bf58322c68b7fdc2933a925f, type: 2}
+    raster: {fileID: 0}
+  - path: eyes.svg
+    vector: {fileID: 11400000, guid: 8815af2b90f57eca2ab6948958a37804, type: 2}
+    raster: {fileID: 0}

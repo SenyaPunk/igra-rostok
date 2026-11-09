@@ -47,7 +47,6 @@ namespace Rostok.Gameplay
         TrainingMetrics _metrics;
         DifficultyProfile _profile;
         readonly List<GameObject> _seedObjects = new List<GameObject>();
-        GameObject _carried;
         float _doneTimer;
         VisualElement _overlay, _overlayScrim;
         TagList _pauseList, _resultsList;
@@ -56,10 +55,8 @@ namespace Rostok.Gameplay
         DifficultyLevel _recommended;
         float _lessonClock;
         Button _pauseButton;
-        GameObject _hookVisual;
-        HookView _hookView;
         readonly CoContractionResolver _coContraction = new CoContractionResolver();
-        Label _hookHint;
+        NotebookBackRing _pauseRing;
         float _bigCelebrateIn = -1f;
         Transform _receiverSocket;
         Vector3 _resultsHover;
@@ -77,7 +74,7 @@ namespace Rostok.Gameplay
             app.Audio.PlayMusic("music_tutorial_forgetmenot");
             _profile = DifficultyProfile.For(DifficultyLevel.Gentle); // обучение всегда на мягком уровне
             _metrics = app.Host.Active ? app.Host.Metrics : new TrainingMetrics();
-            _tutorial = new TutorialRunner { MinTargetY = StationMinY + 0.35f, MaxTargetY = StationMaxY - 0.35f };
+            _tutorial = new TutorialRunner { MinTargetY = StationMinY + 0.35f, MaxTargetY = StationMaxY - 0.35f, GripBandMin = .35f, GripBandMax = .7f };
 
             _flight = new FlightModel(DeliveryRoute(StationY), _profile) { ForwardEnabled = false, MinY = StationMinY, MaxY = StationMaxY };
             _flight.Teleport(0f, StationY);
@@ -99,6 +96,12 @@ namespace Rostok.Gameplay
                 _pauseButton.AddToClassList("pause-button");
                 _ui.Safe.Add(_pauseButton);
             }
+            _pauseRing = new NotebookBackRing();
+            _pauseRing.style.position = Position.Absolute;
+            _pauseRing.style.width = _pauseRing.style.height = 36;
+            _pauseRing.style.top = 66; _pauseRing.style.right = 20;
+            _pauseRing.style.display = DisplayStyle.None;
+            _ui.Safe.Add(_pauseRing);
             app.Signals.NavigationSuspended = false;
             SyncVisuals(0f);
         }
@@ -114,6 +117,13 @@ namespace Rostok.Gameplay
             {
                 if (_pauseInput.Step(app.Settings.HasAction3 ? hub.Current.State : ControlState.Rest, Time.unscaledDeltaTime, UiRoot.BackPressedThisFrame))
                 { TogglePause(); SyncVisuals(0f); return; }
+            }
+            if (_pauseRing != null)
+            {
+                // The first second belongs to the short mode command; show pause only after that.
+                float pauseProgress = Mathf.Clamp01((_pauseInput.Progress - .5f) * 2f);
+                _pauseRing.Progress = pauseProgress;
+                _pauseRing.style.display = _phase != Phase.Paused && pauseProgress > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
             switch (_phase)
@@ -168,17 +178,20 @@ namespace Rostok.Gameplay
         void ShowLesson()
         {
             var l = _tutorial.Current;
-            ClearHook();
-            if (l.Kind == LessonKind.HoverHook)
+            ClearTrainingGrip();
+            if (l.Kind == LessonKind.Grip)
             {
-                _flight.HoverHooks = true;
-                _flight.Hooks.Add(new FlightHook(_flight.X, _flight.Y));
-                ShowHook(_flight.X, _flight.Y);
+                _flight.Teleport(0f, StationY);
+                ShowTrainingGrip();
             }
             _coContraction.Reset();
             _lessonClock = 0f;
-            _caption.Show(_tutorial.Index, _tutorial.Lessons.Count, l.Title + (l.Kind == LessonKind.HoldBand ? " · 1/2" : ""), l.Instruction);
-            _ui.Gauges.SetBand(l.Kind == LessonKind.HoldBand ? l.Channel : ControlState.Rest, _profile.BandMin, _profile.BandMax);
+            _caption.Show(_tutorial.Index, _tutorial.Lessons.Count, l.Title + (l.Kind == LessonKind.HoldBand ? " · 1/2" : ""), l.Instruction, l.Id);
+            _ui.Gauges.SetPrecisionMode(l.Kind == LessonKind.Grip);
+            _ui.Gauges.SetBand(l.Kind == LessonKind.Grip ? ControlState.Down : l.Kind == LessonKind.HoldBand ? l.Channel : ControlState.Rest,
+                l.Kind == LessonKind.Grip ? _tutorial.GripBandMin : _profile.BandMin,
+                l.Kind == LessonKind.Grip ? _tutorial.GripBandMax : _profile.BandMax);
+            RostokApp.Instance.Signals.Coach.Enabled = l.Kind != LessonKind.Grip;
             if (TargetMarker)
             {
                 bool show = l.Kind == LessonKind.ReachHeight;
@@ -194,30 +207,10 @@ namespace Rostok.Gameplay
             if (l.Kind == LessonKind.Deliver) StartDelivery();
         }
 
-        void ClearHook()
-        {
-            _flight.Hooks.Clear(); _flight.Anchor.Reset();
-            if (_hookVisual) Destroy(_hookVisual);
-            _hookHint?.RemoveFromHierarchy(); _hookHint = null;
-        }
-        void ShowHook(float x, float y)
-        {
-            if (_hookVisual) Destroy(_hookVisual);
-            _hookVisual = new GameObject("TrainingHook");
-            _hookVisual.transform.position = WorldPoint(x, y);
-            _hookView = _hookVisual.AddComponent<HookView>();
-            _hookHint?.RemoveFromHierarchy();
-            _hookHint = new Label(ControlTerms.Current.AnchorHint);
-            _hookHint.AddToClassList("hook-hint"); _hookHint.style.display = DisplayStyle.None; _ui.Safe.Add(_hookHint);
-        }
-
         void StartDelivery()
         {
             _flight = new FlightModel(DeliveryRoute(_flight.Y), _profile) { FinishTolerance = 0.6f };
             _flight.Teleport(0f, _flight.Route.CenterAt(0f));
-            _flight.HoverHooks = RostokApp.Instance.Settings.HoverHooks;
-            _flight.Hooks.Add(new FlightHook(3.2f, _flight.Route.CenterAt(3.2f)));
-            ShowHook(3.2f, _flight.Route.CenterAt(3.2f));
             foreach (var (x, y) in new[] { (6.5f, 3.1f), (11.5f, 3.6f), (17.5f, 1.6f) }) _flight.Seeds.Add(new FlightSeed(x, y));
             foreach (var go in _seedObjects) Destroy(go);
             _seedObjects.Clear();
@@ -237,10 +230,19 @@ namespace Rostok.Gameplay
             var app = RostokApp.Instance;
             var l = _tutorial.Current;
             _lessonClock += dt;
-            _metrics.Step(s, dt, _profile.BandMin, _profile.BandMax);
-            _flight.Step(_coContraction.Resolve(s, app.Settings.IsPattern ? CoContractionMode.Stand : app.Settings.CoContraction), dt);
-            if (_hookView) _hookView.SetProgress(_flight.Anchor.Progress, _flight.Anchor.Anchored);
-            if (_hookHint != null) _hookHint.style.display = _flight.Anchor.Progress > 0 && !_flight.Anchor.Anchored ? DisplayStyle.Flex : DisplayStyle.None;
+            if (l.Kind == LessonKind.Grip)
+            {
+                // Mode commands are intentional; score grip force in the same units as the second gauge.
+                var measured = s.State == ControlState.Both ? new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0)
+                    : new ProcessedSignal(s.Intensity1, s.Intensity2, s.Active1, s.Active2, s.State, s.Intensity1, s.Intensity2);
+                _metrics.Step(measured, dt, _tutorial.GripBandMin, _tutorial.GripBandMax);
+                _flight.Step(new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0), dt);
+            }
+            else
+            {
+                _metrics.Step(s, dt, _profile.BandMin, _profile.BandMax);
+                _flight.Step(_coContraction.Resolve(s, app.Settings.IsPattern ? CoContractionMode.Stand : app.Settings.CoContraction), dt);
+            }
 
             foreach (var e in _flight.Events)
             {
@@ -249,10 +251,7 @@ namespace Rostok.Gameplay
                     case FlightEvent.WallBump: app.Audio.Play("wall_bump", 0.6f); _metrics.WallBumps++; Corridor?.NotifyTouch(_flight.X, _flight.Y); Vibrate(); break;
                     case FlightEvent.SeedCollected:
                         app.Audio.Play("seed_chime");
-                        if (_carried == null && CarriedSeedPrefab && Robot) { _carried = Instantiate(CarriedSeedPrefab); Robot.Carry(_carried); }
-                        break;
-                    case FlightEvent.CoActivationStarted:
-                        if (l.Kind == LessonKind.CoActivationDemo) app.Audio.Play("coactivation_soft", 0.8f);
+                        _storedTrainingSeeds++;
                         break;
                 }
             }
@@ -265,17 +264,12 @@ namespace Rostok.Gameplay
                 _metrics.StepCorridor(_flight.Y, _flight.Route.CenterAt(_flight.X),
                     _profile.CorridorHalfHeight - FlightModel.RobotRadius, dt);
             }
-            app.Signals.Coach.Enabled = l.Kind != LessonKind.CoActivationDemo;
+            app.Signals.Coach.Enabled = l.Kind != LessonKind.Grip;
             var cue = app.Signals.CoachThisFrame;
-            if (cue != CoachCue.None) { _ui.Toast(CoActivationCoach.TextFor(cue), true); app.Audio.Play("coactivation_soft", 0.8f); }
+            if (l.Kind != LessonKind.Grip && cue != CoachCue.None) { _ui.Toast(CoActivationCoach.TextFor(cue), true); app.Audio.Play("coactivation_soft", 0.8f); }
 
             TutorialEvent te;
-            if (l.Kind == LessonKind.HoverHook)
-            {
-                _caption.SetProgress(_flight.Anchor.Progress);
-                te = _flight.Anchor.Anchored ? _tutorial.CompleteHook() : TutorialEvent.LessonProgress;
-            }
-            else if (l.Kind == LessonKind.Deliver)
+            if (l.Kind == LessonKind.Deliver)
             {
                 te = TutorialEvent.LessonProgress;
                 _caption.SetProgress(_flight.X / _flight.Route.Length * 0.9f + _flight.FinishRest / _profile.DeliverRestSeconds * 0.1f);
@@ -288,12 +282,13 @@ namespace Rostok.Gameplay
                 te = _tutorial.Step(s, _flight.Y, dt, _profile);
                 if (!secondHalf && _tutorial.BandSecondHalf)
                 {
-                    _caption.Show(_tutorial.Index, _tutorial.Lessons.Count, l.Title + " · 2/2", l.Instruction);
+                    _caption.Show(_tutorial.Index, _tutorial.Lessons.Count, l.Title + " · 2/2", l.Instruction, l.Id);
                     _ui.Gauges.SetBand(l.Channel, _profile.BandMin, _profile.BandMax);
                     if (_ui.TouchInput) _ui.Gauges.ShowTouchSlide(l.Channel);
                 }
+                if (l.Kind == LessonKind.Grip) TickTrainingGrip(te);
                 _caption.SetProgress(_tutorial.Progress);
-                if (te == TutorialEvent.HintShown) _caption.ShowHint(HintFor(l));
+                if (te == TutorialEvent.HintShown) _caption.ShowHint(l.Kind == LessonKind.Grip && _tutorial.GripActive ? ControlTerms.Current.GripForceHint : HintFor(l));
             }
 
             if (te == TutorialEvent.LessonCompleted)
@@ -304,15 +299,20 @@ namespace Rostok.Gameplay
                 app.Audio.Play(l.Kind == LessonKind.Deliver ? "seed_chime" : "lesson_complete");
                 if (l.Kind == LessonKind.Deliver)
                 {
-                    // Клешня разжимается над приёмником, семя падает внутрь, приёмник раскрывается, а Росток празднует.
-                    if (Robot) { Robot.SetReachTarget(null, 0f); Robot.DropInto(_receiverSocket); }
+                    // Собранные семена сдаются в приёмник; в полёте клешня свободна.
+                    if (Robot) { Robot.SetReachTarget(null, 0f); Robot.Grip(false); }
+                    StartCoroutine(DeliverTrainingSeeds());
                     if (Receiver) Receiver.SendMessage("Bloom", SendMessageOptions.DontRequireReceiver);
                     _bigCelebrateIn = 0.55f;
                 }
-                else Robot?.Celebrate(false);
+                else
+                {
+                    if (l.Kind == LessonKind.Grip) TakeTrainingSeed();
+                    Robot?.Celebrate(false);
+                }
                 _caption.ShowDone(ControlTerms.FormatPraise(l.Praise, _lessonClock));
                 if (TargetMarker) TargetMarker.gameObject.SetActive(false);
-                _doneTimer = l.Kind == LessonKind.Deliver ? 3.4f : l.Kind == LessonKind.CoActivationDemo ? 3.4f : 1.8f;
+                _doneTimer = l.Kind == LessonKind.Deliver ? 3.4f : l.Kind == LessonKind.Grip ? 2.2f : 1.8f;
                 _phase = Phase.LessonDone;
             }
         }
@@ -377,6 +377,7 @@ namespace Rostok.Gameplay
             RostokApp.Instance.Signals.Navigator.WaitForRelease();
             _phase = Phase.Results;
             RostokApp.Instance.Signals.NavigationSuspended = false;
+            _ui.Gauges.SetPrecisionMode(false);
             _ui.Gauges.SetBand(ControlState.Rest, 0, 0);
             _recommended = _metrics.Recommend();
             _caption.style.display = DisplayStyle.None;
@@ -431,6 +432,7 @@ namespace Rostok.Gameplay
 
         void TogglePause()
         {
+            _tutorial?.ResetModeCommand();
             var hub = RostokApp.Instance.Signals;
             if (_phase == Phase.Paused)
             {
@@ -482,13 +484,24 @@ namespace Rostok.Gameplay
         {
             if (_phase == Phase.Difficulty) { SyncDifficultyPreview(); return; }
             var s = RostokApp.Instance.Signals.Current;
+            bool inGrip = _phase == Phase.Lesson && _tutorial.Current?.Kind == LessonKind.Grip && _tutorial.GripActive;
+            _ui.Gauges.SetForceContext(inGrip ? 2 : 0, inGrip ? "Хват" : null);
             bool menuDrivesRobot = false;
-            bool quiet = _phase == Phase.Results || _phase == Phase.Paused;
+            bool quiet = _phase == Phase.Results || _phase == Phase.Paused || _phase == Phase.Lesson && _tutorial.Current?.Kind == LessonKind.Grip;
             // Move clear of the planted flower after the victory before displaying results.
             Vector3 hoverTarget = _phase == Phase.Results ? new Vector3(-1.4f, .8f, 0f) : Vector3.zero;
             _resultsHover = Vector3.Lerp(_resultsHover, hoverTarget, 1f - Mathf.Exp(-4f * Time.unscaledDeltaTime));
             if (Robot && !menuDrivesRobot)
-                Robot.Apply(WorldPoint(_flight.X, _flight.Y) + _resultsHover, _flight.VerticalVelocity, quiet ? ControlState.Rest : s.State, s.ActiveIntensity, Mathf.Max(dt, Time.unscaledDeltaTime));
+            {
+                var shownState = quiet ? ControlState.Rest : s.State;
+                // Match the room palette, with the active grip taking precedence over flight signals.
+                var glow = inGrip || shownState == ControlState.Down ? new Color(1f, .66f, .18f)
+                    : shownState == ControlState.Up ? new Color(.25f, .72f, 1f)
+                    : shownState == ControlState.Both ? new Color(.65f, .55f, .82f)
+                    : new Color(.44f, .83f, .69f);
+                Robot.SetModeGlow(glow);
+                Robot.Apply(WorldPoint(_flight.X, _flight.Y) + _resultsHover, _flight.VerticalVelocity, shownState, s.ActiveIntensity, Mathf.Max(dt, Time.unscaledDeltaTime));
+            }
             if (Camera)
             {
                 Vector3 robotPosition = Robot ? Robot.transform.position : WorldPoint(_flight.X, _flight.Y);

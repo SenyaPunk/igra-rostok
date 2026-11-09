@@ -31,13 +31,15 @@ namespace Rostok.Core
         public string IsolationLabel;                   // подпись метрики изоляции в итогах
         public string AnyHoldToChoose;                  // подтверждение выбора режима
         public string CoachWarn, CoachTip;              // предупреждения о действии 3 вне места
-        public string AnchorHint;                       // подсказка у крюка (уровни)
+        public string AnchorHint;                       // legacy integration field; unused
         public string PauseHint;                        // как открыть паузу сигналом
         public bool CalibrationApplies;                 // калибровка порогов — только для ЭМГ
         public string WaterObjective;
         public string FeedbackConfusionTag, FeedbackRestTag, ForceAchievementTitle;
         public string HeartObjective, HeartObjectiveTwoActions, AnchorHoldHint, NeutralAnchorHint, WaterSwitchHint, WaterForceName, WateringToast, WaterAutoHint, FinishLevelHint, HeartFinishHint, LevelPauseRest, CoActivationCountLabel, CleanMissionText, BandMissionText, RestBeforeGateMissionText, IsolationAchievementTitle, IsolationAchievementText, CleanAchievementText, ForceAchievementText;
         public List<Lesson> Lessons;
+        public string GripEnterHint, GripForceHint, GripCrackedHint, GripExitHint;
+        public string ModeEntryCaption, GripForceCaption, ForceBandCaption;
 
         public static readonly ControlTerms Emg = new ControlTerms
         {
@@ -45,10 +47,10 @@ namespace Rostok.Core
             CoContractionChoices = new[] { "Росток стоит", "Главная — первая", "Побеждает последняя" },
             PatternGestureChoices = new[] { "2 + нейтраль", "6 + нейтраль" },
             PatternGesturesLabel = "Жесты СПППР",
-            PatternGesturesNote = "Для потока из приложения и эмулятора. При двух жестах подержи нейтраль у крюка 0,8 с, чтобы зацепиться.",
+            PatternGesturesNote = "Для потока из приложения и эмулятора. При двух жестах подержи нейтраль у капсулы 0,8 с, чтобы перейти к хвату.",
             CoContractionLabel = "Обе мышцы сразу",
-            CoContractionNote = "Для ЭМГ. Если Росток продолжает движение, у крюка расслабь обе мышцы на 0,8 с.",
-            WaterObjective = "Подержи силу в полосе у четырёх шлюзов. Следи за течением.",
+            CoContractionNote = "Для ЭМГ. Если Росток продолжает движение, у капсулы расслабь обе мышцы на 0,8 с, чтобы перейти к хвату.",
+            WaterObjective = "У шлюза Росток пристыкуется сам. Подержи силу в полосе подсвеченной колбы.",
             FeedbackConfusionTag = "путаю мышцы", FeedbackRestTag = "сложно расслабить руку", ForceAchievementTitle = "Ровная сила",
             CalibrationPurpose = "Игра измерит, как сильно ты напрягаешь каждую мышцу, и сама подберёт пороги колб.",
             CalibrationNavigation = "Первая мышца — выше, вторая — ниже, подержи — выбрать",
@@ -71,7 +73,7 @@ namespace Rostok.Core
             AnyHoldToChoose = "Подержи любую мышцу, чтобы выбрать режим.",
             CoachWarn = "Обе мышцы напряжены, поэтому Росток стоит. Расслабь одну.",
             CoachTip = "Мышцы часто напрягаются вместе. Между командами полностью расслабляй руку, а если не помогает, подними пороги в настройках.",
-            AnchorHint = "У крюка напряги обе мышцы, и Росток за него зацепится.",
+            AnchorHint = "",
             PauseHint = "Пауза: напряги обе мышцы на 2 секунды.",
             BackHint = "Назад: обе мышцы на 2 секунды",
             GaugeUp = "вверх", GaugeDown = "вниз",
@@ -82,14 +84,14 @@ namespace Rostok.Core
             CalibrationApplies = true,
             CalibrationMenuNote = "Измерить покой и силу обеих мышц",
             GentleDescription = "Широкий коридор и медленный полёт подойдут для первых занятий и для дней, когда мышцы устали.",
-            HeartObjective = "У цветка коротко напряги обе мышцы, затем расслабь руку. Полей первой мышцей с силой в полосе и повтори совместное сокращение, чтобы лететь.",
-            HeartObjectiveTwoActions = "У цветка Росток остановится сам. Подержи первую мышцу с силой в полосе, чтобы полить цветок и продолжить полёт.",
-            AnchorHoldHint = "Подержи обе мышцы, пока порыв не стихнет. Затем расслабь руку.",
-            NeutralAnchorHint = "Расслабь руку у крюка на 0,8 с. Напряжение первой или второй мышцы отпустит крюк.",
-            WaterSwitchHint = "Напряги обе мышцы на 0,15–0,6 с, затем расслабь руку. Повтори, чтобы лететь.",
+            HeartObjective = "У цветка коротко напряги обе мышцы, затем расслабь руку. Полей первой мышцей с силой в полосе. Росток сам продолжит полёт.",
+            HeartObjectiveTwoActions = "У цветка расслабь обе мышцы на 0,8 с. Подержи первую мышцу с силой в полосе. Росток сам продолжит полёт.",
+            AnchorHoldHint = "",
+            NeutralAnchorHint = "",
+            WaterSwitchHint = "У цветка напряги обе мышцы на 0,15–1 с и расслабь руку. После полива Росток сам продолжит полёт.",
             WaterForceName = "Сила",
             WateringToast = "Режим полива: первая мышца задаёт силу.",
-            WaterAutoHint = "Росток остановится у цветка сам. Подержи первую мышцу с силой в полосе.",
+            WaterAutoHint = "У цветка расслабь обе мышцы на 0,8 с. Затем подержи первую мышцу с силой в полосе.",
             FinishLevelHint = "Выровняй Ростка по коридору и расслабь руку.",
             HeartFinishHint = "Растение расцвело. Расслабь руку, чтобы завершить комнату.",
             LevelPauseRest = "Расслабь руку и продолжай, когда захочешь.",
@@ -101,6 +103,13 @@ namespace Rostok.Core
             IsolationAchievementText = "Напрягай мышцы по одной не меньше 95% активного времени занятия.",
             CleanAchievementText = "Пройди уровень без случайных сокращений обеих мышц.",
             ForceAchievementText = "Держи силу в полосе не меньше 80% активного времени.",
+            ModeEntryCaption = "Обе мышцы на 0,15–1 с",
+            GripForceCaption = "Подержи силу второй мышцы в полосе",
+            ForceBandCaption = "Подержи силу в полосе",
+            GripEnterHint = "Коротко напряги обе мышцы на 0,15–1 с и расслабь руку.",
+            GripForceHint = "Мягко напряги вторую мышцу и подержи уровень в полосе 0,8 с.",
+            GripCrackedHint = "Капсула треснула. Через 1,5 с появится новая.",
+            GripExitHint = "Чтобы выйти из хвата, подержи первую мышцу 0,4 с.",
             Lessons = new List<Lesson>
             {
                 new Lesson { Id = "explore", Kind = LessonKind.Explore, Title = "Две мышцы", HoldSeconds = 0.25f,
@@ -127,15 +136,15 @@ namespace Rostok.Core
                     Hint = "Если уровень выше полосы, ослабь напряжение. На клавиатуре половину силы даёт Shift + W.",
                     TouchHint = "Чем ниже касаешься колбы, тем слабее сигнал. Найди место, где уровень встаёт в полосу.",
                     Praise = "Сила обеих мышц держалась в светлых полосах колб." },
-                new Lesson { Id = "both", Kind = LessonKind.CoActivationDemo, Title = "Обе сразу", HoldSeconds = 0.5f,
-                    Instruction = "Напряги обе мышцы одновременно и посмотри, что сделает Росток.",
-                    Hint = "На клавиатуре нажми W и S вместе.",
-                    TouchHint = "Прижми обе колбы одновременно.",
-                    Praise = "Росток замер по команде обеих мышц. В комнатах эта команда нужна у крюков, а для подъёма и спуска работай одной мышцей." },
+                new Lesson { Id = "both", Kind = LessonKind.Grip, Title = "Смена режима", HoldSeconds = .8f,
+                    Instruction = "Коротко напряги обе мышцы — Росток возьмётся за капсулу. Потом мягко сожми второй мышцей.",
+                    Hint = "Напряги обе мышцы на 0,15–1 с и расслабь руку. Затем держи уровень второй колбы в полосе.",
+                    TouchHint = "Прижми обе колбы на 0,15–1 с и отпусти. Затем коснись полосы второй колбы.",
+                    Praise = "Семя взято. Росток сам вернулся в полёт." },
                 new Lesson { Id = "deliver", Kind = LessonKind.Deliver, Title = "Доставка",
-                    Instruction = "Проведи Ростка по коридору к цветку и расслабь руку над ним, тогда клешня отпустит семя.",
-                    Hint = "Смотри на коридор немного впереди. Если задел край, выровняйся, штрафа за это нет.",
-                    Praise = "Семя у цветка, обучение пройдено." },
+                    Instruction = "Проведи Ростка по коридору к приёмнику и расслабь руку над ним, чтобы сдать все семена.",
+                    Hint = "Смотри на коридор немного впереди. Если Росток коснулся края, выровняй его. Штрафа за это нет.",
+                    Praise = "Семена сданы в приёмник, обучение пройдено." },
             }
         };
 
@@ -145,10 +154,10 @@ namespace Rostok.Core
             CoContractionChoices = new[] { "Росток стоит", "Главная — первая", "Побеждает последняя" },
             PatternGestureChoices = new[] { "2 + нейтраль", "6 + нейтраль" },
             PatternGesturesLabel = "Жесты СПППР",
-            PatternGesturesNote = "Для потока из приложения и эмулятора. При двух жестах подержи нейтраль у крюка 0,8 с, чтобы зацепиться.",
+            PatternGesturesNote = "Для потока из приложения и эмулятора. При двух жестах подержи нейтраль у капсулы 0,8 с, чтобы перейти к хвату.",
             CoContractionLabel = "Совместный сигнал ЭМГ",
             CoContractionNote = "Настройка применяется только к двум каналам ЭМГ.",
-            WaterObjective = "Подержи уверенность жеста в полосе у четырёх шлюзов. Следи за течением.",
+            WaterObjective = "У шлюза Росток пристыкуется сам. Подержи уверенность жеста в полосе подсвеченной колбы.",
             FeedbackConfusionTag = "путаю жесты", FeedbackRestTag = "сложно держать нейтраль", ForceAchievementTitle = "Ровный жест",
             CalibrationPurpose = "СПППР передаёт готовые жесты. Пороги колб измерять не нужно.",
             CalibrationNavigation = "Разгибание — выше, сгибание — ниже, подержи — выбрать",
@@ -171,7 +180,7 @@ namespace Rostok.Core
             AnyHoldToChoose = "Подержи разгибание или сгибание, чтобы выбрать режим.",
             CoachWarn = "Система видит поворот кисти, поэтому Росток стоит. Верни кисть в нейтраль.",
             CoachTip = "Система часто распознаёт поворот кисти. Сгибай и разгибай кисть без вращения.",
-            AnchorHint = "У крюка поверни кисть, и Росток за него зацепится.",
+            AnchorHint = "",
             PauseHint = "Пауза: держи кисть повёрнутой 2 секунды.",
             BackHint = "Назад: поверни кисть на 2 секунды",
             GaugeUp = "разгиб.", GaugeDown = "сгиб.",
@@ -182,14 +191,14 @@ namespace Rostok.Core
             CalibrationApplies = false,
             CalibrationMenuNote = "Нужна только для двух каналов ЭМГ",
             GentleDescription = "Широкий коридор и медленный полёт подойдут для первых занятий и для дней, когда рука устала.",
-            HeartObjective = "У цветка поверни кисть на 0,15–0,6 с, затем верни в нейтраль. Полей разгибанием с уверенностью в полосе и повтори поворот, чтобы лететь.",
-            HeartObjectiveTwoActions = "У цветка Росток остановится сам. Разогни кисть и подержи уверенность жеста в полосе, чтобы полить цветок и продолжить полёт.",
-            AnchorHoldHint = "Подержи кисть повёрнутой, пока порыв не стихнет. Затем верни в нейтраль.",
-            NeutralAnchorHint = "Верни кисть в нейтраль у крюка на 0,8 с. Разгибание или сгибание отпустит крюк.",
-            WaterSwitchHint = "Поверни кисть на 0,15–0,6 с, затем верни в нейтраль. Повтори, чтобы лететь.",
+            HeartObjective = "У цветка поверни кисть на 0,15–1 с и верни в нейтраль. Полей разгибанием с уверенностью в полосе. Росток сам продолжит полёт.",
+            HeartObjectiveTwoActions = "У цветка подержи кисть в нейтрали 0,8 с. Разогни кисть и подержи уверенность жеста в полосе. Росток сам продолжит полёт.",
+            AnchorHoldHint = "",
+            NeutralAnchorHint = "",
+            WaterSwitchHint = "У цветка поверни кисть на 0,15–1 с и верни в нейтраль. После полива Росток сам продолжит полёт.",
             WaterForceName = "Уверенность жеста",
             WateringToast = "Режим полива: разгибание кисти задаёт уверенность жеста.",
-            WaterAutoHint = "Росток остановится у цветка сам. Разогни кисть и подержи уверенность жеста в полосе.",
+            WaterAutoHint = "У цветка подержи кисть в нейтрали 0,8 с. Затем разогни кисть и подержи уверенность жеста в полосе.",
             FinishLevelHint = "Выровняй Ростка по коридору и верни кисть в нейтраль.",
             HeartFinishHint = "Растение расцвело. Верни кисть в нейтраль, чтобы завершить комнату.",
             LevelPauseRest = "Верни кисть в нейтраль и продолжай, когда захочешь.",
@@ -201,6 +210,13 @@ namespace Rostok.Core
             IsolationAchievementText = "Выполняй жесты без смешения не меньше 95% активного времени занятия.",
             CleanAchievementText = "Пройди уровень без случайных поворотов кисти.",
             ForceAchievementText = "Держи уверенность жеста в полосе не меньше 80% активного времени.",
+            ModeEntryCaption = "Поворот кисти на 0,15–1 с",
+            GripForceCaption = "Подержи уверенность сгибания в полосе",
+            ForceBandCaption = "Подержи уверенность жеста в полосе",
+            GripEnterHint = "Поверни кисть на 0,15–1 с и верни в нейтраль.",
+            GripForceHint = "Мягко согни кисть и подержи уровень в полосе второй колбы 0,8 с.",
+            GripCrackedHint = "Капсула треснула. Через 1,5 с появится новая.",
+            GripExitHint = "Чтобы выйти из хвата, подержи разгибание кисти 0,4 с.",
             Lessons = new List<Lesson>
             {
                 new Lesson { Id = "explore", Kind = LessonKind.Explore, Title = "Два жеста", HoldSeconds = 0.25f,
@@ -227,26 +243,27 @@ namespace Rostok.Core
                     Hint = "Уровень показывает, насколько уверенно распознан жест. Если он выше полосы, разгибай мягче.",
                     TouchHint = "Чем ниже касаешься колбы, тем мягче жест в эмуляторе. Найди место, где уровень встаёт в полосу.",
                     Praise = "Уверенность разгибания и сгибания держалась в светлых полосах колб." },
-                new Lesson { Id = "both", Kind = LessonKind.CoActivationDemo, Title = "Поворот кисти", HoldSeconds = 0.5f,
-                    Instruction = "Поверни кисть ладонью вверх или вниз и посмотри, что сделает Росток.",
-                    Hint = "В эмуляторе поворот — клавиши W и S вместе.",
-                    TouchHint = "В эмуляторе прижми обе колбы одновременно.",
-                    Praise = "Росток замер по команде поворота кисти. В комнатах эта команда нужна у крюков, а для подъёма и спуска разгибай и сгибай кисть." },
+                new Lesson { Id = "both", Kind = LessonKind.Grip, Title = "Смена режима", HoldSeconds = .8f,
+                    Instruction = "Коротко поверни кисть — Росток возьмётся за капсулу. Потом мягко согни кисть.",
+                    Hint = "Поверни кисть на 0,15–1 с и верни в нейтраль. Затем держи уровень второй колбы в полосе.",
+                    TouchHint = "Прижми обе колбы на 0,15–1 с и отпусти. Затем коснись полосы второй колбы.",
+                    Praise = "Семя взято. Росток сам вернулся в полёт." },
                 new Lesson { Id = "deliver", Kind = LessonKind.Deliver, Title = "Доставка",
-                    Instruction = "Проведи Ростка по коридору к цветку и верни кисть в нейтраль над ним, тогда клешня отпустит семя.",
-                    Hint = "Смотри на коридор немного впереди. Если задел край, выровняйся, штрафа за это нет.",
-                    Praise = "Семя у цветка, обучение пройдено." },
+                    Instruction = "Проведи Ростка по коридору к приёмнику и верни кисть в нейтраль над ним, чтобы сдать все семена.",
+                    Hint = "Смотри на коридор немного впереди. Если Росток коснулся края, выровняй его. Штрафа за это нет.",
+                    Praise = "Семена сданы в приёмник, обучение пройдено." },
             }
         };
 
-        /// <summary>ЭМГ с движением при совместном сокращении и зацеплением крюка через покой.</summary>
+        /// <summary>ЭМГ с движением при совместном сокращении и входом в хват через покой.</summary>
         public static readonly ControlTerms EmgMoving = CreateEmgMoving();
         static ControlTerms CreateEmgMoving()
         {
             var t = (ControlTerms)Emg.MemberwiseClone();
             t.CoachWarn = t.CoachTip = "";
-            t.AnchorHint = "У крюка расслабь обе мышцы на 0,8 с, и Росток зацепится.";
-            t.AnchorHoldHint = t.NeutralAnchorHint;
+            t.AnchorHint = t.AnchorHoldHint = t.NeutralAnchorHint = "";
+            t.ModeEntryCaption = "Расслабь обе мышцы на 0,8 с";
+            t.GripEnterHint = "Расслабь обе мышцы у капсулы на 0,8 с, чтобы перейти к хвату.";
             t.HeartObjective = t.HeartObjectiveTwoActions;
             t.WaterSwitchHint = t.WaterAutoHint;
             t.Lessons = new List<Lesson>();
@@ -254,13 +271,12 @@ namespace Rostok.Core
             {
                 var l = original.Copy();
                 if (l.Id == "down") l.Hint = "Напряги вторую мышцу и держи сигнал ровно, чтобы Росток долетел до кольца.";
-                if (l.Kind == LessonKind.CoActivationDemo)
+                if (l.Kind == LessonKind.Grip)
                 {
-                    l.Id = "hook"; l.Kind = LessonKind.HoverHook; l.Title = "Зависание у крюка"; l.HoldSeconds = .8f;
-                    l.Instruction = "Расслабь обе мышцы у крюка на 0,8 с. Кольцо покажет, когда Росток зацепится.";
-                    l.Hint = "Подержи обе мышцы расслабленными, пока кольцо у крюка не заполнится.";
-                    l.TouchHint = "Отпусти обе колбы на 0,8 с, пока Росток рядом с крюком.";
-                    l.Praise = "Росток зацепился. Напряги одну мышцу, чтобы продолжить полёт.";
+                    l.UseHoverEntry = true;
+                    l.Instruction = "Расслабь обе мышцы у капсулы на 0,8 с. Потом мягко напряги вторую мышцу.";
+                    l.Hint = "Кольцо покажет вход в хват. Затем держи уровень второй колбы в полосе.";
+                    l.TouchHint = "Отпусти обе колбы на 0,8 с. Затем коснись полосы второй колбы.";
                 }
                 t.Lessons.Add(l);
             }
@@ -270,29 +286,29 @@ namespace Rostok.Core
         static ControlTerms CreatePattern2()
         {
             var t = (ControlTerms)Pattern.MemberwiseClone();
-            t.Both = "нейтраль у крюка"; t.BothVerb = "подержи нейтраль у крюка";
+            t.Both = "нейтраль у капсулы"; t.BothVerb = "подержи нейтраль у капсулы";
             t.CleanMissionText = "Пройди уровень без смешения команд";
             t.CleanAchievementText = "Пройди уровень без смешения команд.";
             t.CoActivationCountLabel = "намеренных / случайных смешений команд";
             t.BackHint = "Назад: кнопка на экране или системная кнопка «назад»";
             t.DifficultyBackHint = "Кнопка «назад» сохранит подходящий режим и начнёт первую комнату";
-            t.AnchorHoldHint = t.NeutralAnchorHint;
             t.HeartObjective = t.HeartObjectiveTwoActions;
             t.WaterSwitchHint = t.WaterAutoHint;
             t.PauseHint = "Пауза: коснись кнопки или нажми системную кнопку «назад».";
-            t.AnchorHint = "У крюка подержи кисть в нейтрали 0,8 с, и Росток зацепится.";
+            t.AnchorHint = t.AnchorHoldHint = t.NeutralAnchorHint = "";
+            t.ModeEntryCaption = "Подержи нейтраль 0,8 с";
+            t.GripEnterHint = "Подержи кисть в нейтрали у капсулы 0,8 с, чтобы перейти к хвату.";
             t.CoachWarn = t.CoachTip = "";
             t.Lessons = new List<Lesson>();
             foreach (var original in Pattern.Lessons)
             {
                 var l = original.Copy();
-                if (l.Kind == LessonKind.CoActivationDemo)
+                if (l.Kind == LessonKind.Grip)
                 {
-                    l.Id = "hook"; l.Kind = LessonKind.HoverHook; l.Title = "Зависание у крюка"; l.HoldSeconds = .8f;
-                    l.Instruction = "Верни кисть в нейтраль у крюка и подержи 0,8 с. Кольцо покажет, когда Росток зацепится.";
-                    l.Hint = "Оставь кисть в нейтрали, пока кольцо у крюка не заполнится.";
-                    l.TouchHint = "Отпусти обе колбы на 0,8 с, пока Росток рядом с крюком.";
-                    l.Praise = "Росток зацепился за крюк. Разогни или согни кисть, чтобы продолжить полёт.";
+                    l.UseHoverEntry = true;
+                    l.Instruction = "Подержи кисть в нейтрали у капсулы 0,8 с. Потом мягко согни кисть.";
+                    l.Hint = "Кольцо покажет вход в хват. Затем держи уверенность сгибания в полосе второй колбы.";
+                    l.TouchHint = "Отпусти обе колбы на 0,8 с. Затем коснись полосы второй колбы.";
                 }
                 if (l.Id == "down") l.Hint = "Согни кисть и держи жест ровно, чтобы Росток долетел до кольца.";
                 t.Lessons.Add(l);

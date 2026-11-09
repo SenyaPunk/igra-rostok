@@ -210,8 +210,11 @@ namespace Rostok.Gameplay.Levels
         {
             _watering = new GameObject("Струя полива");
             _watering.transform.SetParent(_mechanics, false);
-            _wateringBodyMesh = ArtDynamicMesh("Полив: мягкий голубой поток", _sprayBodyMaterial, _watering.transform);
-            _wateringCoreMesh = ArtDynamicMesh("Полив: светлое ядро воды", _sprayCoreMaterial, _watering.transform);
+            var pourBody=ArtTransparent("Полив: голубая струя, видимая на телефоне",new Color(.06f,.44f,.82f,.82f));
+            var pourCore=ArtTransparent("Полив: светлая середина голубой струи",new Color(.7f,.95f,1f,.94f));
+            pourBody.SetTexture("_BaseMap",_sprayBodyTexture);pourCore.SetTexture("_BaseMap",_sprayBodyTexture);
+            _wateringBodyMesh = ArtDynamicMesh("Полив: мягкий голубой поток", pourBody, _watering.transform);
+            _wateringCoreMesh = ArtDynamicMesh("Полив: светлое ядро воды", pourCore, _watering.transform);
             _wateringDropsMesh = ArtDynamicMesh("Полив: движущиеся капли и брызги", _sprayMaterial, _watering.transform);
             _watering.SetActive(false);
         }
@@ -237,7 +240,7 @@ namespace Rostok.Gameplay.Levels
                     Vector3 along = end - start;
                     Vector3 across = Vector3.Cross(along.normalized, Vector3.forward);
                     float ripple = 1f + .12f * Mathf.Sin(i * .9f - sim.Time * 11f);
-                    float halfWidth = (layer == 0 ? .075f : .028f) * Mathf.Lerp(.7f, 1.25f, b) * ripple;
+                    float halfWidth = (layer == 0 ? .11f : .038f) * Mathf.Lerp(.7f, 1.25f, b) * ripple;
                     ArtQuad((start + end) * .5f - Vector3.forward * (layer * .012f), across * halfWidth, along * .54f);
                 }
                 ArtEndMesh(layer == 0 ? _wateringBodyMesh : _wateringCoreMesh);
@@ -376,9 +379,9 @@ namespace Rostok.Gameplay.Levels
             for(int i=0;i<_gateArt.Count;i++)
             {
                 bool open=sim.SluiceOpen[i];
-                float progress=open?1f:N3LevelContract.ActiveGateIndex(sim)==i?N3LevelContract.GateHoldProgress(sim):Mathf.Clamp01(sim.SluiceProgress[i]/Mathf.Max(.01f,_spec.Sluices[i].HoldSeconds));
-                float min=N3LevelContract.ActiveGateIndex(sim)==i?N3LevelContract.GateBandMin(sim):_spec.Sluices[i].Min;
-                float max=N3LevelContract.ActiveGateIndex(sim)==i?N3LevelContract.GateBandMax(sim):_spec.Sluices[i].Max;
+                float progress=open?1f:sim.ActiveGateIndex==i?sim.GateHoldProgress:Mathf.Clamp01(sim.SluiceProgress[i]/Mathf.Max(.01f,_spec.Sluices[i].HoldSeconds));
+                float min=sim.ActiveGateIndex==i?sim.GateBandMin:_spec.Sluices[i].Min;
+                float max=sim.ActiveGateIndex==i?sim.GateBandMax:_spec.Sluices[i].Max;
                 ArtApplyGate(_gateArt[i],progress,open,min,max,dt);
                 float distance=Robot?Mathf.Abs(Robot.transform.position.x-_gateArt[i].Root.position.x):100f;
                 float visibility=Mathf.Clamp01((4.2f-distance)/1.8f);
@@ -556,7 +559,8 @@ namespace Rostok.Gameplay.Levels
             for(int j=0;j<49;j++){float a=j*Mathf.PI*2/48;ring.SetPosition(j,new Vector3(Mathf.Cos(a)*.46f,.27f+Mathf.Sin(a)*.46f,-.035f));}
             ring.gameObject.SetActive(false);
             var hint=fixture.gameObject.AddComponent<WorldHintIcon>();
-            hint.Target=target;hint.Icon=HintIcons.Hook;hint.Offset=Vector3.up*.93f;hint.Size=48;
+            hint.Target=target;hint.Icon="hook"; // Legacy archived-level art; shipped rooms use Grip.
+            hint.Offset=Vector3.up*.93f;hint.Size=48;
             RegisterArtSupport(fixture,true,"Кольцо на цепи от потолочной балки");
             _hookArt.Add(new HookArt{Pivot=pivot,Ring=ring.transform,X=x,Y=y});
         }
@@ -795,7 +799,7 @@ namespace Rostok.Gameplay.Levels
                 if(anchored&&!art.WasAnchored){art.Kick=11f;ArtPlayHookClick();}
                 art.WasAnchored=anchored;art.Kick*=Mathf.Exp(-dt*2.6f);
                 art.Pivot.localRotation=Quaternion.Euler(0,0,Mathf.Sin(sim.Time*7f+i)*art.Kick+Mathf.Sin(sim.Time*1.4f+i)*.8f);
-                bool nearby=N3LevelContract.NearHookIndex(sim)==i||anchored;
+                bool nearby=sim.NearHookIndex==i||anchored;
                 art.Ring.gameObject.SetActive(nearby);
                 if(nearby)art.Ring.localScale=Vector3.one*(1f+Mathf.Sin(sim.Time*3f)*.04f);
             }
@@ -804,15 +808,15 @@ namespace Rostok.Gameplay.Levels
                 ArtBeginMesh();
                 for(int i=0;i<_gustArt.Count;i++)
                 {
-                    var art=_gustArt[i];bool selected=N3LevelContract.ActiveGustZoneIndex(sim)==i;
-                    var phase=selected?N3LevelContract.CurrentGustPhase(sim):0;
-                    bool active=phase==2,warning=phase==1;
-                    float warningProgress=selected?N3LevelContract.GustWarningProgress(sim):0;
+                    var art=_gustArt[i];bool selected=sim.ActiveGustZoneIndex==i;
+                    GustPhase phase=selected?sim.CurrentGustPhase:GustPhase.None;
+                    bool active=phase==GustPhase.Active,warning=phase==GustPhase.Warning;
+                    float warningProgress=selected?sim.GustWarningProgress:0;
                     art.Fan.Rotate(0,0,dt*(active?1000f:warning?Mathf.Lerp(70,800,warningProgress):20));
                     art.Lamp.enabled=active||(warning&&Mathf.Repeat(sim.Time*6f,1)<.55f);
                     if(art.Leaves)art.Leaves.localRotation=Quaternion.Euler(0,0,Mathf.Sin(sim.Time*(active?7:1.3f))*(active?9:1));
                     if(!active&&!warning)continue;
-                    float direction=selected?N3LevelContract.GustDirection(sim):art.Direction;
+                    float direction=selected?sim.GustDirection:art.Direction;
                     int count=active?96:12;
                     for(int p=0;p<count;p++)
                     {

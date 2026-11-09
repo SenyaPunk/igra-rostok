@@ -55,7 +55,7 @@ namespace Rostok.Core.Meta
         public bool Completed;
     }
 
-    /// <summary>Пул из четырнадцати коротких локальных целей.</summary>
+    /// <summary>Пул коротких локальных целей.</summary>
     public static class MissionCatalog
     {
         /// <summary>Каждый вызов возвращает отдельные DTO, которые можно безопасно изменять.</summary>
@@ -64,7 +64,6 @@ namespace Rostok.Core.Meta
             Make("clean-level", MissionKind.CleanLevel, ControlTerms.Current.CleanMissionText, 1),
             Make("band-hold", MissionKind.BandHold, ControlTerms.Current.BandMissionText, 10),
             Make("fast-reactions", MissionKind.FastReactions, "Среагируй быстрее 0,6 с три раза подряд", 3, 0.6f),
-            Make("anchor-streak", MissionKind.AnchorStreak, "Зацепись за крюк 3 раза подряд без срыва", 3),
             Make("no-walls", MissionKind.NoWalls, "Пройди уровень без касаний стен", 1),
             Make("all-seeds", MissionKind.AllSeeds, "Собери все семена на уровне", 1),
             Make("first-try-gates", MissionKind.AllGatesFirstAttempt, "Открой все шлюзы с первой попытки", 1),
@@ -133,7 +132,7 @@ namespace Rostok.Core.Meta
             switch (kind)
             {
                 case MissionKind.PreciseLevel: return level.AllowsPrecise;
-                case MissionKind.AnchorStreak: return level.HasAnchors;
+                case MissionKind.AnchorStreak: return false; // legacy saved kind, removed from gameplay
                 case MissionKind.AllSeeds: return level.TotalSeeds > 0;
                 case MissionKind.CollectSeeds: return level.TotalSeeds > 0;
                 case MissionKind.AllGatesFirstAttempt: return level.HasGates && level.TotalGates > 0 && level.TrackGateAttempts;
@@ -155,7 +154,7 @@ namespace Rostok.Core.Meta
         readonly HashSet<int> _seeds = new HashSet<int>();
         string _levelId;
         bool _running, _gateFailure, _restReady, _bandMeasuredFromSignals;
-        int _accidental, _walls, _gates, _gateAttempts, _restedGates, _anchors, _fastReactions, _switches;
+        int _accidental, _walls, _gates, _gateAttempts, _restedGates, _fastReactions, _switches;
         float _lastRestTime;
         int _lastMode = -1;
 
@@ -166,7 +165,7 @@ namespace Rostok.Core.Meta
             var ids = new HashSet<string>(StringComparer.Ordinal);
             if (missions != null)
                 foreach (var mission in missions)
-                    if (mission != null && !string.IsNullOrEmpty(mission.Id) && ids.Add(mission.Id))
+                    if (mission != null && mission.Kind != MissionKind.AnchorStreak && !string.IsNullOrEmpty(mission.Id) && ids.Add(mission.Id))
                         _missions.Add(new MissionProgress { Mission = mission.Copy() });
             if (contexts != null)
                 foreach (var context in contexts)
@@ -187,7 +186,7 @@ namespace Rostok.Core.Meta
             if (e.Type == GameEventType.LevelStarted)
             {
                 _levelId = e.LevelId; _running = !string.IsNullOrEmpty(_levelId);
-                _seeds.Clear(); _accidental = _walls = _gates = _gateAttempts = _restedGates = _anchors = _fastReactions = _switches = 0;
+                _seeds.Clear(); _accidental = _walls = _gates = _gateAttempts = _restedGates = _fastReactions = _switches = 0;
                 _gateFailure = _restReady = false; _lastMode = -1;
                 foreach (var progress in _missions)
                     if (!progress.Completed && IsPerLevel(progress.Mission.Kind)) progress.Value = 0;
@@ -200,8 +199,6 @@ namespace Rostok.Core.Meta
             {
                 case GameEventType.CoActivationAccidental: _accidental++; _switches = 0; _restReady = false; break;
                 case GameEventType.WallBump: _walls++; _switches = 0; _restReady = false; break;
-                case GameEventType.AnchorGrab: _anchors++; _restReady = false; break;
-                case GameEventType.AnchorSlip: _anchors = 0; _switches = 0; _restReady = false; break;
                 case GameEventType.Reaction: _fastReactions = finite && e.Value >= 0 && e.Value < 0.6f ? _fastReactions + 1 : 0; _restReady = false; break;
                 case GameEventType.SeedCollected:
                     newSeed = finite && e.Value >= 0 && e.Value < int.MaxValue && e.Value == (int)e.Value && _seeds.Add((int)e.Value);
@@ -215,7 +212,7 @@ namespace Rostok.Core.Meta
                     if (restedGate) _restedGates++;
                     _restReady = false; break;
                 case GameEventType.ModeSwitched:
-                    if (finite && (e.Value == 0 || e.Value == 1))
+                    if (finite && (e.Value == 0 || e.Value == 1 || e.Value == 2))
                     {
                         int mode = (int)e.Value;
                         validSwitch = _lastMode != mode;
@@ -226,7 +223,6 @@ namespace Rostok.Core.Meta
                 case GameEventType.FlowerMissed: _switches = 0; _restReady = false; break;
                 case GameEventType.FlowerWatered: _restReady = false; break;
                 case GameEventType.BandHoldCompleted: break;
-                case GameEventType.AnchorRelease:
                 case GameEventType.PauseOpened: _restReady = false; break;
             }
             _contexts.TryGetValue(_levelId, out var context);
@@ -247,7 +243,6 @@ namespace Rostok.Core.Meta
                         if (!_bandMeasuredFromSignals && e.Type == GameEventType.BandHoldCompleted && finite && e.Value > 0) progress.Value += e.Value;
                         break;
                     case MissionKind.FastReactions: progress.Value = _fastReactions; break;
-                    case MissionKind.AnchorStreak: progress.Value = _anchors; break;
                     case MissionKind.CollectSeeds: if (newSeed) progress.Value++; break;
                     case MissionKind.OpenGates: if (e.Type == GameEventType.GateOpened) progress.Value++; break;
                     case MissionKind.AllSeeds:

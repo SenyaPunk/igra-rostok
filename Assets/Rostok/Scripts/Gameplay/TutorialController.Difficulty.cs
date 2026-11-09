@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Rostok.Core;
+using Rostok.UI.Hints;
 using Rostok.Runtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,6 +12,8 @@ namespace Rostok.Gameplay
     {
         readonly Rostok.UI.NotebookBackInput _difficultyBack = new Rostok.UI.NotebookBackInput();
         VisualElement _modeCard;
+        VectorScenePlayer _modeScene;
+        Label _modeRecommended;
         Label _modeTitle, _modeFor, _modeStatus;
         readonly List<Label> _modeValues = new List<Label>();
         readonly List<VisualElement> _modeSegments = new List<VisualElement>();
@@ -41,7 +44,6 @@ namespace Rostok.Gameplay
                         || n.StartsWith("13-beam") || n.StartsWith("14-greenhouse") || n.StartsWith("15-window") || n.StartsWith("16-wall");
                     if (!structure) prop.gameObject.SetActive(false);
                 }
-            if (_carried) _carried.SetActive(false);
             _overlay = new VisualElement { name = "difficulty", pickingMode = PickingMode.Ignore };
             _overlay.AddToClassList("screen");
             _overlayScrim = _ui.AddScrim(false);
@@ -53,6 +55,9 @@ namespace Rostok.Gameplay
             recommendation.name = "difficulty-reason"; recommendation.AddToClassList("mode-recommendation");
             _modeCard = new VisualElement { name = "difficulty-card" }; _modeCard.AddToClassList("mode-card");
             _modeTitle = new Label(); _modeTitle.AddToClassList("mode-card__title"); _modeCard.Add(_modeTitle);
+            _modeRecommended = new Label("рекомендуем"); _modeRecommended.AddToClassList("mode-card__recommended"); _modeCard.Add(_modeRecommended);
+            _modeScene = new VectorScenePlayer(); _modeScene.AddToClassList("mode-card__scene");
+            _modeScene.Load("mode_corridor"); _modeCard.Add(_modeScene);
             _modeValues.Clear(); _modeSegments.Clear();
             foreach (string label in new[] { "Коридор", "Скорость", "Допуск по силе" })
             {
@@ -68,7 +73,13 @@ namespace Rostok.Gameplay
             _modeStatus = new Label(); _modeStatus.name = "difficulty-status"; _modeStatus.AddToClassList("mode-status");
             column.Add(title); column.Add(subtitle); column.Add(recommendation); column.Add(_modeCard); column.Add(_modeStatus);
             var footer = new VisualElement(); footer.AddToClassList("mode-footer");
-            var navigation = new Label(ControlTerms.Current.CalibrationNavigation); navigation.AddToClassList("mode-footer__line");
+            var navigation = new VisualElement(); navigation.AddToClassList("mode-controls");
+            foreach (var item in new[] { (HintIcons.Channel1, ControlTerms.Current.Up + " · выше"), (HintIcons.Channel2, ControlTerms.Current.Down + " · ниже"), (HintIcons.Hold, ControlTerms.Current.AnyHoldToChoose) })
+            {
+                var control = new VisualElement(); control.AddToClassList("mode-control");
+                control.Add(HintIcons.Create(item.Item1, 46));
+                var words = new Label(item.Item2); words.AddToClassList("mode-footer__line"); control.Add(words); navigation.Add(control);
+            }
             var back = new Label(ControlTerms.Current.DifficultyBackHint); back.AddToClassList("mode-footer__line");
             footer.Add(navigation); footer.Add(back);
             _overlay.Add(column); _overlay.Add(footer); _ui.Content.Add(_overlay);
@@ -86,6 +97,8 @@ namespace Rostok.Gameplay
                     OnConfirm = () => PickDifficulty(mode) });
             }
             DifficultySigns.Build(entries); DifficultySigns.SetVisible(true); DifficultySigns.Select((int)_recommended);
+            var highlight = DifficultySigns.GetComponent<ModeSignHighlight>() ?? DifficultySigns.gameObject.AddComponent<ModeSignHighlight>();
+            highlight.Menu = DifficultySigns;
             _difficultyBack.Reset();
             RostokApp.Instance.Signals.NavigationSuspended = false;
             RostokApp.Instance.Signals.Navigator.WaitForRelease();
@@ -96,6 +109,9 @@ namespace Rostok.Gameplay
             _focusedMode = (DifficultyLevel)DifficultySigns.Index;
             var profile = DifficultyProfile.For(_focusedMode);
             _modeTitle.text = profile.Title;
+            _modeRecommended.style.display = _focusedMode == _recommended ? DisplayStyle.Flex : DisplayStyle.None;
+            string mode = _focusedMode == DifficultyLevel.Gentle ? "soft" : _focusedMode == DifficultyLevel.Precise ? "precise" : "normal";
+            if (_modeScene.Scene != null) foreach (var parameter in _modeScene.Scene.Params.Keys) _modeScene.SetParameter(parameter, mode, _modeScene.Elapsed == 0f);
             _modeFor.text = "Для кого: " + profile.Description;
             int intensity = (int)_focusedMode;
             int[] filled = { 3 - intensity, 1 + intensity, 3 - intensity };
@@ -153,9 +169,8 @@ namespace Rostok.Gameplay
             float rootWidth = _ui.Root.resolvedStyle.width;
             float safeWidth = _ui.Safe.resolvedStyle.width;
             if (float.IsNaN(rootWidth) || rootWidth <= 0 || float.IsNaN(safeWidth)) return;
-            bool left = RostokApp.Instance.Settings.HealthyHand == HealthyHand.Left;
-            float cardRight = (left ? 300f : 40f) + 760f;
-            float freeRight = safeWidth - (left ? 40f : 300f);
+            float cardRight = 196f + 760f;
+            float freeRight = safeWidth - 196f;
             float center = _ui.Safe.worldBound.xMin + (cardRight + freeRight) * .5f;
             Vector3 screen = camera.WorldToScreenPoint(DifficultySigns.Top.position);
             Vector3 target = camera.ScreenToWorldPoint(new Vector3(center / rootWidth * Screen.width, screen.y, screen.z));

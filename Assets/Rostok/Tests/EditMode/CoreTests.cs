@@ -214,10 +214,13 @@ namespace Rostok.Tests
             float y = 0f;
             const float dt = 1f / 60f;
             tut.Begin(y);
-            int guard = 0;
+            int guard = 0, lessonIndex = -1;
+            float lessonClock = 0f;
             while (!tut.Finished && guard++ < 60 * 200)
             {
                 var l = tut.Current;
+                if (lessonIndex != tut.Index) { lessonIndex = tut.Index; lessonClock = 0f; }
+                lessonClock += dt;
                 SignalFrame raw = SignalFrame.Rest;
                 float clock = guard * dt;
                 switch (l.Kind)
@@ -226,7 +229,10 @@ namespace Rostok.Tests
                     case LessonKind.ReachHeight: raw = System.Math.Abs(tut.TargetY - y) > 0.2f ? (tut.TargetY > y ? new SignalFrame(0.6f, 0) : new SignalFrame(0, 0.6f)) : SignalFrame.Rest; break;
                     case LessonKind.HoldRest: raw = SignalFrame.Rest; break;
                     case LessonKind.HoldBand: raw = l.Channel == ControlState.Up ? new SignalFrame((profile.BandMin + profile.BandMax) / 2f, 0) : new SignalFrame(0, (profile.BandMin + profile.BandMax) / 2f); break;
-                    case LessonKind.CoActivationDemo: raw = tut.Progress < 0.5f ? new SignalFrame(0.6f, 0.6f) : SignalFrame.Rest; break;
+                    case LessonKind.Grip:
+                        raw = tut.GripActive ? new SignalFrame(0, .58f) : l.UseHoverEntry ? SignalFrame.Rest
+                            : lessonClock % 2f < .55f ? new SignalFrame(.6f, .6f) : SignalFrame.Rest;
+                        break;
                 }
                 var s = proc.Step(raw, dt);
                 if (s.State == ControlState.Up) y += profile.VerticalSpeed * s.Intensity1 * dt;
@@ -240,7 +246,7 @@ namespace Rostok.Tests
             // Reaction starts at the task prompt and waits for the requested signal.
             tut = new TutorialRunner(new System.Collections.Generic.List<Lesson> {
                 new Lesson { Kind = LessonKind.HoldBand, Channel = ControlState.Up, HoldSeconds = .2f },
-                new Lesson { Kind = LessonKind.CoActivationDemo, HoldSeconds = .2f }
+                new Lesson { Kind = LessonKind.Grip, HoldSeconds = .8f }
             });
             tut.Begin(0f);
             var rest = new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0);
@@ -256,10 +262,12 @@ namespace Rostok.Tests
             tut.Advance(0f);
             Assert.IsNull(tut.LastReaction, "Новый урок сбрасывает реакцию");
             tut.Step(correct, 0f, .3f, profile);
-            Assert.IsNull(tut.LastReaction, "Для задания двух мышц одиночный канал не является ответом");
+            Assert.IsNull(tut.LastReaction, "До смены режима одиночный канал не начинает хват");
             var both = new ProcessedSignal(.6f, .6f, true, true, ControlState.Both, .6f, .6f);
-            tut.Step(both, 0f, .1f, profile);
-            Assert.AreEqual(.4f, tut.LastReaction.Value, .00001f);
+            tut.Step(both, 0f, .2f, profile);
+            Assert.IsNull(tut.LastReaction, "Короткая команда подтверждается по отпусканию");
+            tut.Step(rest, 0f, .1f, profile);
+            Assert.AreEqual(.6f, tut.LastReaction.Value, .00001f);
 
         }
 

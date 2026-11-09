@@ -18,13 +18,12 @@ namespace Rostok.Gameplay.Levels
             public Material SeedMaterial;
             public CapsuleVisualState State;
             public Vector3 CapsuleHome, AbsorbFrom;
-            public float Age,Force,ProgressValue;
+            public float Age,Force,ProgressValue,JarHeight;
         }
         readonly List<CapsuleStationArt> _capsuleStations=new List<CapsuleStationArt>();
         Material _capsuleGlass,_capsuleHalo,_capsuleCrackMaterial,_capsuleShardMaterial,_capsuleFlashMaterial;
         Mesh _capsuleShards,_capsuleFlash;
         LevelSimulation _capsuleSimulation;
-        IDisposable _capsuleObserver;
         int _capsulePreviewIndex=-1;
         float _capsulePreviewForce,_capsulePreviewProgress;
         float _capsuleFlashAge=-1f;
@@ -43,32 +42,26 @@ namespace Rostok.Gameplay.Levels
             _capsuleFlashMaterial=SceneTransparent("Капсула: короткая вспышка в корпусе",new Color(1f,.87f,.4f,.9f));
             _capsuleShards=ArtDynamicMesh("Осколки капсул: общий лёгкий меш",_capsuleShardMaterial);
             _capsuleFlash=ArtDynamicMesh("Капсула: энергия поглощается корпусом",_capsuleFlashMaterial);
-            var spots=N3LevelContract.GripSpots(_spec);
+            var spots=_spec.GripSpots;
             for(int i=0;i<spots.Count;i++)
             {
                 var spot=spots[i];
                 var root=new GameObject("Хват: капсула на подставке "+(i+1)).transform;root.SetParent(_mechanics,false);root.localPosition=new Vector3(spot.X,0,-.12f);
-                float standTop=Mathf.Max(.65f,spot.Y-.38f);
-                // A normal-height kit bench stands on a broad architectural landing.
-                // The route height changes the landing's arch, never the furniture proportions.
-                const float benchHeight=.88f,deckThickness=.24f;
-                float deckTop=Mathf.Max(0f,standTop-benchHeight);
-                if(deckTop>.12f)
-                {
-                    float archHeight=Mathf.Max(.12f,deckTop-deckThickness);
-                    var arch=Model("08-bridge-arch",false,root,Vector3.zero,1f);
-                    if(arch)FitCapsuleKitPart(arch,archHeight,3.2f,1.35f,new Vector3(0,0,.05f));
-                    var deck=Model("04-platform-long",false,root,Vector3.zero,1f);
-                    if(deck)FitCapsuleKitPart(deck,deckThickness,3.3f,1.45f,new Vector3(0,archHeight,.05f));
-                }
-                var bench=Model("31-planting-bench",false,root,Vector3.zero,1f);
-                if(bench)FitCapsuleKitPart(bench,standTop-deckTop,1.82f,1.02f,new Vector3(0,deckTop,-.1f));
-                var capsule=new GameObject("Стеклянно-латунная капсула").transform;capsule.SetParent(root,false);capsule.localPosition=new Vector3(0,standTop+.07f,-.28f);
+                // A large kit jar on a broad, low circular dock. The station stays on
+                // the real floor; Core route height is handled by the robot's visual docking.
+                const float baseHeight=.18f,baseWidth=1.6f;
+                float robotHeight=CapsuleRobotHeight();
+                float jarHeight=robotHeight*.8f;
+                float jarWidth=jarHeight*.78f;
+                var plinth=Model("21-dock-start",false,root,Vector3.zero,1f);
+                if(plinth)FitCapsuleKitPart(plinth,baseHeight,baseWidth,baseWidth,Vector3.zero);
+                var capsule=new GameObject("Большая стеклянно-латунная банка семян").transform;
+                capsule.SetParent(root,false);capsule.localPosition=new Vector3(0,baseHeight+.012f,0);
                 var jar=Model("28-seed-jar",false,capsule,Vector3.zero,1f);
                 var seed=ArtSignalMaterial("Золотое семя капсулы "+i,new Color(.9f,.63f,.2f));
                 if(jar)
                 {
-                    ArtFitModel(jar,.76f,.6f);
+                    ArtFitModel(jar,jarHeight,jarWidth);
                     foreach(var renderer in jar.GetComponentsInChildren<Renderer>())
                     {
                         if(renderer.name.IndexOf("Glass",StringComparison.OrdinalIgnoreCase)>=0)renderer.sharedMaterial=_capsuleGlass;
@@ -79,22 +72,36 @@ namespace Rostok.Gameplay.Levels
                         renderer.shadowCastingMode=ShadowCastingMode.Off;
                     }
                 }
-                var target=new GameObject("Центр хвата капсулы").transform;target.SetParent(capsule,false);target.localPosition=new Vector3(0,.39f,-.06f);
+                var target=new GameObject("Центр хвата капсулы").transform;target.SetParent(capsule,false);target.localPosition=new Vector3(0,jarHeight*.52f,-jarWidth*.48f);
                 var cracks=new GameObject("Трещины на стекле").transform;cracks.SetParent(capsule,false);
                 for(int c=0;c<3;c++)
                 {
                     var line=ArtLine("Разветвленная трещина",cracks,_capsuleCrackMaterial,.015f,5);
-                    float x=(c-1)*.14f;
-                    for(int p=0;p<5;p++)line.SetPosition(p,new Vector3(x+Mathf.Sin(p*2.2f+c)*.045f,.16f+p*.105f,-.315f));
+                    float x=(c-1)*jarWidth*.21f;
+                    for(int p=0;p<5;p++)line.SetPosition(p,new Vector3(x+Mathf.Sin(p*2.2f+c)*jarWidth*.065f,jarHeight*(.18f+p*.14f),-jarWidth*.51f));
                 }
                 cracks.gameObject.SetActive(false);
-                var halo=ArtLine("Мягкая зона хвата",root,_capsuleHalo,.044f,65);halo.transform.localPosition=new Vector3(0,standTop+.41f,-.45f);
-                for(int p=0;p<65;p++){float a=p*Mathf.PI*2/64;halo.SetPosition(p,new Vector3(Mathf.Cos(a)*.88f,Mathf.Sin(a)*.88f,0));}
+                var halo=ArtLine("Мягкий круг зоны на полу",root,_capsuleHalo,.044f,65);
+                halo.transform.localPosition=new Vector3(0,.024f,0);
+                for(int p=0;p<65;p++){float a=p*Mathf.PI*2/64;halo.SetPosition(p,new Vector3(Mathf.Cos(a)*1.08f,0,Mathf.Sin(a)*1.08f));}
                 var progress=ArtLine("Прогресс мягкого хвата",root,_capsuleHalo,.065f,0);progress.transform.localPosition=halo.transform.localPosition;
-                var hint=root.gameObject.AddComponent<WorldHintIcon>();hint.Target=target;hint.Icon=HintIcons.Grip;hint.Offset=new Vector3(.5f,.58f,-.1f);hint.Size=48;
-                _capsuleStations.Add(new CapsuleStationArt{Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition});
-                RegisterArtSupport(root,false,"Капсула на фигурной подставке из набора");
+                var hint=root.gameObject.AddComponent<WorldHintIcon>();hint.Target=target;hint.Icon=HintIcons.Grip;
+                hint.Offset=new Vector3(.4f,jarHeight*.55f+.14f,-.1f);hint.Size=48;
+                _capsuleStations.Add(new CapsuleStationArt{Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
+                RegisterArtSupport(root,false,"Большая банка на низком круглом доке набора");
             }
+        }
+
+        float CapsuleRobotHeight()
+        {
+            bool found=false;Bounds bounds=default;
+            if(Robot)foreach(var renderer in Robot.GetComponentsInChildren<Renderer>(true))
+            {
+                if(renderer is ParticleSystemRenderer||renderer is LineRenderer||renderer.bounds.size.sqrMagnitude<.000001f)continue;
+                if(!found){bounds=renderer.bounds;found=true;}else bounds.Encapsulate(renderer.bounds);
+            }
+            // The fallback is only used by an editor fixture without a robot instance.
+            return found&&bounds.size.y>.01f?bounds.size.y:1f;
         }
 
         void FitCapsuleKitPart(GameObject model,float height,float width,float depth,Vector3 at)
@@ -137,18 +144,21 @@ namespace Rostok.Gameplay.Levels
         {
             if(_capsuleSimulation!=sim)
             {
-                _capsuleObserver?.Dispose();_capsuleSimulation=sim;
-                _capsuleObserver=N3LevelContract.ObserveGrip(sim,NotifySeedGripped,NotifyCapsuleCracked,NotifyCapsuleRegrown);
+                UnsubscribeCapsuleEvents();
+                _capsuleSimulation=sim;
+                sim.SeedGripped+=NotifySeedGripped;
+                sim.CapsuleCracked+=NotifyCapsuleCracked;
+                sim.CapsuleRegrown+=NotifyCapsuleRegrown;
             }
-            int active=N3LevelContract.ActiveGripIndex(sim),near=N3LevelContract.NearGripIndex(sim);
-            var taken=N3LevelContract.GripTaken(sim);
+            int active=sim.ActiveGripIndex,near=sim.NearGripIndex;
+            var taken=sim.GripTaken;
             for(int i=0;i<_capsuleStations.Count;i++)
             {
                 var art=_capsuleStations[i];
                 if(taken!=null&&i<taken.Length&&taken[i]&&art.State==CapsuleVisualState.Ready)NotifySeedGripped(i);
-                bool gripping=_capsulePreviewIndex==i||(N3LevelContract.CurrentMode(sim)==1&&active==i);
-                float force=_capsulePreviewIndex==i?_capsulePreviewForce:N3LevelContract.GripForce(sim);
-                float progress=_capsulePreviewIndex==i?_capsulePreviewProgress:gripping?N3LevelContract.GripProgress(sim):near==i?N3LevelContract.GripEntryProgress(sim):0;
+                bool gripping=_capsulePreviewIndex==i||(sim.CurrentMode==RostokMode.Grip&&active==i);
+                float force=_capsulePreviewIndex==i?_capsulePreviewForce:sim.GripForce;
+                float progress=_capsulePreviewIndex==i?_capsulePreviewProgress:gripping?sim.GripProgress:near==i?sim.GripEntryProgress:0;
                 UpdateCapsuleStation(art,gripping,force,progress,dt);
             }
             UpdateCapsuleParticles(dt);
@@ -203,7 +213,7 @@ namespace Rostok.Gameplay.Levels
                 for(int p=0;p<14;p++)
                 {
                     float t=art.Age,angle=p*2.399963f;
-                    Vector3 centre=art.Root.localPosition+art.CapsuleHome+new Vector3(0,.4f,-.2f);
+                    Vector3 centre=art.Root.localPosition+art.CapsuleHome+new Vector3(0,art.JarHeight*.5f,-art.JarHeight*.35f);
                     Vector3 point=centre+new Vector3(Mathf.Cos(angle)*t*.65f,Mathf.Sin(angle)*t*.6f-1.5f*t*t,Mathf.Sin(p*3.7f)*t*.25f);
                     float size=.04f*(1f-t/.95f);int k=_artVertices.Count;
                     _artVertices.Add(point+Vector3.up*size);_artVertices.Add(point+new Vector3(-size,-size*.55f,0));_artVertices.Add(point+new Vector3(size,-size*.3f,0));
@@ -230,9 +240,18 @@ namespace Rostok.Gameplay.Levels
             ArtEndMesh(_capsuleFlash);
         }
 
+        void UnsubscribeCapsuleEvents()
+        {
+            if (_capsuleSimulation == null) return;
+            _capsuleSimulation.SeedGripped-=NotifySeedGripped;
+            _capsuleSimulation.CapsuleCracked-=NotifyCapsuleCracked;
+            _capsuleSimulation.CapsuleRegrown-=NotifyCapsuleRegrown;
+            _capsuleSimulation=null;
+        }
+
         void ArtClearCapsuleStations()
         {
-            _capsuleObserver?.Dispose();_capsuleObserver=null;_capsuleSimulation=null;_capsuleStations.Clear();
+            UnsubscribeCapsuleEvents();_capsuleStations.Clear();
             _capsulePreviewIndex=-1;_capsuleFlashAge=-1;_capsuleShards=_capsuleFlash=null;
             _capsuleGlass=_capsuleHalo=_capsuleCrackMaterial=_capsuleShardMaterial=_capsuleFlashMaterial=null;
         }

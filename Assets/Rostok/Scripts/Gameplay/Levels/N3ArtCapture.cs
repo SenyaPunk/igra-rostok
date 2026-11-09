@@ -112,7 +112,7 @@ namespace Rostok.Gameplay.Levels
         IEnumerator Capture(string kind)
         {
             yield return new WaitForEndOfFrame();string file=_spec.Id+"_"+kind+".png";ScreenCapture.CaptureScreenshot(Path.Combine(_folder,file));
-            var shot=new Shot{file=file,room=_spec.Id,kind=kind,x=_sim.Flight.X,time=_sim.Time,finale=N3LevelContract.FinaleProgress(_sim)};
+            var shot=new Shot{file=file,room=_spec.Id,kind=kind,x=_sim.Flight.X,time=_sim.Time,finale=_sim.FinaleProgress};
             foreach(var r in _world.GetComponentsInChildren<Renderer>()){if(r.enabled)shot.renderers++;foreach(var m in r.sharedMaterials)if(!m||!m.shader||m.shader.name=="Hidden/InternalErrorShader")shot.missingMaterials++;}
             _manifest.shots.Add(shot);Write();yield return null;
         }

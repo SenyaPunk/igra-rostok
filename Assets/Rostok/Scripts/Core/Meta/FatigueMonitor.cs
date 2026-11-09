@@ -111,7 +111,7 @@ namespace Rostok.Core.Meta
             return Evaluate(sessionTime);
         }
 
-        /// <summary>Принимает события действий; намеренный захват крюка считается успехом, а не ошибкой.</summary>
+        /// <summary>Принимает события действий; трещина капсулы не влияет на оценку утомления.</summary>
         public void Emit(GameEvent e)
         {
             if (e.Type == GameEventType.SessionStarted) { Reset(); return; }
@@ -124,12 +124,10 @@ namespace Rostok.Core.Meta
             {
                 case GameEventType.WallBump:
                 case GameEventType.CoActivationAccidental:
-                case GameEventType.AnchorSlip:
                 case GameEventType.FlowerMissed:
                     error = true;
                     break;
                 case GameEventType.SeedCollected:
-                case GameEventType.AnchorGrab:
                 case GameEventType.GateOpened:
                 case GameEventType.FlowerWatered:
                 case GameEventType.BandHoldCompleted:

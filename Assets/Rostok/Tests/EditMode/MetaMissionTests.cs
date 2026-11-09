@@ -97,9 +97,9 @@ namespace Rostok.Core.Meta
         {
             var tracker = Tracker(MissionKind.CleanLevel);
             Assert.IsFalse(Done(tracker));
-            Emit(tracker, GameEventType.AnchorGrab);
+            Emit(tracker, GameEventType.SeedGripped);
             Emit(tracker, GameEventType.LevelCompleted);
-            Assert.IsTrue(Done(tracker), "Намеренный захват не является случайным сокращением.");
+            Assert.IsTrue(Done(tracker), "Хват семени не является случайным сокращением.");
         }
 
         [Test] public void CleanLevel_AccidentalCoActivationPreventsCompletion()
@@ -151,17 +151,14 @@ namespace Rostok.Core.Meta
             Assert.IsTrue(Done(tracker));
         }
 
-        [Test] public void Anchors_SlipResetsStreak()
+        [Test] public void RemovedHookMission_IsAbsentAndOldSavedMissionIsIgnored()
         {
-            var tracker = Tracker(MissionKind.AnchorStreak);
-            Emit(tracker, GameEventType.AnchorGrab);
-            Emit(tracker, GameEventType.AnchorGrab);
-            Emit(tracker, GameEventType.AnchorSlip);
-            Emit(tracker, GameEventType.AnchorGrab);
-            Emit(tracker, GameEventType.AnchorGrab);
-            Assert.IsFalse(Done(tracker));
-            Emit(tracker, GameEventType.AnchorGrab);
-            Assert.IsTrue(Done(tracker));
+            Assert.IsFalse(MissionCatalog.All.Any(m => m.Kind == MissionKind.AnchorStreak));
+            for (int day = 1; day <= 28; day++)
+                Assert.IsFalse(new MissionPlanner().Plan("2026-11-" + day.ToString("00"), new[] { Full() })
+                    .Any(m => m.Kind == MissionKind.AnchorStreak));
+            var legacy = new MissionDefinition { Id = "anchor-streak", Kind = MissionKind.AnchorStreak, Target = 3 };
+            Assert.IsEmpty(new MissionTracker(new[] { legacy }, new[] { Full() }).ActiveMissions);
         }
 
         [Test] public void AllSeeds_CountsDistinctIndicesAndRequiresCompletion()
@@ -279,11 +276,11 @@ namespace Rostok.Core.Meta
 
         [Test] public void Completion_IsMonotonic_AndDrainOnlyReturnsNewIds()
         {
-            var tracker = Tracker(MissionKind.AnchorStreak);
-            for (int i = 0; i < 3; i++) Emit(tracker, GameEventType.AnchorGrab);
-            Emit(tracker, GameEventType.AnchorSlip);
+            var tracker = Tracker(MissionKind.CleanModeSwitches);
+            for (int i = 0; i < 4; i++) Emit(tracker, GameEventType.ModeSwitched, i % 2 == 0 ? 2 : 0);
+            Emit(tracker, GameEventType.FlowerMissed);
             Assert.IsTrue(Done(tracker));
-            CollectionAssert.AreEqual(new[] { "anchor-streak" }, tracker.DrainCompleted());
+            CollectionAssert.AreEqual(new[] { tracker.ActiveMissions[0].Mission.Id }, tracker.DrainCompleted());
             Assert.IsEmpty(tracker.DrainCompleted());
         }
 

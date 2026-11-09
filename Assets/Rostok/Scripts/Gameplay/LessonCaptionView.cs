@@ -1,3 +1,5 @@
+using Rostok.UI.Hints;
+using Rostok.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -10,7 +12,12 @@ namespace Rostok.UI
     public sealed class LessonCaptionView : VisualElement
     {
         readonly Label _title, _text, _hint;
-        readonly VisualElement _seeds, _line, _leaf;
+        readonly VisualElement _seeds, _line, _leaf, _body, _words;
+        public VectorScenePlayer Diagram { get; private set; }
+        public string LessonId { get; private set; }
+        string _sceneId;
+        float _layoutWidth = -1, _layoutHeight = -1;
+        double _animationTime;
         float _shown, _target;
 
         public LessonCaptionView()
@@ -26,13 +33,21 @@ namespace Rostok.UI
             _leaf = new VisualElement { pickingMode = PickingMode.Ignore }; _leaf.AddToClassList("vine__leaf");
             vine.Add(track); vine.Add(_line); vine.Add(_leaf);
             _hint = new Label { pickingMode = PickingMode.Ignore }; _hint.AddToClassList("caption__hint"); _hint.style.display = DisplayStyle.None;
-            Add(_seeds); Add(_title); Add(_text); Add(vine); Add(_hint);
+            _body = new VisualElement(); _body.AddToClassList("caption__body");
+            _words = new VisualElement(); _words.AddToClassList("caption__words");
+            _words.Add(_seeds); _words.Add(_title); _words.Add(_text); _words.Add(vine); _words.Add(_hint);
+            _body.Add(_words); Add(_body);
+            Diagram = new VectorScenePlayer(); Diagram.AddToClassList("caption__diagram");
+            Diagram.style.display = DisplayStyle.None; _body.Add(Diagram);
+            RegisterCallback<AttachToPanelEvent>(_ => { _animationTime = Time.unscaledTimeAsDouble; LayoutDiagram(true); });
+            RegisterCallback<GeometryChangedEvent>(_ => LayoutDiagram());
             schedule.Execute(Animate).Every(16);
         }
 
-        public void Show(int index, int total, string title, string text)
+        public void Show(int index, int total, string title, string text, string lessonId = null)
         {
             RemoveFromClassList("caption--done");
+            ShowDiagram(lessonId);
             _title.text = title;
             _text.text = text;
             _hint.style.display = DisplayStyle.None;
@@ -52,6 +67,7 @@ namespace Rostok.UI
 
         public void ShowMessage(string title, string text)
         {
+            ShowDiagram(null);
             RemoveFromClassList("caption--done");
             _seeds.Clear();
             _title.text = title;
@@ -69,6 +85,7 @@ namespace Rostok.UI
 
         public void ShowDone(string praise)
         {
+            ShowDiagram(null);
             AddToClassList("caption--done");
             _text.text = praise;
             _hint.style.display = DisplayStyle.None;
@@ -77,12 +94,56 @@ namespace Rostok.UI
 
         public void SetProgress(float p) => _target = Mathf.Clamp01(p);
 
+        public static string SceneForLesson(string id, bool hover = false)
+        {
+            switch (id)
+            {
+                case "explore": case "up": case "rest": case "down": case "band": case "deliver": return "lesson_" + id;
+                case "both": case "grip": case "mode": case "hook": return hover ? "intro_seed_hall_hover" : "lesson_both";
+                default: return null;
+            }
+        }
+        void ShowDiagram(string id)
+        {
+            LessonId = id;
+            var app = RostokApp.Instance;
+            string scene = SceneForLesson(id, app && app.Settings != null && app.Settings.HoverHooks);
+            bool visible = scene != null;
+            if (visible && scene != _sceneId) { visible = Diagram.Load(scene); _sceneId = visible ? scene : null; }
+            if (visible) Diagram.Play(); else { Diagram.Pause(); _sceneId = null; }
+            Diagram.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            EnableInClassList("caption--schema", visible);
+            if (!visible) style.width = StyleKeyword.Null;
+            _layoutWidth = -1; LayoutDiagram(true);
+        }
+        void LayoutDiagram(bool force = false)
+        {
+            if (_sceneId == null || parent == null) return;
+            float width = parent.contentRect.width, height = parent.contentRect.height;
+            if (width <= 0 || height <= 0 || float.IsNaN(width)) return;
+            if (!force && Mathf.Abs(width - _layoutWidth) < 1 && Mathf.Abs(height - _layoutHeight) < 1) return;
+            _layoutWidth = width; _layoutHeight = height;
+            bool stacked = width / height < 1.7f;
+            float left = resolvedStyle.left;
+            if (float.IsNaN(left)) left = 300;
+            float available = Mathf.Max(320, width - left - 300);
+            style.width = Mathf.Min(stacked ? 760 : 1060, available);
+            _body.style.flexDirection = stacked ? FlexDirection.ColumnReverse : FlexDirection.Row;
+            _words.style.flexGrow = 1; _words.style.flexShrink = 1; _words.style.minWidth = 0;
+            Diagram.style.width = stacked ? 240 : 288; Diagram.style.height = stacked ? 150 : 180;
+            Diagram.style.flexGrow = 0; Diagram.style.flexShrink = 0;
+            Diagram.style.marginLeft = stacked ? 0 : 24; Diagram.style.marginBottom = stacked ? 10 : 0;
+            EnableInClassList("caption--stacked", stacked);
+        }
         void Animate()
         {
-            _shown = Mathf.Lerp(_shown, _target, 0.25f);
+            double now = Time.unscaledTimeAsDouble;
+            float delta = Mathf.Max(0, (float)(now - _animationTime)); _animationTime = now;
+            _shown = Mathf.Lerp(_shown, _target, 1f - Mathf.Exp(-17f * delta));
             _line.style.width = Length.Percent(_shown * 100f);
             _leaf.style.left = Length.Percent(_shown * 100f);
             _leaf.style.opacity = _shown > 0.02f ? 1f : 0f;
+            LayoutDiagram();
         }
     }
 }

@@ -59,10 +59,11 @@ namespace Rostok.Gameplay.Levels
             if (!SceneCamera && FollowCamera) SceneCamera = FollowCamera.GetComponent<Camera>();
             if (FollowCamera) FollowCamera.Follow(Point(0, spec.Route.CenterAt(0)));
 
+            ConfigureLevelCamera();
             float length = spec.Route.Length;
             bool seedHall = spec.Id == "seed-hall", channels = spec.Id == "water-channels", heart = spec.Id == "greenhouse-heart";
             MakeRoomLayout(spec, profile);
-            if (heart) ArtMakeFinalPlant(N3LevelContract.FinalPlantX(spec), N3LevelContract.FinalPlantY(spec));
+            if (heart) ArtMakeFinalPlant(spec.Flowers[spec.FinalFlowerIndex].X, spec.Flowers[spec.FinalFlowerIndex].Y);
             if (channels) ArtMakeWater(length, 24f);
             MakeRouteArt(spec, profile);
             MakeRobotContactShadow();
@@ -77,7 +78,7 @@ namespace Rostok.Gameplay.Levels
             ArtMakeCapsuleStations();
             ArtMakeSprinklers();
             for (int i = 0; i < spec.Flowers.Count; i++)
-                if (i != N3LevelContract.FinalFlowerIndex(spec)) ArtMakeFlower(spec.Flowers[i].X, spec.Flowers[i].Y, i);
+                if (i != spec.FinalFlowerIndex) ArtMakeFlower(spec.Flowers[i].X, spec.Flowers[i].Y, i);
             if (!seedHall) ArtMakeGusts();
             ArtMakeWatering();
             AuditArtSupports();

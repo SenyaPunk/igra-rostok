@@ -34,7 +34,7 @@ namespace Rostok.Core.Meta
         int _actions;
         int _reactionCount;
         float _reactionTotal;
-        bool _sessionActive, _anchorWasIntentionalBoth;
+        bool _sessionActive;
         FatigueLevel _worstFatigue;
 
         public ProgressData Progress { get; }
@@ -85,7 +85,6 @@ namespace Rostok.Core.Meta
             _completedMissions.Clear();
             _worstFatigue = FatigueLevel.None;
             _clock = 0f;
-            _anchorWasIntentionalBoth = false;
             _sessionActive = true;
             LastResult = null;
             Fatigue.Reset();
@@ -94,13 +93,12 @@ namespace Rostok.Core.Meta
         /// <summary>Обновляет метрики и утомление; время — монотонные секунды с начала занятия, без времени паузы.</summary>
         public void Step(ProcessedSignal signal, float sessionTime, bool intentionalCoActivation = false, float? bandMin = null, float? bandMax = null)
         {
-            _anchorWasIntentionalBoth = false;
             if (!_sessionActive || !MetaNumbers.Finite(sessionTime) || sessionTime < _clock) return;
             _clock = sessionTime;
             if (_current != null)
             {
                 var profile = Adaptive.Apply(DifficultyProfile.For(_current.Difficulty));
-                // Запланированное сокращение двух мышц у крюка не ухудшает изоляцию и контроль силы.
+                // Короткая команда смены режима не ухудшает изоляцию и контроль силы.
                 var measured = intentionalCoActivation && signal.State == ControlState.Both
                     ? new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0) : signal;
                 bool actualBand = bandMin.HasValue && bandMax.HasValue && MetaNumbers.Finite(bandMin.Value)
@@ -111,7 +109,6 @@ namespace Rostok.Core.Meta
                 if (actualBand) measured = new ProcessedSignal(measured.Intensity1, measured.Intensity2,
                     measured.Active1, measured.Active2, measured.State, measured.Intensity1, measured.Intensity2);
                 float dt = sessionTime - _lastSignalTime;
-                _anchorWasIntentionalBoth = dt > 0f && intentionalCoActivation && signal.State == ControlState.Both;
                 _metrics.Step(measured, dt, min, max);
                 bool isolated = measured.State == ControlState.Up || measured.State == ControlState.Down;
                 bool inBand = isolated && measured.ActiveAmplitude >= min && measured.ActiveAmplitude <= max;
@@ -137,7 +134,6 @@ namespace Rostok.Core.Meta
             {
                 if (_current != null) return;
                 if (string.IsNullOrWhiteSpace(e.LevelId)) throw new ArgumentException("Нужен идентификатор уровня.");
-                _anchorWasIntentionalBoth = false;
                 _current = new SessionRecord { DateIso = _dateIso, LevelId = e.LevelId, Difficulty = e.Difficulty };
                 _metrics = new TrainingMetrics();
                 _levelStart = _lastSignalTime = e.Time;
@@ -165,12 +161,10 @@ namespace Rostok.Core.Meta
             switch (e.Type)
             {
                 case GameEventType.SeedCollected: _current.SeedsCollected++; _actions++; break;
-                case GameEventType.AnchorGrab:
-                    _current.AnchorGrabs++;
-                    if (_anchorWasIntentionalBoth && e.Time == _lastSignalTime) _current.IntentionalCoActivations++;
-                    _anchorWasIntentionalBoth = false;
-                    _actions++;
-                    break;
+                case GameEventType.SeedLost: _current.SeedsCollected = Math.Max(0, _current.SeedsCollected - 1); break;
+                case GameEventType.CapsuleCracked: _current.CapsuleCracks++; break;
+                case GameEventType.CapsuleMissed: _current.CapsulesMissed++; break;
+                case GameEventType.SeedGripped: _current.SeedsGripped++; break;
                 case GameEventType.GateOpened: _current.GatesOpened++; _actions++; break;
                 case GameEventType.FlowerWatered: _current.FlowersWatered++; _actions++; break;
                 case GameEventType.ModeSwitched: _current.SuccessfulModeSwitches++; _actions++; break;
@@ -229,7 +223,6 @@ namespace Rostok.Core.Meta
         {
             if (_current != null) throw new InvalidOperationException("Сначала завершите текущую попытку уровня.");
             _sessionActive = false;
-            _anchorWasIntentionalBoth = false;
         }
 
         void DrainMissions()
@@ -283,7 +276,6 @@ namespace Rostok.Core.Meta
                     : _worstFatigue == FatigueLevel.Mild ? "Можно отдохнуть." : ""
             };
             _current = null;
-            _anchorWasIntentionalBoth = false;
             _calculatedScore = null;
             _newAchievements.Clear();
             _completedMissions.Clear();

@@ -29,6 +29,7 @@ namespace Rostok.Core.Meta
         public int GatesOpened;
         public int FlowersWatered;
         public int SuccessfulModeSwitches;
+        public int CapsuleCracks, SeedsGripped, CapsulesMissed;
     }
 
     /// <summary>Лучший результат уровня; список заменяет словарь для совместимости с JsonUtility.</summary>
