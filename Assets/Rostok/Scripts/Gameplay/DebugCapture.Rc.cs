@@ -41,6 +41,8 @@ namespace Rostok.Gameplay
             _rcHadMeta = PlayerPrefs.HasKey("rostok.meta.v1");
             _rcMetaBackup = PlayerPrefs.GetString("rostok.meta.v1", "");
             PlayerPrefs.DeleteKey("rostok.meta.v1");
+            foreach(var key in new[]{"rostok.station.lesson.Grip","rostok.station.lesson.Gate","rostok.station.lesson.Water","rostok.notebook.seenAchievements","rostok.notebook.seenMissions"})
+                _rcLevelBackup[key]=(PlayerPrefs.HasKey(key),PlayerPrefs.GetInt(key));
             foreach (var id in LevelCatalog.Ids) foreach (var suffix in new[] { "stars", "complete" })
             {
                 string key = "rostok.levels.v1." + id + "." + suffix;
@@ -52,6 +54,8 @@ namespace Rostok.Gameplay
         {
             if (!_rcOnly) return;
             if (_rcHadMeta) PlayerPrefs.SetString("rostok.meta.v1", _rcMetaBackup); else PlayerPrefs.DeleteKey("rostok.meta.v1");
+            foreach(var key in new[]{"rostok.station.lesson.Grip","rostok.station.lesson.Gate","rostok.station.lesson.Water","rostok.notebook.seenAchievements","rostok.notebook.seenMissions"})
+                _rcLevelBackup[key]=(PlayerPrefs.HasKey(key),PlayerPrefs.GetInt(key));
             foreach (var pair in _rcLevelBackup)
                 if (pair.Value.exists) PlayerPrefs.SetInt(pair.Key, pair.Value.value); else PlayerPrefs.DeleteKey(pair.Key);
         }
@@ -60,6 +64,9 @@ namespace Rostok.Gameplay
         {
             yield return new WaitForSecondsRealtime(1.4f);
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-rostokM5Quick") >= 0) { yield return RunM5Quick(); yield break; }
+            if (Array.IndexOf(args, "-rostokM5A") >= 0) { yield return RunM5Addendum(); yield break; }
+            if (Array.IndexOf(args, "-rostokM5") >= 0) { yield return RunM5(); yield break; }
             if (Array.IndexOf(args, "-rostokRcIntros") >= 0) { yield return RcIntrosOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcSelection") >= 0) { yield return RcSelectionOnly(); yield break; }
             if (Array.IndexOf(args, "-rostokRcTutorial") >= 0) { yield return RcTutorialOnly(); yield break; }

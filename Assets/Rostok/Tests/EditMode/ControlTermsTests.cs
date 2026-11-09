@@ -5,14 +5,14 @@ namespace Rostok.Tests
 {
     public class ControlTermsTests
     {
-        [Test] public void BothVocabularies_HaveSevenMatchingLessons()
+        [Test] public void BothVocabularies_HaveFiveLessonsWithPauseFallback()
         {
             foreach (var t in new[] { ControlTerms.Emg, ControlTerms.Pattern, ControlTerms.EmgMoving, ControlTerms.Pattern2 })
             {
-                Assert.AreEqual(7, t.Lessons.Count);
-                for (int i = 0; i < 7; i++)
+                Assert.AreEqual(5, t.Lessons.Count);
+                for (int i = 0; i < 5; i++)
                 {
-                    Assert.AreEqual(ControlTerms.Emg.Lessons[i].Kind, t.Lessons[i].Kind);
+                    if(i!=3)Assert.AreEqual(ControlTerms.Emg.Lessons[i].Kind, t.Lessons[i].Kind);
                     Assert.IsFalse(string.IsNullOrEmpty(t.Lessons[i].Instruction));
                     Assert.IsFalse(string.IsNullOrEmpty(t.Lessons[i].Praise));
                 }
@@ -31,8 +31,8 @@ namespace Rostok.Tests
         {
             foreach (var terms in new[] { ControlTerms.Emg, ControlTerms.Pattern, ControlTerms.EmgMoving, ControlTerms.Pattern2 })
             {
-                Assert.AreEqual(LessonKind.Grip, terms.Lessons[5].Kind);
-                Assert.AreEqual("Смена режима", terms.Lessons[5].Title);
+                Assert.IsFalse(terms.Lessons.Exists(l=>l.Kind==LessonKind.Grip));
+                Assert.IsTrue(terms.Lessons.Exists(l=>l.Id=="deliver"));
                 Assert.IsFalse(string.IsNullOrEmpty(terms.GripForceHint));
                 foreach (var text in AllCopy(terms))
                 {
@@ -42,6 +42,18 @@ namespace Rostok.Tests
             }
         }
 
+        [Test] public void MirroringNamesPhysicalSidesAndKeepsWordsIntact() {
+            var original=ControlTerms.Current;bool mirror=ControlTerms.GaugeMirrored;
+            try {
+                ControlTerms.Current=ControlTerms.Emg;ControlTerms.GaugeMirrored=true;
+                Assert.That(ControlTerms.Current.Lessons[0].Title,Is.EqualTo("Вверх"));
+                Assert.That(ControlTerms.Current.Lessons[0].Channel,Is.EqualTo(ControlState.Up));
+                Assert.That(ControlTerms.Current.Lessons[1].Title,Is.EqualTo("Вниз"));
+                Assert.That(ControlTerms.Current.CleanAchievementText,Does.Contain("Пройди"));
+                Assert.That(ControlTerms.Current.CoContractionChoices[1],Is.EqualTo("Приоритет правой колбы"));
+                Assert.That(ControlTerms.HoldBand(1),Does.Contain("правую"));
+            } finally {ControlTerms.Current=original;ControlTerms.GaugeMirrored=mirror;}
+        }
         static System.Collections.Generic.IEnumerable<string> AllCopy(ControlTerms terms)
         {
             foreach (var field in typeof(ControlTerms).GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
@@ -72,10 +84,10 @@ namespace Rostok.Tests
                 ControlTerms.Current = ControlTerms.Pattern;
                 var runner = new TutorialRunner();
                 ControlTerms.Current = ControlTerms.Emg;
-                Assert.AreEqual("Два жеста", runner.Lessons[0].Title);
+                Assert.AreEqual("Вверх", runner.Lessons[0].Title);
                 Assert.AreNotSame(ControlTerms.Pattern.Lessons, runner.Lessons);
                 Assert.AreNotSame(ControlTerms.Pattern.Lessons[0], runner.Lessons[0]);
-                Assert.AreEqual("Две мышцы", new TutorialRunner().Lessons[0].Title);
+                StringAssert.Contains("Напряги",new TutorialRunner().Lessons[0].Instruction);
             }
             finally { ControlTerms.Current = before; }
         }

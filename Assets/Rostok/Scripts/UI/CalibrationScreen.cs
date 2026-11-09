@@ -79,7 +79,7 @@ namespace Rostok.UI
             _steps.Add(emulator);
             _steps.style.display = DisplayStyle.Flex; _measurement.style.display = DisplayStyle.None;
             _hint.text = ControlTerms.Current.CalibrationNavigation; _backHint.text = ControlTerms.Current.BackHint;
-            SetChoices("Начать замер, 7 секунд", Begin,
+            SetChoices("Начать замер", Begin,
                 _allowWithoutMeasurement ? "Без замера, сразу к обучению" : null, Finish);
             _scroll.scrollOffset = Vector2.zero;
         }
@@ -164,7 +164,7 @@ namespace Rostok.UI
             _readings.text = "";
             if (!Session.HasUsableRange)
             {
-                _detail.text = "Не хватило разницы с покоем. Пороги остались прежними.";
+                _detail.text = "Колбы почти не изменились. Повтори замер с напряжением мышц.";
                 SetChoices("Измерить ещё раз", Begin, _allowWithoutMeasurement ? "Без замера, сразу к обучению" : null, Finish);
                 return;
             }

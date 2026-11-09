@@ -11,7 +11,7 @@ namespace Rostok.UI
     /// Сам 2D-слой минимален — основное происходит в 3D-сцене.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
-    public sealed class UiRoot : MonoBehaviour
+    public sealed partial class UiRoot : MonoBehaviour
     {
         static PanelSettings _panel;
         static Texture2D _scrimLeft, _scrimRight, _scrimTop, _scrimBottom;
@@ -190,10 +190,7 @@ namespace Rostok.UI
 
         public void Toast(string text, bool coActivation = false, float seconds = 2.4f)
         {
-            _toast.text = text;
-            _toast.EnableInClassList("toast--lilac", coActivation);
-            _toast.AddToClassList("toast--visible");
-            _toastUntil = Time.unscaledTime + seconds;
+            Notify(text, null, seconds, -1f, coActivation);
         }
 
         Rect _lastSafe;
@@ -211,6 +208,7 @@ namespace Rostok.UI
             Safe.style.right = (Screen.width - safe.xMax) * kx;
             Safe.style.top = (Screen.height - safe.yMax) * ky;   // safeArea считается от нижнего края
             Safe.style.bottom = safe.yMin * ky;
+            LayoutNotification();
         }
 
         void Update()
@@ -223,8 +221,8 @@ namespace Rostok.UI
             {
                 _connectionOverlay.BringToFront();
                 _connectionOverlay.Q<Button>().text = RostokApp.Instance.Host.Active ? "Вернуться в приложение" : "Продолжить с эмулятором";
-                _connectionText.text = connection.Holding ? "Нет сигнала от датчиков. Проверь браслет, игра продолжится сама."
-                    : $"Сигнал вернулся. Продолжим через {Mathf.CeilToInt(connection.ResumeRemaining)} с.";
+                _connectionText.text = connection.Holding ? "Нет сигнала. Проверь подключение датчиков, чтобы продолжить игру."
+                    : $"Сигнал вернулся. Игра сейчас продолжится.";
             }
             if (_toastUntil > 0 && Time.unscaledTime > _toastUntil)
             {

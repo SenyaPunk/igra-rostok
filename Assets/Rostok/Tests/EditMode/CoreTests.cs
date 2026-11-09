@@ -228,6 +228,7 @@ namespace Rostok.Tests
                     case LessonKind.Explore: raw = (guard % 120) < 30 ? new SignalFrame(0.5f, 0) : (guard % 120) < 60 ? SignalFrame.Rest : (guard % 120) < 90 ? new SignalFrame(0, 0.5f) : SignalFrame.Rest; break;
                     case LessonKind.ReachHeight: raw = System.Math.Abs(tut.TargetY - y) > 0.2f ? (tut.TargetY > y ? new SignalFrame(0.6f, 0) : new SignalFrame(0, 0.6f)) : SignalFrame.Rest; break;
                     case LessonKind.HoldRest: raw = SignalFrame.Rest; break;
+                    case LessonKind.CoActivationDemo: raw=lessonClock<2.2f?new SignalFrame(.8f,.8f):SignalFrame.Rest;break;
                     case LessonKind.HoldBand: raw = l.Channel == ControlState.Up ? new SignalFrame((profile.BandMin + profile.BandMax) / 2f, 0) : new SignalFrame(0, (profile.BandMin + profile.BandMax) / 2f); break;
                     case LessonKind.Grip:
                         raw = tut.GripActive ? new SignalFrame(0, .58f) : l.UseHoverEntry ? SignalFrame.Rest
@@ -261,13 +262,11 @@ namespace Rostok.Tests
             tut.Step(correct, 0f, .1f, profile);
             tut.Advance(0f);
             Assert.IsNull(tut.LastReaction, "Новый урок сбрасывает реакцию");
-            tut.Step(correct, 0f, .3f, profile);
-            Assert.IsNull(tut.LastReaction, "До смены режима одиночный канал не начинает хват");
-            var both = new ProcessedSignal(.6f, .6f, true, true, ControlState.Both, .6f, .6f);
-            tut.Step(both, 0f, .2f, profile);
-            Assert.IsNull(tut.LastReaction, "Короткая команда подтверждается по отпусканию");
-            tut.Step(rest, 0f, .1f, profile);
-            Assert.AreEqual(.6f, tut.LastReaction.Value, .00001f);
+            tut.Step(correct,0f,.3f,profile);
+            Assert.IsNull(tut.LastReaction,"Нужна правая колба");
+            var gripSignal=new ProcessedSignal(0,.525f,false,true,ControlState.Down,0,.525f);
+            tut.Step(gripSignal,0f,.1f,profile);
+            Assert.AreEqual(.4f,tut.LastReaction.Value,.00001f);
 
         }
 
@@ -279,7 +278,7 @@ namespace Rostok.Tests
             Assert.LessOrEqual(tut.TargetY, 3.95f, "Кольцо не должно уходить выше станции");
             var up = new ProcessedSignal(0.6f, 0, true, false, ControlState.Up, 0.6f, 0);
             bool done = false;
-            for (int i = 0; i < 120 && !done; i++) done = tut.Step(up, 3.95f, 1f / 60f, DifficultyProfile.For(DifficultyLevel.Normal)) == TutorialEvent.LessonCompleted;
+            for (int i = 0; i < 120 && !done; i++) done = tut.Step(new ProcessedSignal(0,0,false,false,ControlState.Rest,0,0), 3.95f, 1f / 60f, DifficultyProfile.For(DifficultyLevel.Normal)) == TutorialEvent.LessonCompleted;
             Assert.IsTrue(done, "Урок «Вверх» должен проходиться, даже если робот начал высоко");
             lessons[0] = new Lesson { Id = "down", Kind = LessonKind.ReachHeight, Channel = ControlState.Down, TargetOffset = -1.6f };
             tut = new TutorialRunner(lessons) { MinTargetY = 1.25f, MaxTargetY = 3.95f };
@@ -287,7 +286,7 @@ namespace Rostok.Tests
             Assert.GreaterOrEqual(tut.TargetY, 1.25f, "Кольцо не должно уходить ниже станции");
             var down = new ProcessedSignal(0, 0.6f, false, true, ControlState.Down, 0, 0.6f);
             done = false;
-            for (int i = 0; i < 120 && !done; i++) done = tut.Step(down, 1.25f, 1f / 60f, DifficultyProfile.For(DifficultyLevel.Normal)) == TutorialEvent.LessonCompleted;
+            for (int i = 0; i < 120 && !done; i++) done = tut.Step(new ProcessedSignal(0,0,false,false,ControlState.Rest,0,0), 1.25f, 1f / 60f, DifficultyProfile.For(DifficultyLevel.Normal)) == TutorialEvent.LessonCompleted;
             Assert.IsTrue(done, "Урок «Вниз» должен проходиться, даже если робот начал низко");
         }
 

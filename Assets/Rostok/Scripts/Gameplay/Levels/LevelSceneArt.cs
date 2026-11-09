@@ -10,7 +10,7 @@ namespace Rostok.Gameplay.Levels
     public sealed partial class LevelWorldView
     {
         public Texture2D SeedsBackdrop, WaterBackdrop, HeartBackdrop;
-        Transform _paintedBackdrop, _atmosphere, _routeArt, _contactShadow;
+        Transform _paintedBackdrop, _routeArt, _contactShadow;
         public CorridorView Corridor { get; private set; }
         Material _contactShadowMaterial;
         public void SetRouteVisible(bool visible) { if (_routeArt) _routeArt.gameObject.SetActive(visible); }
@@ -33,37 +33,24 @@ namespace Rostok.Gameplay.Levels
 
         void MakeSceneArt(bool channels, bool heart)
         {
-            var tint = channels ? new Color(.8f,.91f,1f) : heart ? new Color(1f,.95f,.84f) : new Color(1f,.99f,.97f);
             var backdrop = channels ? WaterBackdrop : heart ? HeartBackdrop : SeedsBackdrop;
             if (!backdrop) backdrop = PaintedBackground;
-            var material = new Material(BackgroundTemplate) { name = "Нарисованная оранжерея" };
-            material.SetTexture("_BaseMap", backdrop); material.SetColor("_BaseColor", tint); _ownedMaterials.Add(material);
+            var distantShader=Shader.Find("Rostok/DistantBackdrop");
+            var material = distantShader ? new Material(distantShader) : new Material(BackgroundTemplate);
+            material.name="Нарисованная оранжерея: только дальний план";
+            material.SetTexture("_BaseMap", backdrop); if(material.HasProperty("_BaseColor"))material.SetColor("_BaseColor", Color.white); _ownedMaterials.Add(material);
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(go.GetComponent<Collider>());
             go.name = "Живописные арки и сад"; go.transform.SetParent(_mechanics, false);
             go.transform.localPosition = new Vector3(10,7,29); go.transform.localScale = new Vector3(90,50.6f,1);
             var renderer = go.GetComponent<MeshRenderer>(); renderer.sharedMaterial = material; renderer.shadowCastingMode = ShadowCastingMode.Off;
             _paintedBackdrop = go.transform;
-            // A vertex-alpha veil hides the floor / painted garden join, while the arches remain visible.
-            var fog = new Mesh { name = "Мягкий стык сада" };
-            var v = new List<Vector3>(); var c = new List<Color>(); var t = new List<int>();
-            float[] heights = { -1f, .2f, 1.4f, 3.1f, 5f };
-            float[] alpha = { 1f, .8f, .3f, .06f, 0f };
-            for (int i=0; i<heights.Length; i++)
-            {
-                v.Add(new Vector3(-45,heights[i],0)); v.Add(new Vector3(45,heights[i],0));
-                c.Add(new Color(1,1,1,alpha[i])); c.Add(new Color(1,1,1,alpha[i]));
-                if(i>0) { int k=i*2; t.AddRange(new[]{k-2,k,k-1,k-1,k,k+1}); }
-            }
-            fog.SetVertices(v); fog.SetColors(c); fog.SetTriangles(t,0); fog.RecalculateNormals(); _ownedMeshes.Add(fog);
-            var veil = new GameObject("Туман у основания арок"); veil.transform.SetParent(_mechanics,false); veil.transform.localPosition=new Vector3(10,0,15);
-            veil.AddComponent<MeshFilter>().sharedMesh=fog;
-            var fogColor = channels ? new Color(.59f,.76f,.81f,.58f) : heart ? new Color(.8f,.76f,.64f,.48f) : new Color(.76f,.79f,.71f,.48f);
-            veil.AddComponent<MeshRenderer>().sharedMaterial=SceneTransparent("Садовая дымка",fogColor); _atmosphere=veil.transform;
+            // Only the painted garden (z=29) is softened by its own shader.
+            // No translucent layer is placed in front of architecture or gameplay.
             var volume = new GameObject("Цвет комнаты").AddComponent<Volume>(); volume.transform.SetParent(_mechanics,false);
             volume.isGlobal=true; volume.priority=10; _roomProfile=ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile=_roomProfile;
-            var adjust=_roomProfile.Add<ColorAdjustments>(true); adjust.postExposure.Override(channels ? 0f : heart ? .02f : .06f);
-            adjust.colorFilter.Override(channels ? new Color(.83f,.95f,1) : heart ? new Color(1,.97f,.9f) : new Color(1,1f,.97f));
-            adjust.contrast.Override(8f); adjust.saturation.Override(8f);
+            var adjust=_roomProfile.Add<ColorAdjustments>(true); adjust.postExposure.Override(channels ? -.35f : heart ? .02f : .06f);
+            adjust.colorFilter.Override(channels ? Color.white : heart ? new Color(1,.97f,.9f) : new Color(1,1f,.97f));
+            adjust.contrast.Override(channels ? 0f : 8f); adjust.saturation.Override(8f);
             if(RenderSettings.sun)
             {
                 RenderSettings.sun.intensity=channels ? 1.85f : heart ? 2.05f : 2.1f;
@@ -75,12 +62,20 @@ namespace Rostok.Gameplay.Levels
             RenderSettings.ambientGroundColor=new Color(.3f,.4f,.29f);
         }
 
+        void QuietBackground()
+        {
+            // Deliberately leave all kit materials intact. Walls, arches, shelves and
+            // plants are near scenery, even when their bounds extend past z=4.
+            // The distant picture has a dedicated mild, neutral shader instead.
+        }
+
         void MakeRouteArt(LevelSpec spec, DifficultyProfile profile)
         {
             _routeArt = new GameObject("Лётный коридор").transform;
             _routeArt.SetParent(_mechanics, false);
             Corridor = _routeArt.gameObject.AddComponent<CorridorView>();
             Corridor.Depth = .25f;
+            Corridor.HalfHeightAt=spec.CorridorHalfHeightAt;
             // CorridorView owns geometry and vertex colours; this disabled renderer supplies its material template.
             var edge = new GameObject("Материал коридора").AddComponent<LineRenderer>();
             edge.transform.SetParent(_routeArt, false);
@@ -120,7 +115,6 @@ namespace Rostok.Gameplay.Levels
         {
             float x=SceneCamera ? SceneCamera.transform.position.x-transform.position.x+9 : sim.Flight.X+9;
             if(_paintedBackdrop){var p=_paintedBackdrop.localPosition;p.x=x;_paintedBackdrop.localPosition=p;}
-            if(_atmosphere){var p=_atmosphere.localPosition;p.x=x;_atmosphere.localPosition=p;}
             UpdateCorridor(sim, 0f);
             if(_contactShadow)
             {

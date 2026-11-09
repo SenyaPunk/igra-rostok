@@ -93,7 +93,7 @@ namespace Rostok.Gameplay.Levels
             {
                 _deliveryStart = Robot.transform.position; _deliveryAge = 0f; _gripDelivered = true;
                 for (int i = 0; i < sim.Result.SeedsCollected; i++)
-                    _deliverySeeds.Add(Sphere("Семя в приёмник", _deliveryStart - _mechanics.position,
+                    _deliverySeeds.Add(Sphere("Доставь семя в приёмник", _deliveryStart - _mechanics.position,
                         new Vector3(.16f, .22f, .14f), _brass, _mechanics));
             }
             if (_gripDelivered)

@@ -2,9 +2,9 @@ namespace Rostok.Core.Levels
 {
     public sealed class LevelResult
     {
-        public float Time;
+        public float Time, FirstStationSeconds;
         public float Channel1Seconds, Channel2Seconds, BothSeconds, RestSeconds;
-        public int Score, AnchorsGrabbed;
+        public int Score, AnchorsGrabbed, CleanHolds, AssistedStations;
         public float Channel1Fraction => Channel1Seconds + Channel2Seconds > 0f ? Channel1Seconds / (Channel1Seconds + Channel2Seconds) : 0.5f;
         public int SeedsLost;
         public int SeedsGripped, CapsuleCracks, CapsulesMissed;
@@ -23,6 +23,7 @@ namespace Rostok.Core.Levels
             Stars = 1;
             if (completion >= 0.65f && faults <= 8) Stars = 2;
             if (completion >= 0.90f && faults <= 2 && (FlowersWatered == 0 || WateringAccuracy >= 0.8f)) Stars = 3;
+            if (AssistedStations > 0) Stars = 1;
         }
     }
 }

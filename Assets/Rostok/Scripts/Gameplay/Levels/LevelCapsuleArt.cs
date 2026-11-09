@@ -12,7 +12,7 @@ namespace Rostok.Gameplay.Levels
         enum CapsuleVisualState { Ready, Cracked, Absorbing, Taken }
         sealed class CapsuleStationArt
         {
-            public Transform Root, Capsule, Target, Cracks;
+            public Transform Root, Capsule, Target, Cracks, EmptyJar, Lid;
             public LineRenderer Halo, Progress;
             public WorldHintIcon Hint;
             public Material SeedMaterial;
@@ -37,7 +37,7 @@ namespace Rostok.Gameplay.Levels
             ArtClearCapsuleStations();
             _capsuleGlass=SceneTransparent("Капсула: мятное стекло набора",new Color(.48f,.84f,.75f,.26f));
             _capsuleHalo=SceneTransparent("Капсула: мягкий круг зоны",new Color(.4f,1f,.77f,.22f));
-            _capsuleCrackMaterial=Mat("Капсула: тонкая трещина стекла",new Color(.07f,.25f,.2f),.15f,.6f);
+            _capsuleCrackMaterial=Mat("Капсула: тонкая трещина стекла",new Color(.1f,.65f,.85f),.15f,.6f);
             _capsuleShardMaterial=SceneTransparent("Капсула: осколки мятного стекла",new Color(.68f,.96f,.9f,.68f));
             _capsuleFlashMaterial=SceneTransparent("Капсула: короткая вспышка в корпусе",new Color(1f,.87f,.4f,.9f));
             _capsuleShards=ArtDynamicMesh("Осколки капсул: общий лёгкий меш",_capsuleShardMaterial);
@@ -76,7 +76,7 @@ namespace Rostok.Gameplay.Levels
                 var cracks=new GameObject("Трещины на стекле").transform;cracks.SetParent(capsule,false);
                 for(int c=0;c<3;c++)
                 {
-                    var line=ArtLine("Разветвленная трещина",cracks,_capsuleCrackMaterial,.015f,5);
+                    var line=ArtLine("Разветвленная трещина",cracks,_capsuleCrackMaterial,.034f,5);
                     float x=(c-1)*jarWidth*.21f;
                     for(int p=0;p<5;p++)line.SetPosition(p,new Vector3(x+Mathf.Sin(p*2.2f+c)*jarWidth*.065f,jarHeight*(.18f+p*.14f),-jarWidth*.51f));
                 }
@@ -87,9 +87,38 @@ namespace Rostok.Gameplay.Levels
                 var progress=ArtLine("Прогресс мягкого хвата",root,_capsuleHalo,.065f,0);progress.transform.localPosition=halo.transform.localPosition;
                 var hint=root.gameObject.AddComponent<WorldHintIcon>();hint.Target=target;hint.Icon=HintIcons.Grip;
                 hint.Offset=new Vector3(.4f,jarHeight*.55f+.14f,-.1f);hint.Size=48;
-                _capsuleStations.Add(new CapsuleStationArt{Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
-                RegisterArtSupport(root,false,"Большая банка на низком круглом доке набора");
+                var empty=Instantiate(jar,root);empty.name="Пустой стакан с открывающейся крышкой";empty.transform.position=jar.transform.position;
+                foreach(var r in empty.GetComponentsInChildren<Renderer>())if(r.name.Contains("Contents")||r.name.Contains("Emblem"))r.gameObject.SetActive(false);
+                var lid=MakeCapsuleLid(empty.transform);empty.SetActive(false);
+                _capsuleStations.Add(new CapsuleStationArt{EmptyJar=empty.transform,Lid=lid,Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
+                // Match the visible jar to the Core ring; a pedestal still reaches the real floor.
+                float lift=Point(spot.X,spot.Y+LevelSimulation.GripHoverOffset).y-.7f-target.position.y;
+                root.localPosition+=Vector3.up*Mathf.Max(0f,lift);
+                float support=root.localPosition.y;
+                if(support>.02f)Shape(PrimitiveType.Cylinder,"Опора капсулы до пола",new Vector3(0,-support*.5f,.1f),new Vector3(.2f,support*.5f,.2f),_brass,root);
+                RegisterArtSupport(root,false,"Банка на опоре у кольца стыковки");
             }
+        }
+
+        Transform MakeCapsuleLid(Transform jar)
+        {
+            var caps=ArtFixtureGeometry.Named(jar,"_Caps");if(!caps)return null;
+            var filter=caps.GetComponent<MeshFilter>();var source=filter.sharedMesh;
+            var top=new List<int>();var bottom=new List<int>();var vertices=source.vertices;var indices=source.triangles;
+            var capBounds=caps.bounds;float split=capBounds.center.y;
+            for(int i=0;i<indices.Length;i+=3)
+            {
+                float y=(caps.transform.TransformPoint(vertices[indices[i]]).y+caps.transform.TransformPoint(vertices[indices[i+1]]).y+caps.transform.TransformPoint(vertices[indices[i+2]]).y)/3f;
+                var list=y>split?top:bottom;list.Add(indices[i]);list.Add(indices[i+1]);list.Add(indices[i+2]);
+            }
+            var lower=Instantiate(source);lower.name="Латунное основание банки";lower.triangles=bottom.ToArray();lower.RecalculateBounds();filter.sharedMesh=lower;_ownedMeshes.Add(lower);
+            var upper=Instantiate(source);upper.name="Латунная крышка банки";upper.triangles=top.ToArray();upper.RecalculateBounds();_ownedMeshes.Add(upper);
+            var pivot=new GameObject("Шарнир крышки банки").transform;pivot.SetParent(jar,false);
+            pivot.position=new Vector3(capBounds.center.x,capBounds.max.y,capBounds.max.z);
+            var lid=new GameObject("Крышка из той же банки",typeof(MeshFilter),typeof(MeshRenderer));lid.transform.SetParent(caps.transform.parent,false);
+            lid.transform.localPosition=caps.transform.localPosition;lid.transform.localRotation=caps.transform.localRotation;lid.transform.localScale=caps.transform.localScale;
+            lid.GetComponent<MeshFilter>().sharedMesh=upper;lid.GetComponent<MeshRenderer>().sharedMaterials=caps.sharedMaterials;lid.transform.SetParent(pivot,true);
+            return pivot;
         }
 
         float CapsuleRobotHeight()
@@ -176,6 +205,12 @@ namespace Rostok.Gameplay.Levels
                 int count=Mathf.Max(2,Mathf.CeilToInt(64*art.ProgressValue));art.Progress.positionCount=count;
                 for(int p=0;p<count;p++){float a=Mathf.PI*.5f-p/(float)(count-1)*Mathf.PI*2*art.ProgressValue;art.Progress.SetPosition(p,new Vector3(Mathf.Cos(a)*.94f,Mathf.Sin(a)*.94f,0));}
             }
+            if(art.EmptyJar)
+            {
+                bool empty=art.State==CapsuleVisualState.Taken||(art.State==CapsuleVisualState.Absorbing&&art.Age>.12f);
+                art.EmptyJar.gameObject.SetActive(empty);
+                if(art.Lid)art.Lid.localRotation=Quaternion.AngleAxis(Mathf.SmoothStep(0,112f,Mathf.Clamp01(art.Age/.35f)),Vector3.right);
+            }
             if(art.State==CapsuleVisualState.Ready)
             {
                 art.Capsule.gameObject.SetActive(true);art.Capsule.localPosition=art.CapsuleHome;
@@ -187,9 +222,9 @@ namespace Rostok.Gameplay.Levels
             {
                 art.SeedMaterial.SetColor("_EmissionColor",Color.black);
                 float grow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1f,1.5f,art.Age));
-                bool initial=art.Age<.42f;
+                bool initial=art.Age<.65f;
                 art.Cracks.gameObject.SetActive(initial);art.Capsule.gameObject.SetActive(initial||grow>0);
-                float scale=initial?Mathf.Lerp(1,.83f,art.Age/.42f):grow;
+                float scale=initial?Mathf.Lerp(1,.83f,art.Age/.65f):grow;
                 art.Capsule.localScale=Vector3.one*Mathf.Max(.001f,scale);art.Capsule.localPosition=art.CapsuleHome+Vector3.down*(1-grow)*(initial?0:.24f);
                 if(art.Age>=1.5f){art.State=CapsuleVisualState.Ready;art.Cracks.gameObject.SetActive(false);art.Hint.Visible=true;}
             }
@@ -210,12 +245,12 @@ namespace Rostok.Gameplay.Levels
             foreach(var art in _capsuleStations)
             {
                 if(art.State!=CapsuleVisualState.Cracked||art.Age>.9f)continue;
-                for(int p=0;p<14;p++)
+                for(int p=0;p<24;p++)
                 {
                     float t=art.Age,angle=p*2.399963f;
                     Vector3 centre=art.Root.localPosition+art.CapsuleHome+new Vector3(0,art.JarHeight*.5f,-art.JarHeight*.35f);
-                    Vector3 point=centre+new Vector3(Mathf.Cos(angle)*t*.65f,Mathf.Sin(angle)*t*.6f-1.5f*t*t,Mathf.Sin(p*3.7f)*t*.25f);
-                    float size=.04f*(1f-t/.95f);int k=_artVertices.Count;
+                    Vector3 point=centre+new Vector3(Mathf.Cos(angle)*t*2.2f,Mathf.Sin(angle)*t*1.4f-1.5f*t*t,Mathf.Sin(p*3.7f)*t*.25f);
+                    float size=.085f*(1f-t/.95f);int k=_artVertices.Count;
                     _artVertices.Add(point+Vector3.up*size);_artVertices.Add(point+new Vector3(-size,-size*.55f,0));_artVertices.Add(point+new Vector3(size,-size*.3f,0));
                     for(int i=0;i<3;i++){_artColors.Add(new Color32(255,255,255,(byte)(255*(1-t/.95f))));_artUvs.Add(i==0?Vector2.up:i==1?Vector2.zero:Vector2.right);}
                     _artIndices.Add(k);_artIndices.Add(k+1);_artIndices.Add(k+2);

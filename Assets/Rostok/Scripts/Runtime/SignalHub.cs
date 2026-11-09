@@ -34,6 +34,7 @@ namespace Rostok.Runtime
 
         public void Configure(GameSettings settings)
         {
+            ControlTerms.GaugeMirrored = settings.HealthyHand == HealthyHand.Left;
             ControlTerms.Current = ControlTerms.For(settings.Source, settings.PatternGestures, settings.CoContraction);
             bool externalSource = Source != null && Source != Emulator && Source != PatternStream && settings.Source == _configuredSource;
             _configuredSource = settings.Source;

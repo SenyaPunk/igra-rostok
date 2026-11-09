@@ -47,6 +47,8 @@ namespace Rostok.Gameplay
         Action _pending;
         bool _visible = true;
 
+        void Awake() { if (!GetComponent<MenuSignPointerInput>()) gameObject.AddComponent<MenuSignPointerInput>(); }
+
         public void Build(IList<MenuEntry> entries)
         {
             foreach (var s in _signs) if (s) Destroy(s.gameObject);
@@ -138,7 +140,7 @@ namespace Rostok.Gameplay
         /// <summary>Касание таблички (для сопровождающего, если разрешено).</summary>
         public void Tap(int index)
         {
-            if (!RostokApp.Instance.Settings.Accessibility.TouchMenus || _pendingAction >= 0f) return;
+            if (!_visible || index < 0 || index >= _entries.Count || !RostokApp.Instance.Settings.Accessibility.TouchMenus || _pendingAction >= 0f) return;
             Select(index);
             ConfirmCurrent();
         }

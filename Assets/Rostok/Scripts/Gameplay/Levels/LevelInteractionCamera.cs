@@ -39,15 +39,15 @@ namespace Rostok.Gameplay.Levels
             if (!FollowCamera || !SceneCamera || !Robot) return;
             _cameraRobotRenderers = Robot.GetComponentsInChildren<Renderer>();
             FollowCamera.ResetInteraction();
-            // Leave a margin above the requested 90px at 1080p. Geometry, rather than a
+            // Leave a margin above the requested 110px at 1080p. Geometry, rather than a
             // fixed distance, keeps both aspect ratios and the authored robot scale honest.
-            _flightCameraHeight = Mathf.Max(.25f, RobotCameraBounds.size.y) / .097f;
+            _flightCameraHeight = Mathf.Max(.25f, RobotCameraBounds.size.y) / .118f;
             FollowCamera.VerticalFollow = .82f;
             FollowCamera.Offset.y = .02f;
             UpdateFlightCamera();
         }
 
-        void UpdateFlightCamera()
+        void UpdateFlightCamera(LevelSimulation sim = null)
         {
             float tan = Mathf.Tan(SceneCamera.fieldOfView * .5f * Mathf.Deg2Rad);
             float halfWidth = _flightCameraHeight * SceneCamera.aspect * .5f;
@@ -58,13 +58,17 @@ namespace Rostok.Gameplay.Levels
             // The measured capture checks both conditions after the actual projection.
             ahead = Mathf.Min(ahead, halfWidth - margin);
             FollowCamera.Offset.x = ahead;
+            if(sim!=null) {
+                float next=Mathf.Min(_spec.FinishX,sim.Flight.X+speed*2f);
+                FollowCamera.BendY=Mathf.Clamp((_spec.Route.CenterAt(next)-_spec.Route.CenterAt(sim.Flight.X))*.12f,-.24f,.24f);
+            }
             FollowCamera.Offset.z = -_flightCameraHeight / (2f * tan);
         }
 
         public void SyncInteractionCamera(LevelSimulation sim, float dt)
         {
             if (!FollowCamera || !SceneCamera || !Robot || sim == null) return;
-            UpdateFlightCamera();
+            UpdateFlightCamera(sim);
             Bounds robot = RobotCameraBounds;
             bool active = false;
             int grip = sim.ActiveGripIndex;
@@ -86,7 +90,7 @@ namespace Rostok.Gameplay.Levels
             {
                 _cameraGate = gate;
                 var handle = GateHandleTarget(gate);
-                _cameraSubject = new Bounds(handle ? handle.position : GateDockPoint(gate), new Vector3(.65f,.68f,.35f)); active = true;
+                _cameraSubject = new Bounds(handle ? handle.position+Vector3.down*.4f : GateDockPoint(gate), new Vector3(1.4f,1.65f,.7f)); active = true;
             }
             else if (RobotAction == LevelRobotAction.GateRelease && _cameraGate >= 0)
                 active = true;
@@ -105,9 +109,17 @@ namespace Rostok.Gameplay.Levels
                 float tan = Mathf.Tan(SceneCamera.fieldOfView * .5f * Mathf.Deg2Rad);
                 // Frame the actor and the action surface together. The portal's far jambs,
                 // pot and stems can extend outside this shot; the hand and bloom stay legible.
-                float distance = Mathf.Max(group.size.y / (.72f * tan), group.size.x / (.82f * tan * SceneCamera.aspect));
+                float distance = Mathf.Max(group.size.y / (2f * .68f * tan), group.size.x / (2f * .68f * tan * SceneCamera.aspect));
                 distance += group.extents.z;
-                FollowCamera.SetInteraction(true, group.center, Mathf.Max(1.2f,distance));
+                float flightDistance=Mathf.Abs(FollowCamera.Offset.z);
+                distance=Mathf.Max(flightDistance*.82f,distance);
+                Vector3 center=group.center;
+                if(sim.FirstStation && sim.ActiveForceChannel>0) {
+                    bool left=(sim.ActiveForceChannel==1)^Rostok.Core.ControlTerms.GaugeMirrored;
+                    float halfWidth=distance*tan*SceneCamera.aspect;
+                    center.x += (left?1f:-1f)*halfWidth*.22f;
+                }
+                FollowCamera.SetInteraction(true, center, Mathf.Max(1.2f,distance));
             }
             else FollowCamera.SetInteraction(false, Vector3.zero, 1f);
         }

@@ -27,10 +27,48 @@ namespace Rostok.Core.Levels
                 case "water-channels": WaterChannels(spec); break;
                 default: GreenhouseHeart(spec); break;
             }
+            ArrangeRoomRhythm(spec);
             FlattenCapsuleApproaches(spec);
+            ConfigureStations(spec);
             return spec;
         }
 
+        static void ConfigureStations(LevelSpec s)
+        {
+            float hold=s.Difficulty==DifficultyLevel.Gentle?.8f:s.Difficulty==DifficultyLevel.Precise?1.6f:1.2f;
+            s.GripHoldSeconds=hold;s.FinaleHoldSeconds=hold;
+            int n=0;
+            foreach(var spot in s.GripSpots) {
+                spot.Radius=1.05f;
+                if(n>0)spot.Y=s.Route.CenterAt(spot.X)-LevelSimulation.GripHoverOffset+(n%2==0?1:-1)*Math.Max(1.25f,(s.Profile.CorridorHalfHeight-FlightModel.RobotRadius)*.9f);
+                SetBand(s,n,out spot.Min,out spot.Max);n++;
+            }
+            for(int i=0;i<s.Flowers.Count;i++) {var v=s.Flowers[i];v.HoldSeconds=hold;if(i>0&&i!=s.FinalFlowerIndex)v.Y+=(i%2==0?1:-1)*Math.Max(1.25f,(s.Profile.CorridorHalfHeight-FlightModel.RobotRadius)*.9f);SetBand(s,i+1,out v.Min,out v.Max);}
+            for(int i=0;i<s.Sluices.Count;i++){var v=s.Sluices[i];v.HoldSeconds=hold;SetBand(s,i+2,out v.Min,out v.Max);}
+        }
+        static void SetBand(LevelSpec s,int ordinal,out float min,out float max)
+        {
+            float midpoint=new[]{.43f,.66f,.32f,.54f}[ordinal%4];
+            float width=s.Difficulty==DifficultyLevel.Gentle?.34f:s.Difficulty==DifficultyLevel.Precise?.17f:.25f;
+            width*=new[]{1f,.85f,1.1f,.95f}[ordinal%4];
+            min=midpoint-width*.5f;max=midpoint+width*.5f;
+        }
+        static void ArrangeRoomRhythm(LevelSpec s)
+        {
+            s.Route=Route(s,80f,8f,.62f);
+            s.GripSpots.Clear();s.Flowers.Clear();s.Sluices.Clear();s.Seeds.Clear();s.Currents.Clear();s.Sprinklers.Clear();
+            s.FinalFlowerIndex=-1;
+            string[] items=s.Id=="seed-hall"?new[]{"seed","flower","gate","seed","flower","seed","gate","seed","seed"}:
+                s.Id=="water-channels"?new[]{"seed","gate","flower","seed","gate","flower","seed","gate","flower"}:
+                new[]{"seed","flower","gate","seed","flower","gate","seed","flower","final"};
+            for(int i=0;i<items.Length;i++) {
+                float x=8f+i*8f;
+                var channel=i%2==0?ControlState.Down:ControlState.Up;
+                if(items[i]=="seed")s.GripSpots.Add(new GripSpot(x,s.Route.CenterAt(x)-LevelSimulation.GripHoverOffset){Channel=channel});
+                else if(items[i]=="gate")s.Sluices.Add(new Sluice(x,.3f,.6f,1.2f,channel));
+                else {s.Flowers.Add(new Flower(x,s.Route.CenterAt(x),.3f,.6f,1.2f){Channel=channel});if(items[i]=="final")s.FinalFlowerIndex=s.Flowers.Count-1;}
+            }
+        }
         // Средняя линия меняется на большей части пути: изоляция, переключение и точность нужны непрерывно.
         static FlightRoute Route(LevelSpec spec, float length, float interval, float slopeFraction = 0.7f)
         {
@@ -53,8 +91,10 @@ namespace Rostok.Core.Levels
         static void FlattenCapsuleApproaches(LevelSpec spec)
         {
             var points = new List<(float x, float y)>(spec.Route.Points);
-            foreach (var spot in spec.GripSpots)
+            for(int i=0;i<spec.GripSpots.Count;i++)
             {
+                var spot=spec.GripSpots[i];
+                if(i>0)continue;
                 float start = Math.Max(0f, spot.X - spot.Radius - spec.Profile.ForwardSpeed * 2f);
                 float end = Math.Min(spec.FinishX, spot.X + spot.Radius + .8f);
                 float center = spec.Route.CenterAt(spot.X);
@@ -70,7 +110,7 @@ namespace Rostok.Core.Levels
         static void SeedHall(LevelSpec s)
         {
             s.Title = "Семенной зал";
-            s.Objective = "Возьми семена мягким хватом и доставь их.";
+            s.Objective = "Собери семена и полей цветы";
             s.Route = Route(s, 118f, 8f);
             foreach (float x in new[] { 12f, 32f, 52f, 72f, 92f })
                 s.GripSpots.Add(new GripSpot(x, s.Route.CenterAt(x) - .8f));
@@ -81,7 +121,7 @@ namespace Rostok.Core.Levels
         static void WaterChannels(LevelSpec s)
         {
             s.Title = "Водяные каналы";
-            s.Objective = ControlTerms.Current.WaterObjective;
+            s.Objective = "Собери семена, открой шлюзы и полей цветы";
             s.Route = Route(s, 114f, 11f, 0.55f);
             s.GripSpots.Add(new GripSpot(10f, s.Route.CenterAt(10f) - .8f));
             for (int i = 0; i < 3; i++)
@@ -103,7 +143,7 @@ namespace Rostok.Core.Levels
         static void GreenhouseHeart(LevelSpec s)
         {
             s.Title = "Сердце оранжереи";
-            s.Objective = "Полей цветы и раскрой последний бутон.";
+            s.Objective = "Полей цветы и раскрой последний бутон";
             s.Route = Route(s, 112f, 11f);
             s.GripSpots.Add(new GripSpot(8f, s.Route.CenterAt(8f) - .8f));
             for (int i = 0; i < 4; i++)

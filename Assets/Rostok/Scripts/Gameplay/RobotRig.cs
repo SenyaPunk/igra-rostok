@@ -84,6 +84,7 @@ namespace Rostok.Gameplay
         GameObject _carried;
         GameObject _dropping; Vector3 _dropFrom, _dropTo, _dropScale; float _dropT = -1f; Transform _dropTarget;
 
+        public bool InputFrozen { get; set; }
         public Transform PayloadSocket => _payload;
         public Transform GripPoint => _gripPoint ? _gripPoint : _payload;
         public bool IsCelebrating => _celebrateT >= 0f;
@@ -321,7 +322,7 @@ namespace Rostok.Gameplay
         public void Flinch(Vector3 away)
         {
             _flinchDirection = away.sqrMagnitude > .001f ? away.normalized : -Forward.normalized;
-            _flinchTime = 0f;
+            _flinchTime = 0f;_blink=1f;
             _reachWeight = 0f;
             _hookTarget = null;
             Grip(false);
@@ -332,6 +333,7 @@ namespace Rostok.Gameplay
         /// <summary>Главный вызов каждый кадр.</summary>
         public void Apply(Vector3 worldPos, float verticalVelocity, ControlState state, float intensity, float dt)
         {
+            if(InputFrozen){state=ControlState.Rest;intensity=0f;verticalVelocity=0f;_shake=0f;}
             if (dt <= 0f) dt = 0.0001f;
             if (!_hasPos) { _pos = worldPos; _hasPos = true; }
             _pos = Vector3.Lerp(_pos, worldPos, 1f - Mathf.Exp(-dt * FollowSharpness));
@@ -348,16 +350,16 @@ namespace Rostok.Gameplay
             }
 
             bool rest = state == ControlState.Rest;
-            float bob = (rest ? 1f : 0.3f) * Mathf.Sin(_clock * 2.1f) * BobAmplitude;
+            float bob = (InputFrozen?0f:rest ? 1f : 0.3f) * Mathf.Sin(_clock * 2.1f) * BobAmplitude;
             Vector3 recoil = Vector3.zero;
             float recoilTilt = 0f;
             if (_flinchTime >= 0f)
             {
                 _flinchTime += dt;
-                float t = Mathf.Clamp01(_flinchTime / .5f);
+                float t = Mathf.Clamp01(_flinchTime / .32f);
                 float kick = Mathf.Sin(t * Mathf.PI) * (1f - t);
-                recoil = _flinchDirection * (.22f * kick);
-                recoilTilt = -13f * kick;
+                recoil = _flinchDirection * (.46f * kick);
+                recoilTilt = -23f * kick;
                 if (t >= 1f) _flinchTime = -1f;
             }
             _effortShown = Mathf.Lerp(_effortShown, _effortWeight, 1f - Mathf.Exp(-dt * 8f));
@@ -372,7 +374,7 @@ namespace Rostok.Gameplay
             Vector3 fwd = Forward.normalized;
             Vector3 pitchAxis = Vector3.Cross(Vector3.up, fwd);
             Body.localRotation = _body0;
-            Body.rotation = Quaternion.AngleAxis(spin + _stationHeading, Vector3.up) * Quaternion.AngleAxis(-_tilt + wobble + _effortPitch * _effortShown + recoilTilt, pitchAxis) * Quaternion.AngleAxis(wobble * 0.6f, fwd) * Body.rotation;
+            Body.rotation = Quaternion.AngleAxis(spin + _stationHeading, Vector3.up) * Quaternion.AngleAxis(-_tilt + wobble + (InputFrozen?0f:_effortPitch * _effortShown) + recoilTilt, pitchAxis) * Quaternion.AngleAxis(wobble * 0.6f, fwd) * Body.rotation;
             // Сжатие-растяжение с сохранением объёма.
             float sy = 1f + squash, sxz = 1f / Mathf.Sqrt(Mathf.Max(0.5f, sy));
             Body.localScale = new Vector3(_bodyScale0.x * sxz, _bodyScale0.y * sy, _bodyScale0.z * sxz);
@@ -395,6 +397,7 @@ namespace Rostok.Gameplay
             if (_nextBlink <= 0f) { _blink = 1f; _nextBlink = Random.Range(2.5f, 5.5f); }
             _blink = Mathf.MoveTowards(_blink, 0f, dt * 7f);
             float eyeY = 1f - Mathf.Sin(_blink * Mathf.PI) * 0.92f;
+            if(_flinchTime>=0f)eyeY=Mathf.Min(eyeY,.08f);
             eyeY = Mathf.Min(eyeY, 1f - _joy * 0.6f);
             if (_eyePivotL) _eyePivotL.localScale = new Vector3(1f, eyeY, 1f);
             if (_eyePivotR) _eyePivotR.localScale = new Vector3(1f, eyeY, 1f);

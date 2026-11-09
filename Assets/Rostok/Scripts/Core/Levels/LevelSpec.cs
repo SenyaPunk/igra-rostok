@@ -9,6 +9,8 @@ namespace Rostok.Core.Levels
     public sealed class GripSpot
     {
         public float X, Y, Radius;
+        public ControlState Channel=ControlState.Down;
+        public float Min=float.NaN, Max=float.NaN;
         public GripSpot(float x, float y, float radius = 1.3f) { X = x; Y = y; Radius = radius; }
     }
 
@@ -60,6 +62,7 @@ namespace Rostok.Core.Levels
     public sealed class Flower
     {
         public float X, Y, Min, Max, HoldSeconds;
+        public ControlState Channel=ControlState.Up;
         public Flower(float x, float y, float min, float max, float holdSeconds)
         { X = x; Y = y; Min = min; Max = max; HoldSeconds = holdSeconds; }
     }
@@ -101,6 +104,14 @@ namespace Rostok.Core.Levels
         public readonly List<Current> Currents = new List<Current>();
         public readonly List<Flower> Flowers = new List<Flower>();
         public readonly List<TimedCommand> FinalCommands = new List<TimedCommand>();
+        public float CorridorHalfHeightAt(float x)
+        {
+            float extra=0f;
+            for(int i=1;i<GripSpots.Count;i++)extra=Math.Max(extra,Pocket(x,GripSpots[i].X));
+            for(int i=1;i<Flowers.Count;i++)if(i!=FinalFlowerIndex)extra=Math.Max(extra,Pocket(x,Flowers[i].X));
+            return Profile.CorridorHalfHeight+extra;
+        }
+        static float Pocket(float x,float center) {float t=MathUtil.Clamp01((4f-Math.Abs(x-center))/2f);return .65f*t*t*(3f-2f*t);}
         public float FinishX => Route.Length;
         public float FinishY => Route.CenterAt(Route.Length);
         /// <summary>Доля расчётного времени, требующая изменения высоты или точного удержания команды.</summary>

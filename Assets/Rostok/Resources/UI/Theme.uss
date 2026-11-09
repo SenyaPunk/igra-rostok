@@ -265,7 +265,7 @@
     padding: 48px 56px 36px 92px;
     background-color: var(--paper);
     border-radius: 6px;
-    rotate: -1deg;
+    rotate: 0deg;
 }
 .has-pads .notebook { left: 190px; width: 760px; }
 .notebook__margin { position: absolute; left: 64px; top: 0; bottom: 0; width: 2px; background-color: rgba(184, 146, 90, 0.55); }
@@ -534,3 +534,16 @@
 .caption--schema .vine { width: 100%; }
 .caption--schema .caption__hint { font-size: 24px; }
 .large-text .caption--schema .caption__text { font-size: 34px; }
+
+/* M5: keep labels outside the glass and leave a stable paper margin for scrolling. */
+.gauge--force-muted { opacity: 0.55; }
+.gauge__num { margin-top: 8px; }
+.gauge__word { margin-top: 1px; font-size: 22px; }
+.gauge__mode { top: -64px; white-space: normal; }
+.notebook__hint { margin-top: 18px; padding-top: 8px; flex-shrink: 0; }
+.rows--scroll { margin-top: 4px; margin-bottom: 8px; }
+.masthead__line, .masthead__focus-text, .caption__text, .caption__hint {
+    background-color: rgba(9, 27, 21, .94); border-radius: 6px; padding: 8px 12px;
+}
+
+.gauge--force-muted .gauge__fill--idle { opacity: 0.8; }

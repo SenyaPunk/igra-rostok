@@ -85,7 +85,7 @@ namespace Rostok.Core
         public bool GripActive { get; private set; }
         public bool GripCracked => _capsuleRegrow > 0f;
         public int CapsulesCracked { get; private set; }
-        public float GripProgress => _grip?.Progress ?? 0f;
+        public float GripProgress => Progress;
         public float GripForce => _gripForce;
         public float GripEntryProgress => MathUtil.Clamp01(_hoverEntry / .8f);
         public bool GripPauseVisible => _modeGesture.VisiblePauseProgress > 0f;
@@ -106,14 +106,15 @@ namespace Rostok.Core
         /// <summary>Допустимый диапазон высоты цели (границы станции с запасом). Цель за границей сделала бы урок непроходимым.</summary>
         public float MinTargetY = float.NegativeInfinity;
         public float MaxTargetY = float.PositiveInfinity;
-        public const float HintDelay = 6f;
+        public const float HintDelay = 8f;
 
         // Explore
-        bool _sawUp, _sawDown;
         // CoActivationDemo: фаза 0 — ждём оба канала, 1 — ждём покой
         int _demoPhase;
         float _idle;
         float _lessonClock;
+        public float MinimumPresentationSeconds { get; set; }
+        public float PresentationElapsed => _lessonClock;
         bool _reactionTaken;
         public float? LastReaction { get; private set; }
 
@@ -121,6 +122,8 @@ namespace Rostok.Core
         {
             _lessons = lessons != null ? Snapshot(lessons) : DefaultLessons();
         }
+
+        public void MarkPauseOpened() {if(Current?.Id=="both"){_demoPhase=1;Progress=.5f;}}
 
         public void ResetModeCommand() { _modeGesture.Reset(); _grip?.InterruptContinuousHolds(); }
 
@@ -134,9 +137,9 @@ namespace Rostok.Core
         void StartLesson(float robotY)
         {
             Progress = 0f; BandSecondHalf = false; _bandProgress = 0f; HintVisible = false; _idle = 0f; _lessonClock = 0f; _reactionTaken = false; LastReaction = null;
-            _sawUp = _sawDown = false; _demoPhase = 0;
+            _demoPhase = 0;
             _modeGesture.Reset(); _grip = new SeedGripMechanic(GripBandMin, GripBandMax);
-            GripActive = false; _hoverEntry = _capsuleRegrow = _gripForce = 0f; CapsulesCracked = 0;
+            GripActive = Current?.Kind == LessonKind.Grip; _hoverEntry = _capsuleRegrow = _gripForce = 0f; CapsulesCracked = 0;
             var l = Current;
             if (l != null && l.Kind == LessonKind.ReachHeight)
             {
@@ -151,33 +154,32 @@ namespace Rostok.Core
             if (Finished || Current == null || !(dt > 0f)) return TutorialEvent.None;
             var l = Current;
             _lessonClock += dt;
+            
             bool satisfied = false;
             bool movingRight = false; // игрок делает что-то полезное (для таймера подсказки)
 
             switch (l.Kind)
             {
                 case LessonKind.Explore:
-                    if (s.State == ControlState.Up) _sawUp = true;
-                    if (s.State == ControlState.Down) _sawDown = true;
-                    movingRight = s.State == ControlState.Up || s.State == ControlState.Down;
-                    satisfied = _sawUp && _sawDown && s.State == ControlState.Rest;
-                    Progress = (_sawUp ? 0.5f : 0f) + (_sawDown ? 0.5f : 0f);
-                    if (satisfied) return Complete();
+                    satisfied = s.State == l.Channel;
+                    movingRight=satisfied;
+                    Progress=satisfied?Progress+dt/l.HoldSeconds:Progress;
+                    if(Progress>=1f)return Complete();
                     break;
 
                 case LessonKind.ReachHeight:
                     movingRight = s.State == l.Channel;
-                    satisfied = Math.Abs(robotY - TargetY) <= TargetTolerance || (l.TargetOffset > 0 ? robotY > TargetY : robotY < TargetY);
+                    satisfied = Math.Abs(robotY - TargetY) <= TargetTolerance && s.State==ControlState.Rest;
                     break;
 
                 case LessonKind.HoldRest:
-                    satisfied = s.State == ControlState.Rest;
+                    satisfied = s.State == ControlState.Rest && (l.Id!="both" || _demoPhase==1);
                     movingRight = satisfied;
                     break;
 
                 case LessonKind.HoldBand:
                 {
-                    float amp = l.Channel == ControlState.Up ? s.Smoothed1 : s.Smoothed2;
+                    float amp = l.Channel == ControlState.Up ? s.Intensity1 : s.Intensity2;
                     satisfied = s.State == l.Channel && amp >= profile.BandMin && amp <= profile.BandMax;
                     movingRight = satisfied;
                     if (!string.IsNullOrEmpty(l.SecondInstruction))
@@ -188,7 +190,7 @@ namespace Rostok.Core
                         if (_bandProgress >= 1f)
                         {
                             if (BandSecondHalf) return Complete();
-                            BandSecondHalf = true; _bandProgress = 0f;
+                            BandSecondHalf = true; _bandProgress = 0f; _lessonClock=0f;
                             l.Channel = l.Channel == ControlState.Up ? ControlState.Down : ControlState.Up;
                             l.Instruction = l.SecondInstruction; l.Hint = l.SecondHint;
                         }
@@ -230,43 +232,14 @@ namespace Rostok.Core
             return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
         }
 
-        TutorialEvent StepGrip(ProcessedSignal signal, float dt)
+        TutorialEvent StepGrip(ProcessedSignal signal,float dt)
         {
-            _gripForce = MathUtil.Clamp01(signal.Intensity2);
-            if (_capsuleRegrow > 0f)
-            {
-                _capsuleRegrow = Math.Max(0f, _capsuleRegrow - dt);
-                _modeGesture.Reset(); _hoverEntry = 0f;
-                TrackIdle(false, dt, signal);
-                return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
-            }
-            bool entered = false;
-            var command = _modeGesture.Step(signal.State, dt);
-            if (command == Action3Event.Short && (!Current.UseHoverEntry || GripActive))
-            {
-                GripActive = !GripActive; _grip.Reset(); _hoverEntry = 0f; entered = GripActive;
-            }
-            if (Current.UseHoverEntry && !GripActive)
-            {
-                _hoverEntry = signal.State == ControlState.Rest ? _hoverEntry + dt : 0f;
-                if (_hoverEntry + .00001f >= .8f) { GripActive = true; _grip.Reset(); entered = true; }
-            }
-            if (GripActive && signal.State == ControlState.Both) _grip.InterruptContinuousHolds();
-            if (GripActive && !entered && signal.State != ControlState.Both)
-            {
-                _grip.Step(signal, dt);
-                if (_grip.IsComplete) { GripActive = false; Progress = 1f; return Complete(); }
-                if (_grip.IsCracked)
-                {
-                    CapsulesCracked++; GripActive = false; _capsuleRegrow = 1.5f;
-                    _grip.Reset(); _hoverEntry = 0f;
-                }
-                else if (_grip.ExitRequested) { GripActive = false; _grip.Reset(); _hoverEntry = 0f; }
-            }
-            Progress = GripActive ? .25f + .75f * _grip.Progress : .25f * GripEntryProgress;
-            bool useful = entered || GripActive && signal.Intensity2 >= GripBandMin && signal.Intensity2 <= GripBandMax || Current.UseHoverEntry && signal.State == ControlState.Rest;
-            TrackIdle(useful, dt, signal);
-            return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
+            GripActive=true;_gripForce=MathUtil.Clamp01(signal.Intensity2);
+            bool valid=signal.State!=ControlState.Both&&_gripForce>=GripBandMin&&_gripForce<=GripBandMax;
+            if(valid)Progress=Math.Min(1f,Progress+dt/Current.HoldSeconds);
+            TrackIdle(valid,dt,signal);
+            if(Progress>=1f){GripActive=false;return Complete();}
+            return _hintJustShown?HintShownOnce():TutorialEvent.LessonProgress;
         }
 
         bool _hintJustShown;
@@ -277,7 +250,7 @@ namespace Rostok.Core
             if (!_reactionTaken && Current.Kind != LessonKind.HoldRest && useful)
             {
                 _reactionTaken = true;
-                LastReaction = _lessonClock;
+                LastReaction = Math.Max(0f, _lessonClock - MinimumPresentationSeconds);
             }
             _idle = useful ? 0f : _idle + dt;
             if (!HintVisible && (_idle >= HintDelay || _lessonClock >= HintDelay * 2f))

@@ -30,6 +30,8 @@ namespace Rostok.Gameplay.Levels
             public List<ArtSupportResult> objects = new List<ArtSupportResult>();
         }
         readonly List<ArtSupportRegistration> _artSupports = new List<ArtSupportRegistration>();
+        Transform _sceneAuditSet;
+        Transform FindAuditSet()=>_sceneAuditSet?_sceneAuditSet:transform;
         public ArtSupportAudit LastArtSupportAudit { get; private set; }
 
         // Register a complete physical assembly, including its visible plinth or suspension.
@@ -129,7 +131,9 @@ namespace Rostok.Gameplay.Levels
                 report.objects.Add(result);
                 if (result.passed) report.passed++; else report.failed++;
             }
-            report.checkedObjects = count;
+            foreach(var span in ArtLongSpanAudit.Inspect(_spec!=null?transform:FindAuditSet()))
+            {report.objects.Add(span);if(span.passed)report.passed++;else report.failed++;}
+            report.checkedObjects = report.objects.Count;
             LastArtSupportAudit = report;
             if (!string.IsNullOrEmpty(outputPath))
             {
@@ -150,6 +154,7 @@ namespace Rostok.Gameplay.Levels
             var audit = go.AddComponent<LevelWorldView>();
             try
             {
+                audit._sceneAuditSet=set;
                 foreach (Transform child in set)
                 {
                     if (!SupportBounds(child, out _)) continue;

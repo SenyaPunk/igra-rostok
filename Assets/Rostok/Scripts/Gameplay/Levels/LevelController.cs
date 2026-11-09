@@ -14,7 +14,7 @@ namespace Rostok.Gameplay.Levels
 {
     /// <summary>Единая сцена трёх комнат: симуляция, подпись, колбы, таблички и блокнот.</summary>
     [RequireComponent(typeof(UiRoot))]
-    public sealed class LevelController : MonoBehaviour, IGameEventSink
+    public sealed partial class LevelController : MonoBehaviour, IGameEventSink
     {
         public LevelWorldView World;
         public LevelSimulation Simulation => _simulation;
@@ -92,7 +92,7 @@ namespace Rostok.Gameplay.Levels
             _seedHud = new VisualElement { pickingMode = PickingMode.Ignore };
             _seedHud.style.position = Position.Absolute;
             _seedHud.style.right = 200;
-            _seedHud.style.top = 28;
+            _seedHud.name = "room-goals"; _seedHud.style.top = 14;
             _seedHud.style.flexDirection = FlexDirection.Row;
             _seedHud.style.alignItems = Align.Center;
             var seedIcon = new VisualElement { pickingMode = PickingMode.Ignore, tooltip = "Семена" };
@@ -320,6 +320,7 @@ namespace Rostok.Gameplay.Levels
             _pauseButton.style.display = DisplayStyle.None;
             SetToastVisible(true);
             _spec = LevelSession.CreateSpec("seed-hall");
+            _goalSeeds=_goalFlowers=_goalGates=null; _receiverNotice=false; _liveNotice=0;
             World.Build(_spec, _spec.Profile);
             World.SetRouteVisible(false);
             RostokApp.Instance.Audio.PlayMusic("music_garden_bluebonnet");
@@ -329,12 +330,12 @@ namespace Rostok.Gameplay.Levels
             _status.style.display = DisplayStyle.None;
             _seedHud.style.display = DisplayStyle.None;
             _pauseHint.style.display = DisplayStyle.None;
-            _caption.ShowMessage("Оранжерея", "Три комнаты. Каждая тренирует своё движение.");
+            _caption.ShowMessage("Оранжерея", "Выбери комнату, чтобы начать полёт");
             _caption.ShowHint(ControlTerms.Current.MenuHint + "\n" + ControlTerms.Current.BackHint);
             var signs = World.LevelSigns;
             if (!signs)
             {
-                _ui.Toast("Таблички комнат не назначены в сцене");
+                _ui.Toast("Не удалось открыть комнаты. Вернись в меню.");
                 return;
             }
             var pointer = signs.GetComponent<MenuSignPointerInput>();
@@ -375,6 +376,7 @@ namespace Rostok.Gameplay.Levels
 
         void BeginLevel(string id, bool showIntro = true)
         {
+            ClearStationCard();
             _overlay?.RemoveFromHierarchy();
             _overlay = null;
             _choices = null;
@@ -391,6 +393,7 @@ namespace Rostok.Gameplay.Levels
             _hudClock = 0f;
             _idleSeconds = 0f;
             _wasGripping = false;
+            _goalSeeds=_goalFlowers=_goalGates=null; _receiverNotice=false; _liveNotice=0;
             World.Build(_spec, _spec.Profile);
             World.LevelSigns?.SetVisible(false);
             _simulation = new LevelSimulation(_spec, this, RostokApp.Instance.SessionTime);
@@ -405,22 +408,14 @@ namespace Rostok.Gameplay.Levels
             _topScrim.style.display = DisplayStyle.None;
             _legend.style.display = DisplayStyle.None;
             _status.style.display = DisplayStyle.None;
-            _seedHud.style.display = _spec.Id == "greenhouse-heart" ? DisplayStyle.None : DisplayStyle.Flex;
+            _seedHud.style.display = DisplayStyle.Flex;
             _pauseHint.style.display = DisplayStyle.None;
-            SetToastVisible(false);
+            SetToastVisible(true);
             ApplyLevelLayout();
             UpdateHud();
             SyncVisuals(0f);
-            if (showIntro)
-            {
-                _phase = Phase.Intro;
-                _pauseButton.style.display = DisplayStyle.None;
-                LevelIntroCard.Show(id, () => {
-                    if (!this || _phase != Phase.Intro) return;
-                    app.Signals.ResetAll(); _accumulator = 0f;
-                    _phase = Phase.Playing; _pauseButton.style.display = DisplayStyle.Flex;
-                });
-            }
+            if(!showIntro) Announce("Продолжаем","hold");
+            if(showIntro) Announce(_spec.Objective,"grip");
         }
 
         void Update()
@@ -462,10 +457,12 @@ namespace Rostok.Gameplay.Levels
                         _spec.Profile.CorridorHalfHeight - FlightModel.RobotRadius, FixedStep);
                 }
                 _simulation.Step(hub.Current, FixedStep);
+                UpdateStationCard(FixedStep);
                 World.UpdateCorridor(_simulation, FixedStep);
                 _accumulator -= FixedStep;
             }
-            if (_simulation.Finished && (!_simulation.FinaleStarted || World.FinalePresentationReady))
+            UpdateActionNotice();
+            if (_simulation.Finished && (_simulation.FinaleStarted ? World.FinalePresentationReady : World.ReceiverPresentationReady))
             {
                 if (_finalePending)
                 {
@@ -497,47 +494,18 @@ namespace Rostok.Gameplay.Levels
             bool pauseReminder = sim.CurrentMode == RostokMode.Flight && !sim.Finished &&
                 ((_spec.Id == "seed-hall" && sim.Time < 10f) || _idleSeconds >= 30f);
             _pauseHint.style.display = pauseReminder ? DisplayStyle.Flex : DisplayStyle.None;
-            _seedHud.style.display = _spec.Id == "greenhouse-heart" ? DisplayStyle.None : DisplayStyle.Flex;
-            _status.text = "Цветок раскрылся!";
-            _status.style.display = sim.FinaleProgress >= 1f ? DisplayStyle.Flex : DisplayStyle.None;
+            _seedHud.style.display = DisplayStyle.Flex;
+            _status.text = ControlTerms.Current.HeartFinishHint;
+            _status.style.display = sim.FinaleProgress >= 1f && World.FinaleVisibleProgress >= .98f ? DisplayStyle.Flex : DisplayStyle.None;
             _pauseRing.style.display = sim.PauseProgress > 0f ? DisplayStyle.Flex : DisplayStyle.None;
             _pauseRing.MarkDirtyRepaint();
-            _seedCount.text = $"{sim.Result.SeedsCollected}/{sim.Result.SeedsTotal}";
+            UpdateRoomGoals();
             _ui.Gauges.SetBand(ControlState.Rest, 0f, 0f);
             string modeLabel = sim.CurrentMode == RostokMode.Grip ? "Хват" : sim.CurrentMode == RostokMode.Gate ? "Шлюз" : sim.CurrentMode == RostokMode.Water ? "Полив" : null;
-            _ui.Gauges.SetForceContext(sim.ActiveForceChannel, modeLabel);
-            float progress = -1f, x = sim.Flight.X, y = sim.Flight.Y;
+            _ui.Gauges.SetForceContext(sim.ActiveForceChannel, sim.ActiveForceChannel > 0 ? ControlTerms.HoldBand(sim.ActiveForceChannel) : modeLabel);
             if (sim.ActiveForceChannel > 0)
-            {
                 ShowForceBand(sim.ActiveForceChannel == 1 ? ControlState.Up : ControlState.Down, sim.ForceBandMin, sim.ForceBandMax);
-                progress = sim.ForceProgress;
-                if (sim.CurrentMode == RostokMode.Grip)
-                { var spot = _spec.GripSpots[sim.ActiveGripIndex]; x = spot.X; y = spot.Y + 2f; }
-                else if (sim.CurrentMode == RostokMode.Gate)
-                { x = _spec.Sluices[sim.ActiveGateIndex].X; y = _spec.Route.CenterAt(x) + 1.2f; }
-                else if (sim.NearbyFlowerIndex >= 0)
-                { var flower = _spec.Flowers[sim.NearbyFlowerIndex]; x = flower.X; y = flower.Y + 1.2f; }
-            }
-            else if (sim.ModeEntryProgress > 0f && sim.NearbyFlowerIndex >= 0)
-            {
-                var flower = _spec.Flowers[sim.NearbyFlowerIndex];
-                progress = sim.ModeEntryProgress; x = flower.X; y = flower.Y + 1.2f;
-            }
-            _mechanicProgress.style.display = progress >= 0f ? DisplayStyle.Flex : DisplayStyle.None;
-            if (progress < 0f || !World.SceneCamera) return;
-            _mechanicProgress.value = Mathf.Clamp01(progress);
-            if (sim.CurrentMode == RostokMode.Water)
-            {
-                // The raised wrist can sit above the flower's nominal HUD anchor.
-                // Keep the bar above the real robot and both ends of its water jet.
-                float actionTop = Mathf.Max(World.RobotCameraBounds.max.y, Mathf.Max(World.WaterJetOrigin.y, World.WaterJetTarget.y));
-                y = Mathf.Max(y, actionTop - World.Point(0f, 0f).y + .35f);
-            }
-            var screen = World.SceneCamera.WorldToScreenPoint(World.Point(x, y));
-            var panel = RuntimePanelUtils.ScreenToPanel(_ui.Content.panel, new Vector2(screen.x, Screen.height - screen.y));
-            var local = _ui.Content.WorldToLocal(panel);
-            _mechanicProgress.style.left = Mathf.Clamp(local.x - 90f, 196f, Mathf.Max(196f, _ui.Content.resolvedStyle.width - 376f));
-            _mechanicProgress.style.top = Mathf.Max(16f, local.y);
+            _mechanicProgress.style.display = DisplayStyle.None;
         }
 
         void SyncVisuals(float dt)
@@ -545,6 +513,7 @@ namespace Rostok.Gameplay.Levels
             if (_simulation == null || _phase == Phase.Selection) return;
             var sim = _simulation;
             World.Sync(sim, dt);
+            WorldHintIcon.Suppressed = _phase != Phase.Playing || StationCardVisible || HintOverlay.Active != null || RostokApp.Instance.Signals.Connection.Paused;
             bool quiet = _phase == Phase.Intro || _phase == Phase.Finale || _phase == Phase.Results || _phase == Phase.Details || _phase == Phase.Paused || _phase == Phase.SessionResults;
             var signal = RostokApp.Instance.Signals.Current;
             World.SyncRobotReactions(sim, signal, dt, quiet);
@@ -553,7 +522,7 @@ namespace Rostok.Gameplay.Levels
                 bool gripping = sim.CurrentMode == RostokMode.Grip;
                 var state = quiet || sim.CurrentMode != RostokMode.Flight ? ControlState.Rest : signal.State;
                 World.Robot.Apply(World.Point(sim.Flight.X, sim.Flight.Y), quiet ? 0f : sim.Flight.VerticalVelocity,
-                    state, quiet ? 0f : signal.ActiveIntensity, Mathf.Max(dt, .0001f));
+                    state, quiet || sim.CurrentMode != RostokMode.Flight ? 0f : signal.ActiveIntensity, Mathf.Max(dt, .0001f));
                 if (gripping)
                 {
                     var target = World.GripTarget(sim.ActiveGripIndex);
@@ -581,7 +550,7 @@ namespace Rostok.Gameplay.Levels
                 app.Host.CompleteLevel(_spec.Id);
                 _metaResult = app.CompleteMetaLevel(_spec.Seeds.Count + _spec.GripSpots.Count);
                 if (_simulation != null && _metaResult?.Score != null)
-                { _simulation.Result.Score = _metaResult.Score.Score; _simulation.Result.Stars = _metaResult.Score.Stars; }
+                { _simulation.Result.Score = _metaResult.Score.Score + _simulation.Result.CleanHolds * 100; _simulation.Result.Stars = _simulation.Result.AssistedStations > 0 ? 1 : Mathf.Min(_simulation.Result.Stars, _metaResult.Score.Stars); }
             }
             else
             {
@@ -592,21 +561,30 @@ namespace Rostok.Gameplay.Levels
             switch (gameEvent.Type)
             {
                 case GameEventType.WallBump:
+                    ShowWallReminder();
+                    World.FollowCamera?.Bump(app.Settings.Accessibility.Vibration && !app.Settings.Accessibility.ReduceMotion);
                     if (app.Host.Active) app.Host.Metrics.WallBumps++;
                     if (_simulation != null) World.NotifyCorridorTouch(_simulation.Flight.X, _simulation.Flight.Y);
                     app.Audio.Play("wall_bump", 0.6f); Vibrate(); break;
                 case GameEventType.SeedCollected: RostokApp.Instance.Audio.Play("seed_chime"); break;
                 case GameEventType.GateOpened:
-                    app.Audio.Play("lesson_step"); _ui?.Toast("Шлюз открыт"); break;
+                    app.Audio.Play("lesson_step"); Announce(_simulation.LastStationClean ? "Чисто! +100 · Шлюз открыт" : "Шлюз открыт", HintIcons.GateBand); break;
                 case GameEventType.ModeSwitched: RostokApp.Instance.Audio.Play("ui_toggle"); break;
                 case GameEventType.CapsuleCracked: app.Audio.Play("wall_bump", .3f); break;
-                case GameEventType.FlowerWatered: RostokApp.Instance.Audio.Play("bloom_success", 0.7f); _ui?.Toast("Цветок полит"); break;
+                case GameEventType.FlowerWatered:
+                    RostokApp.Instance.Audio.Play("bloom_success", 0.7f);
+                    Announce((_simulation.LastStationClean ? "Чисто! +100 · " : "") + $"Цветок полит {_simulation.Result.FlowersWatered}/{_simulation.Result.FlowersTotal}", HintIcons.Water); break;
+                case GameEventType.SeedGripped: Announce(_simulation.LastStationClean ? "Чисто! +100" : "Семя взято", HintIcons.Grip); break;
+                case GameEventType.CapsuleMissed: Announce("Семя пропущено", HintIcons.Grip); break;
+                case GameEventType.FlowerMissed: Announce("Цветок пропущен", HintIcons.Water); break;
             }
         }
 
         void ShowPause()
         {
             if (_phase != Phase.Playing || RostokApp.Instance.Signals.Connection.Paused) return;
+            WorldHintIcon.Suppressed = true;
+            SetStationCardVisible(false);
             _phase = Phase.Paused;
             _pauseRing.style.display = DisplayStyle.None;
             _mechanicProgress.style.display = DisplayStyle.None;
@@ -614,11 +592,14 @@ namespace Rostok.Gameplay.Levels
             Time.timeScale = 0f;
             BeginNotebook("Пауза", ControlTerms.Current.LevelPauseRest, out var page);
             _choices = new TagList(_ui, true);
-            _choices.AddBack("Продолжить", Resume);
-            _choices.Add("Ещё раз", "Начать эту комнату заново", () => LevelSession.Open(_spec.Id));
-            _choices.Add("В меню", "Вернуться к выбору комнат", LevelSession.OpenSelection);
+            _choices.SetBackAction(Resume);
+            _choices.AddPlay("Продолжить", Resume);
+            _choices.Add("Ещё раз", null, () => LevelSession.Open(_spec.Id));
+            _choices.Add("К комнатам", null, LevelSession.OpenSelection);
             page.Add(_choices.Container);
             CompleteNotebook();
+            page.style.left=Length.Percent(26);page.style.right=Length.Percent(26);
+            page.style.top=Length.Percent(20);page.style.bottom=Length.Percent(20);page.style.rotate=new Rotate(0);
         }
 
         void Resume()
@@ -631,14 +612,14 @@ namespace Rostok.Gameplay.Levels
             _accumulator = 0f;
             _phase = Phase.Playing;
             _pauseButton.style.display = DisplayStyle.Flex;
-            SetToastVisible(false);
+            SetToastVisible(true); Announce("Продолжаем", "hold");
             RostokApp.Instance.Signals.ResetAll();
             RostokApp.Instance.Signals.NavigationSuspended = true;
             _caption.style.display = DisplayStyle.None;
             _topScrim.style.display = DisplayStyle.None;
             _pauseHint.style.display = DisplayStyle.None;
             _status.style.display = DisplayStyle.None;
-            _seedHud.style.display = _spec.Id == "greenhouse-heart" ? DisplayStyle.None : DisplayStyle.Flex;
+            _seedHud.style.display = DisplayStyle.Flex;
         }
 
         void ShowResults()
@@ -665,10 +646,10 @@ namespace Rostok.Gameplay.Levels
             figures.style.marginRight = 36;
             AddMetric(figures, result.Score.ToString(), "очков за комнату");
             AddMetric(figures, $"{result.SeedsCollected}/{result.SeedsTotal}", "семян собрано");
+            AddMetric(figures, $"{result.FlowersWatered}/{result.FlowersTotal}", "цветов полито");
+            AddMetric(figures, result.CleanHolds.ToString(), "предметов выполнено без выхода из полосы");
             AddMetric(figures, result.WallBumps.ToString(), "касаний стены");
-            int rewards = _metaResult?.NewAchievements.Count ?? 0;
-            int missions = _metaResult?.CompletedMissionIds.Count ?? 0;
-            AddMetric(figures, $"{rewards} / {missions}", "новых достижений / выполненных заданий");
+
             body.Add(figures);
             _choices = new TagList(_ui, true);
             _choices.Container.style.flexGrow = 1f;
@@ -676,10 +657,10 @@ namespace Rostok.Gameplay.Levels
             int index = LevelProgress.IndexOf(_spec.Id);
             bool hasNext = index + 1 < LevelCatalog.Ids.Count;
             _choices.AddBack("Назад к комнатам", LevelSession.OpenSelection);
-            _choices.Add(hasNext ? "Дальше" : "Итоги занятия", hasNext ? "Следующая комната" : "Результат всего маршрута", hasNext ? (Action)(() => LevelSession.Open(LevelCatalog.Ids[index + 1])) : ShowSessionResults);
-            _choices.Add("Все показатели", "Управление, механики и награды", ShowLevelDetails);
-            _choices.Add("Ещё раз", "Повторить эту комнату", () => LevelSession.Open(_spec.Id));
-            _choices.Add("В меню", "Главное меню", () => SceneManager.LoadScene("MainMenu"));
+            _choices.Add(hasNext ? "Дальше" : "Итоги занятия", null, hasNext ? (Action)(() => LevelSession.Open(LevelCatalog.Ids[index + 1])) : ShowSessionResults);
+            _choices.Add("Блокнот", null, ShowLevelDetails);
+            _choices.Add("Ещё раз", null, () => LevelSession.Open(_spec.Id));
+            _choices.Add("В главное меню", null, () => SceneManager.LoadScene("MainMenu"));
             body.Add(_choices.Container);
             page.Add(body);
             CompleteNotebook();
@@ -750,13 +731,14 @@ namespace Rostok.Gameplay.Levels
             if (_spec.Sluices.Count > 0) _choices.Add($"Шлюзов с первой попытки: {r.GatesFirstTry}/{_spec.Sluices.Count}");
             if (_spec.Flowers.Count > 0) _choices.Add($"Цветов полито: {r.FlowersWatered}/{r.FlowersTotal}", $"Точность: {Percent(r.WateringAccuracy)}%");
             if (_spec.UsesAction3Commands) _choices.Add($"{r.IntentionalCoActivations} / {r.AccidentalCoActivations}", ControlTerms.Current.CoActivationCountLabel);
+            _choices.Add($"Семян собрано: {r.SeedsCollected}/{r.SeedsTotal}");
             if (_spec.GripSpots.Count > 0)
             {
-                _choices.Add($"Семян взято хватом: {r.SeedsGripped}", $"Трещин капсул: {r.CapsuleCracks}");
+                _choices.Add($"Семян взято: {r.SeedsGripped}", $"Предметов с помощью: {r.AssistedStations}");
                 _choices.Add($"Капсул пропущено: {r.CapsulesMissed}");
             }
-            _choices.Add($"{CommandName(ControlState.Up)}: {r.Channel1Seconds:0.0} с · {Percent(r.Channel1Fraction)}%");
-            _choices.Add($"{CommandName(ControlState.Down)}: {r.Channel2Seconds:0.0} с · {100 - Percent(r.Channel1Fraction)}%");
+            _choices.Add($"{CommandName(ControlState.Up)}: {r.Channel1Seconds.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))} с · {Percent(r.Channel1Fraction)}%");
+            _choices.Add($"{CommandName(ControlState.Down)}: {r.Channel2Seconds.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))} с · {100 - Percent(r.Channel1Fraction)}%");
             if (_metaResult != null)
             {
                 foreach (var reward in _metaResult.NewAchievements) _choices.Add(reward.Title, "Новое достижение: " + reward.Description);
@@ -807,9 +789,9 @@ namespace Rostok.Gameplay.Levels
             AddMetric(figures, $"{rooms}/3 · {stars}/9", "комнат завершено · звёзд получено");
             AddMetric(figures, Clock(seconds), "время игры без пауз");
             AddMetric(figures, seeds.ToString(), "семян собрано");
-            float active = LevelSession.Channel1Seconds + LevelSession.Channel2Seconds;
-            float first = active > 0f ? LevelSession.Channel1Seconds / active : .5f;
-            AddMetric(figures, $"{Percent(first)}% / {100 - Percent(first)}%", CommandName(ControlState.Up) + " / " + CommandName(ControlState.Down));
+            int flowers=0; foreach(var record in app.SessionRecords) flowers+=record.FlowersWatered;
+            AddMetric(figures, flowers.ToString(), "цветов полито");
+
             body.Add(figures);
             _choices = new TagList(_ui, true);
             _choices.Container.style.flexGrow = 1; _choices.Container.style.flexBasis = 0;

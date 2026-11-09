@@ -31,17 +31,51 @@ namespace Rostok.Core.Levels
         public float ForwardSpeedScale => Flight.ForwardSpeedScale;
         public float CapsuleSlowSpeedScale => Spec.Difficulty == DifficultyLevel.Gentle ? .25f : .35f;
         public bool GateDocked => CurrentMode == RostokMode.Gate && _gateDockClock + .00001f >= _gateDockDuration;
-        public int ActiveForceChannel => CurrentMode == RostokMode.Grip ? 2 : CurrentMode == RostokMode.Water ? 1 :
-            CurrentMode == RostokMode.Gate && ActiveGateIndex >= 0 ? (Spec.Sluices[ActiveGateIndex].Channel == ControlState.Up ? 1 : 2) : 0;
-        public float ForceBandMin => CurrentMode == RostokMode.Grip ? GripBandMin : CurrentMode == RostokMode.Water && NearbyFlowerIndex >= 0 ? Spec.Flowers[NearbyFlowerIndex].Min : CurrentMode == RostokMode.Gate ? GateBandMin : 0f;
-        public float ForceBandMax => CurrentMode == RostokMode.Grip ? GripBandMax : CurrentMode == RostokMode.Water && NearbyFlowerIndex >= 0 ? Spec.Flowers[NearbyFlowerIndex].Max : CurrentMode == RostokMode.Gate ? GateBandMax : 0f;
-        public float ForceProgress => CurrentMode == RostokMode.Grip ? GripProgress : CurrentMode == RostokMode.Gate ? GateHoldProgress :
-            CurrentMode == RostokMode.Water && NearbyFlowerIndex >= 0 ? MathUtil.Clamp01(FlowerProgress[NearbyFlowerIndex] / Math.Max(.001f, NearbyFlowerIndex == Spec.FinalFlowerIndex ? Spec.FinaleHoldSeconds : Spec.Flowers[NearbyFlowerIndex].HoldSeconds)) : 0f;
+        public int ActiveForceChannel => CurrentMode == RostokMode.Flight ? 0 : _stationChannel;
+        public float ForceBandMin => CurrentMode == RostokMode.Flight ? 0f : Math.Max(0f, _stationMin + BandDrift - StationHelp);
+        public float ForceBandMax => CurrentMode == RostokMode.Flight ? 0f : Math.Min(1f, _stationMax + BandDrift + StationHelp);
+        float StationHelp => Math.Max(0f, StationAge - 8f) * .055f;
+        public bool StationLeaveOffered => ActiveForceChannel>0 && StationAge>=20f && !FinaleStarted;
+        public bool AwaitingRelease => _releaseActive;
+        bool _releaseActive, _releaseClean;
+        public bool CleanRelease => _releaseActive&&_releaseClean;
+        float _releaseAge, _releaseY, _releaseRamp;
+        void BeginRelease(bool clean=false) { _releaseClean=clean;_releaseActive=true; _releaseAge=0; _releaseY=Flight.Y; _releaseRamp=.3f; }
+        float BandDrift => Spec.Difficulty == DifficultyLevel.Precise && !FirstStation ? .035f * (float)Math.Sin(StationAge * .65f) : 0f;
+        public float ForceProgress => MathUtil.Clamp01(_stationProgress / Math.Max(.001f, _stationHold));
+        public float StationAge { get; private set; }
+        public float StationIdleSeconds { get; private set; }
+        public bool FirstStation { get; private set; }
+        public bool StationReminderVisible => StationIdleSeconds >= 6f;
+        public int AutoContinueSeconds => 0;
+        public float StationCycleSeconds { get; set; }
+        public bool StationCycleComplete => true;
+        public bool LastStationClean { get; private set; }
+        public int CleanHolds => Result.CleanHolds;
+        public bool IsFlowerMissed(int i) => i >= 0 && i < _flowerMissed.Length && _flowerMissed[i];
+        public float UpcomingStationX { get { float x = float.PositiveInfinity;
+            for (int i=0;i<GripTaken.Length;i++) if(IsCapsuleAvailable(i)&&Spec.GripSpots[i].X>=Flight.X) x=Math.Min(x,Spec.GripSpots[i].X);
+            for (int i=0;i<FlowerWatered.Length;i++) if(!FlowerWatered[i]&&!_flowerMissed[i]&&Spec.Flowers[i].X>=Flight.X) x=Math.Min(x,Spec.Flowers[i].X);
+            for (int i=0;i<SluiceOpen.Length;i++) if(!SluiceOpen[i]&&Spec.Sluices[i].X>=Flight.X) x=Math.Min(x,Spec.Sluices[i].X);
+            return x; } }
+        int _stationChannel, _stationIndex;
+        float _stationDockClock, _stationDockStartX, _stationDockStartY, _stationDockX, _stationDockY;
+        bool StationDocked => _stationDockClock >= GateDockSeconds;
+        void StartStationDock(float fromX,float fromY,float toX,float toY) {
+            _stationDockClock=0f;_stationDockStartX=fromX;_stationDockStartY=fromY;_stationDockX=toX;_stationDockY=toY;
+            Flight.Teleport(fromX,fromY);
+        }
+        void UpdateStationDock(float dt) {
+            _stationDockClock+=dt;float t=MathUtil.Clamp01(_stationDockClock/GateDockSeconds);t=t*t*(3f-2f*t);
+            Flight.Teleport(_stationDockStartX+(_stationDockX-_stationDockStartX)*t,_stationDockStartY+(_stationDockY-_stationDockStartY)*t);
+        }
+        float _stationProgress, _stationMin, _stationMax, _stationHold;
+        bool _stationClean, _stationAttempted, _leaveArmed, _leaveReleased;
         public int ActiveGripIndex { get; private set; } = -1;
-        public float GripProgress => _grip.Progress;
+        public float GripProgress => CurrentMode == RostokMode.Grip ? ForceProgress : 0f;
         public float GripForce { get; private set; }
-        public float GripBandMin => Spec.GripBandMin;
-        public float GripBandMax => Spec.GripBandMax;
+        public float GripBandMin => CurrentMode == RostokMode.Grip ? ForceBandMin : Spec.GripBandMin;
+        public float GripBandMax => CurrentMode == RostokMode.Grip ? ForceBandMax : Spec.GripBandMax;
         public float GripEntryProgress => MathUtil.Clamp01(_hoverSeconds / HoverEntrySeconds);
         public float ModeEntryProgress => GripEntryProgress;
         public bool[] GripTaken { get; }
@@ -59,11 +93,12 @@ namespace Rostok.Core.Levels
         public int NearbySluiceIndex { get; private set; } = -1;
         public int NearbyFlowerIndex { get; private set; } = -1;
         public int ActiveGateIndex => NearbySluiceIndex;
-        public float GateHoldProgress => ActiveGateIndex < 0 ? 0f : MathUtil.Clamp01(SluiceProgress[ActiveGateIndex] / Math.Max(.001f, Spec.Sluices[ActiveGateIndex].HoldSeconds));
-        public float GateBandMin => ActiveGateIndex < 0 ? 0f : Spec.Sluices[ActiveGateIndex].Min;
-        public float GateBandMax => ActiveGateIndex < 0 ? 0f : Spec.Sluices[ActiveGateIndex].Max;
+        public float GateHoldProgress => CurrentMode == RostokMode.Gate ? ForceProgress : 0f;
+        public float GateBandMin => CurrentMode == RostokMode.Gate ? ForceBandMin : 0f;
+        public float GateBandMax => CurrentMode == RostokMode.Gate ? ForceBandMax : 0f;
         public bool GateFirstTry(int i) => i >= 0 && i < _gateFailed.Length && !_gateFailed[i];
         public float PauseProgress => _gesture.VisiblePauseProgress;
+        public float PauseHoldProgress => MathUtil.Clamp01(_gesture.HeldSeconds / Action3Gesture.PauseSeconds);
         public bool FinaleStarted { get; private set; }
         public float FinaleProgress => _finaleCompleted ? 1f : Spec.FinalFlowerIndex < 0 ? 0f : MathUtil.Clamp01(FlowerProgress[Spec.FinalFlowerIndex] / Math.Max(.001f, Spec.FinaleHoldSeconds));
         public event Action FinaleCompleted;
@@ -104,7 +139,7 @@ namespace Rostok.Core.Levels
             if (spec.Route == null) throw new ArgumentException("У уровня нет маршрута", nameof(spec));
             _sink = sink ?? NullGameEventSink.Instance;
             _sessionTimeOffset = sessionTimeOffset >= 0f && !float.IsInfinity(sessionTimeOffset) ? sessionTimeOffset : 0f;
-            Flight = new FlightModel(spec.Route, spec.Profile);
+            Flight = new FlightModel(spec.Route, spec.Profile){CorridorHalfHeightAt=spec.CorridorHalfHeightAt};
             foreach (var seed in spec.Seeds) Flight.Seeds.Add(new FlightSeed(seed.X, seed.Y));
             _grip = new SeedGripMechanic(spec.GripBandMin, spec.GripBandMax);
             GripTaken = new bool[spec.GripSpots.Count]; GripMissed = new bool[spec.GripSpots.Count]; _regrowAt = new float[spec.GripSpots.Count];
@@ -119,7 +154,7 @@ namespace Rostok.Core.Levels
             Emit(GameEventType.LevelStarted);
         }
 
-        public void Resume() { IsPaused = false; _gesture.Reset(); _hoverSeconds = 0f; _hoverTarget = -1; }
+        public void Resume() { if(CurrentMode==RostokMode.Flight)BeginRelease(); IsPaused = false; _gesture.Reset(); _hoverSeconds = 0f; _hoverTarget = -1; }
         public void Step(ProcessedSignal signal, float dt)
         {
             _events.Clear();
@@ -131,66 +166,119 @@ namespace Rostok.Core.Levels
 
         void Tick(ProcessedSignal signal, float dt)
         {
-            Time += dt; Result.Time = Time; GripForce = MathUtil.Clamp01(signal.Intensity2);
-            switch (signal.State)
-            {
-                case ControlState.Up: Result.Channel1Seconds += dt; break;
-                case ControlState.Down: Result.Channel2Seconds += dt; break;
-                case ControlState.Both: Result.BothSeconds += dt; break;
-                default: Result.RestSeconds += dt; break;
-            }
-            UpdateRegrowth();
-            UpdateMissedCapsules();
-            if (_gripMustLeave >= 0 && !WithinGrip(_gripMustLeave)) _gripMustLeave = -1;
-            if (_waterMustLeave >= 0 && !WithinFlower(_waterMustLeave)) _waterMustLeave = -1;
+            Time += dt; Result.Time = Time;
+            GripForce = ActiveForceChannel == 1 ? signal.Intensity1 : signal.Intensity2;
+            switch(signal.State) { case ControlState.Up: Result.Channel1Seconds+=dt; break; case ControlState.Down: Result.Channel2Seconds+=dt; break; case ControlState.Both: Result.BothSeconds+=dt; break; default: Result.RestSeconds+=dt; break; }
             var command = Action3Available ? _gesture.Step(signal.State, dt) : Action3Event.None;
-            if (command == Action3Event.Long) { IsPaused = true; Emit(GameEventType.PauseOpened); return; }
-            if (command == Action3Event.Short && (UsesAction3Commands || CurrentMode != RostokMode.Flight)) ToggleMode();
-            UpdateGateDock(dt);
-            NearbyFlowerIndex = FindFlower();
-            bool hoverPending = UsesHoverGrip && UpdateHoverEntry(signal.State, dt);
-            UpdateFinale();
-            bool inGrip = CurrentMode == RostokMode.Grip;
-            if (inGrip)
-            {
-                if (Action3Available && signal.State == ControlState.Both) _grip.InterruptContinuousHolds();
-                else UpdateGrip(signal, dt);
+            if(command == Action3Event.Long) { IsPaused=true; Emit(GameEventType.PauseOpened); return; }
+            UpdateMissedCapsules();
+            for(int i=0;i<FlowerWatered.Length;i++) if(i!=Spec.FinalFlowerIndex && !FlowerWatered[i]&&!_flowerMissed[i]&&Flight.X>Spec.Flowers[i].X+1.4f)
+            { _flowerMissed[i]=true; Result.FlowersMissed++; Emit(GameEventType.FlowerMissed,i); }
+            if(CurrentMode==RostokMode.Flight && _releaseActive) {
+                _releaseAge+=dt; float t=MathUtil.Clamp01(_releaseAge/.9f);t=t*t*(3f-2f*t);
+                float center=Spec.Route.CenterAt(Flight.X);
+                Flight.Teleport(Flight.X,_releaseY+(center-_releaseY)*t);
+                if(_releaseAge>=.9f && (signal.State==ControlState.Rest||_releaseAge>=1.5f)) _releaseActive=false;
             }
-            bool atGate = CurrentMode == RostokMode.Gate;
-            for (int i = 0; i < Spec.Sluices.Count; i++)
-            {
-                if (SluiceOpen[i] || _gateRestSent[i] || Math.Abs(Flight.X - Spec.Sluices[i].X) > 5f) continue;
-                _gateRest[i] = signal.State == ControlState.Rest ? _gateRest[i] + dt : 0f;
-                if (_gateRest[i] + .00001f < 3f) continue;
-                _gateRestSent[i] = true; Emit(GameEventType.RestHoldCompleted, _gateRest[i]);
+            if(CurrentMode==RostokMode.Flight && !_releaseActive) TryAutomaticDock();
+            bool stationed=CurrentMode!=RostokMode.Flight;
+            if(stationed) {
+                StationAge+=dt; StationIdleSeconds = signal.State == ControlState.Rest ? StationIdleSeconds + dt : 0f;
+                if(CurrentMode==RostokMode.Gate) UpdateGateDock(dt);else UpdateStationDock(dt);
+                if(StationCycleComplete && (CurrentMode==RostokMode.Gate ? GateDocked : StationDocked)) UpdateStation(signal,dt);
+                if(_finaleCompleted) { CompleteLevel(); return; }
             }
-            if (atGate && GateDocked) UpdateSluice(NearbySluiceIndex, signal, dt);
-            UpdateFlowers(signal, dt);
-            if (_finaleCompleted) { CompleteLevel(); return; }
-            bool finalStation = AtFinalStation();
-            if (finalStation) UpdateFinal(signal, dt);
-            var movement = _movementPolicy.Resolve(signal, Spec.CoContraction);
-            bool bothStops = UsesAction3Commands && signal.State == ControlState.Both;
-            bool freeze = CurrentMode != RostokMode.Flight || hoverPending || bothStops || _finaleWaiting;
-            Flight.ExternalVerticalVelocity = freeze ? 0f : ExternalForce();
-            Flight.ForwardEnabled = !atGate && !finalStation && !freeze;
-            bool inCapsuleZone = CurrentMode == RostokMode.Flight && InCapsuleSlowZone();
-            float targetSpeed = inCapsuleZone ? CapsuleSlowSpeedScale : 1f;
-            float blend = 1f - (float)Math.Exp(-dt / .22f);
-            Flight.ForwardSpeedScale += (targetSpeed - Flight.ForwardSpeedScale) * blend;
-            float allowed = Spec.Profile.CorridorHalfHeight - FlightModel.RobotRadius;
-            Flight.MinY = Spec.Route.CenterAt(Flight.X) - allowed; Flight.MaxY = Spec.Route.CenterAt(Flight.X) + allowed;
-            Flight.Step(freeze ? BothSignal : atGate || finalStation ? RestSignal : movement, dt);
-            for (int i = 0; i < Spec.Sluices.Count; i++)
-                if (!SluiceOpen[i] && Flight.X > Spec.Sluices[i].X - .55f)
-                { Flight.Teleport(Spec.Sluices[i].X - .55f, Flight.Y); break; }
-            foreach (var e in Flight.Events)
-            {
-                if (e == FlightEvent.WallBump) { Result.WallBumps++; Emit(GameEventType.WallBump); }
-                else if (e == FlightEvent.SeedCollected) { Result.SeedsCollected++; Emit(GameEventType.SeedCollected, Result.SeedsCollected); }
+            bool freeze=stationed || _releaseActive || signal.State==ControlState.Both;
+            Flight.ExternalVerticalVelocity=freeze?0f:ExternalForce();
+            Flight.ForwardEnabled=!freeze;
+            float distance=UpcomingStationX-Flight.X;
+            float target=distance<Profile.ForwardSpeed*2f ? CapsuleSlowSpeedScale+(1f-CapsuleSlowSpeedScale)*MathUtil.Clamp01(distance/(Profile.ForwardSpeed*2f)) : 1f;
+            Flight.ForwardSpeedScale+=(target-Flight.ForwardSpeedScale)*(1f-(float)Math.Exp(-dt/.35f));
+            float allowed=Spec.CorridorHalfHeightAt(Flight.X)-FlightModel.RobotRadius;
+            Flight.MinY=Spec.Route.CenterAt(Flight.X)-allowed; Flight.MaxY=Spec.Route.CenterAt(Flight.X)+allowed;
+            var movement=_movementPolicy.Resolve(signal,Spec.CoContraction);
+            if(!freeze && _releaseRamp>0f) {
+                _releaseRamp=Math.Max(0f,_releaseRamp-dt);float gain=1f-_releaseRamp/.3f;
+                movement=new ProcessedSignal(movement.Intensity1*gain,movement.Intensity2*gain,movement.Active1,movement.Active2,movement.State,movement.Intensity1*gain,movement.Intensity2*gain);
             }
-            if (!freeze) UpdateSprinklers(dt);
-            if (Flight.Finished && (Spec.FinalFlowerIndex < 0 || _finaleCompleted)) CompleteLevel();
+            Flight.Step(freeze?BothSignal:movement,dt);
+            foreach(var e in Flight.Events) {
+                if(e==FlightEvent.WallBump) {Result.WallBumps++;Emit(GameEventType.WallBump);}
+                else if(e==FlightEvent.SeedCollected) {Result.SeedsCollected++;Emit(GameEventType.SeedCollected,Result.SeedsCollected);}
+            }
+            if(!freeze) UpdateSprinklers(dt);
+            if(Flight.Finished && (Spec.FinalFlowerIndex<0||_finaleCompleted)) CompleteLevel();
+        }
+
+        void TryAutomaticDock()
+        {
+            int grip=FindGrip();
+            if(grip<0 && IsCapsuleAvailable(0) && Math.Abs(Flight.X-Spec.GripSpots[0].X)<.9f) grip=0;
+            if(grip>=0) { float fromX=Flight.X,fromY=Flight.Y; EnterGrip(grip); BeginStation(grip,Spec.GripSpots[grip].X,grip==0,Spec.GripBandMin,Spec.GripBandMax,Spec.GripHoldSeconds); StartStationDock(fromX,fromY,Flight.X,Flight.Y); return; }
+            int gate=FindSluice();
+            if(gate>=0) { UpdateGateDock(0f); var g=Spec.Sluices[gate]; BeginStation(gate,g.X,gate==0,g.Min,g.Max,g.HoldSeconds); return; }
+            for(int i=0;i<FlowerWatered.Length;i++) {
+                bool finale=i==Spec.FinalFlowerIndex;
+                if(FlowerWatered[i]||_flowerMissed[i]||!(WithinFlower(i)||(i==0||finale)&&Math.Abs(Flight.X-Spec.Flowers[i].X)<.9f)) continue;
+                var f=Spec.Flowers[i]; NearbyFlowerIndex=i;
+                StartStationDock(Flight.X,Flight.Y,f.X,f.Y+(finale?FinaleHoverOffset:0f));
+                if(finale) {FinaleStarted=true;_finaleWaiting=false;}
+                SetMode(RostokMode.Water);
+                BeginStation(i,f.X,i==0||finale,f.Min,f.Max,finale?Spec.FinaleHoldSeconds:f.HoldSeconds); return;
+            }
+        }
+        void BeginStation(int index,float x,bool first,float min,float max,float hold)
+        {
+            _stationIndex=index; FirstStation=first; StationAge=StationIdleSeconds=_stationProgress=0f;
+            if(CurrentMode==RostokMode.Grip) {
+                var spot=Spec.GripSpots[index];
+                if(!float.IsNaN(spot.Min)){min=spot.Min;max=spot.Max;}
+                _stationChannel=spot.Channel==ControlState.Up?1:2;
+            } else if(CurrentMode==RostokMode.Gate) _stationChannel=Spec.Sluices[index].Channel==ControlState.Up?1:2;
+            else _stationChannel=Spec.Flowers[index].Channel==ControlState.Up?1:2;
+            _leaveArmed=_leaveReleased=false;
+            _stationMin=min;_stationMax=max;_stationHold=hold;_stationClean=true;_stationAttempted=false;
+        }
+
+        void UpdateStation(ProcessedSignal signal,float dt)
+        {
+            float force=ActiveForceChannel==1?signal.Intensity1:signal.Intensity2;
+            bool valid=signal.State==(_stationChannel==1?ControlState.Up:ControlState.Down) && force>=ForceBandMin && force<=ForceBandMax;
+            if(valid) {StationIdleSeconds=0f;_stationAttempted=true;_stationProgress+=dt;}
+            else if(_stationAttempted) {_stationClean=false; if(CurrentMode==RostokMode.Gate)_gateFailed[_stationIndex]=true;}
+            if(CurrentMode==RostokMode.Gate) SluiceProgress[_stationIndex]=_stationProgress;
+            if(CurrentMode==RostokMode.Water) FlowerProgress[_stationIndex]=_stationProgress;
+            bool finaleHelp=FinaleStarted&&StationAge>=20f;
+            if(finaleHelp&&!valid) _stationProgress+=dt;
+            if(StationAge>=20f) {
+                if(signal.State!=ControlState.Rest)_leaveArmed=true;
+                else if(_leaveArmed)_leaveReleased=true;
+            }
+            bool timeout=!FinaleStarted&&StationAge>=20.8f&&_leaveReleased;
+            if(!timeout && _stationProgress+.00001f<_stationHold)return;
+            LastStationClean=!timeout&&!finaleHelp&&StationAge<8f&&_stationClean;
+            if(LastStationClean) {Result.CleanHolds++;Result.Score+=100;}
+            int i=_stationIndex;
+            if(CurrentMode==RostokMode.Grip) {
+                if(timeout) {GripMissed[i]=true;Result.CapsulesMissed++;Emit(GameEventType.CapsuleMissed,i);}
+                else {GripTaken[i]=true;Result.SeedsCollected++;Result.SeedsGripped++;Emit(GameEventType.SeedCollected,Result.SeedsCollected);Emit(GameEventType.SeedGripped,i);SeedGripped?.Invoke(i);}
+                ActiveGripIndex=-1;
+            } else if(CurrentMode==RostokMode.Gate) {
+                SluiceOpen[i]=true;Result.GatesOpened++; if(LastStationClean)Result.GatesFirstTry++;
+                if(timeout) {Result.AssistedStations++;_gateFailed[i]=true;}
+                Emit(GameEventType.BandHoldCompleted,_stationHold);Emit(GameEventType.GateOpened);NearbySluiceIndex=-1;_dockedGate=-1;
+            } else {
+                bool finale=i==Spec.FinalFlowerIndex;
+                if(timeout) {_flowerMissed[i]=true;Result.FlowersMissed++;Emit(GameEventType.FlowerMissed,i);}
+                else {FlowerWatered[i]=true;FlowerProgress[i]=_stationHold;Result.FlowersWatered++;
+                    Result.WateringAccuracy=(Result.WateringAccuracy*(Result.FlowersWatered-1)+(LastStationClean?1f:timeout?0f:.6f))/Result.FlowersWatered;
+                    if(finaleHelp) Result.AssistedStations++;
+                    Emit(GameEventType.FlowerWatered,LastStationClean?1f:0f);
+                    if(finale) {_finaleCompleted=true;FinaleCompleted?.Invoke();}
+                }
+                NearbyFlowerIndex=-1;
+            }
+            SetMode(RostokMode.Flight);_stationChannel=0; if(!_finaleCompleted)BeginRelease(LastStationClean);
         }
 
         void ToggleMode()
@@ -321,7 +409,7 @@ namespace Rostok.Core.Levels
             Flight.Teleport(_gateDockStartX + (_gateDockX - _gateDockStartX) * smooth,
                 _gateDockStartY + (_gateDockY - _gateDockStartY) * smooth);
         }
-        bool WithinFlower(int i) => Math.Abs(Flight.X - Spec.Flowers[i].X) <= 1.4f && Math.Abs(Flight.Y - Spec.Flowers[i].Y) <= .85f;
+        bool WithinFlower(int i) {float dx=Flight.X-Spec.Flowers[i].X,dy=Flight.Y-Spec.Flowers[i].Y;return dx*dx+dy*dy<=1.05f*1.05f;}
         int FindFlower()
         {
             for (int i = 0; i < Spec.Flowers.Count; i++)

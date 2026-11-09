@@ -39,7 +39,9 @@ namespace Rostok.UI.Hints
         UiRoot _ui;
         Label _caption;
         Action _onDone;
-        bool _closed, _navigationBefore, _releaseSeen, _fullScreen, _layoutValid;
+        Button _begin;
+        public bool Ready { get; private set; }
+        bool _closed, _navigationBefore, _fullScreen, _layoutValid;
         float _elapsed, _duration;
         public VectorScenePlayer Player { get; private set; }
         public static HintOverlay Active { get; private set; }
@@ -64,11 +66,15 @@ namespace Rostok.UI.Hints
             _caption = new Label(); _caption.AddToClassList("hint-caption"); _card.Add(_caption);
             _card.style.visibility = Visibility.Hidden;
             var track = new VisualElement(); track.AddToClassList("hint-timeline");
-            _progress = new VisualElement(); _progress.AddToClassList("hint-timeline__fill"); track.Add(_progress); _card.Add(track);
+            _progress = new VisualElement(); _progress.AddToClassList("hint-timeline__fill"); track.Add(_progress); if (!fullScreen) _card.Add(track);
+            if(!fullScreen) {
+                _begin=new Button(Finish) {text="Начать полёт",name="begin-flight"}; _begin.SetEnabled(true);
+                _begin.style.fontSize=30; _begin.style.height=58; _card.Add(_begin);
+            }
             _overlay.Add(_card); ui.Root.Add(_overlay);
-            _overlay.RegisterCallback<PointerDownEvent>(e => { e.StopImmediatePropagation(); if (_elapsed >= .15f) Finish(); }, TrickleDown.TrickleDown);
+            _overlay.RegisterCallback<PointerDownEvent>(e => { e.StopImmediatePropagation(); Finish(); }, TrickleDown.TrickleDown);
             Player.CaptionChanged += text => _caption.text = HintText.Resolve(text, scene);
-            if (Player.Load(scene)) { Player.Loop = false; _duration = Player.Scene.Duration; _caption.text = HintText.Resolve(Player.Caption, scene); }
+            if (Player.Load(scene)) { Player.ConfigureGaugeSide(1,RostokApp.Instance.Settings.HealthyHand==HealthyHand.Left); Player.Loop = false; _duration = Player.Scene.Duration; _caption.text = HintText.Resolve(Player.Caption, scene); }
             else { _duration = 6; Debug.LogWarning("Hint scene is not ready: " + scene); }
             Player.Pause();
             _overlay.RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
@@ -108,12 +114,11 @@ namespace Rostok.UI.Hints
             if (!_layoutValid) { Layout(); if (!_layoutValid) return; }
             _elapsed += Time.unscaledDeltaTime;
             _progress.style.width = Length.Percent(100 * (Player.Scene != null ? Player.Progress : Mathf.Clamp01(_elapsed / _duration)));
-            var hub = RostokApp.Instance.Signals;
-            bool signal = hub.Current.State != ControlState.Rest;
-            if (!signal) _releaseSeen = true;
-            bool key = Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame;
             bool ended = Player.Scene != null ? Player.Progress >= 1f : _elapsed >= _duration;
-            if (ended || (_elapsed >= .15f && ((_releaseSeen && signal) || key))) Finish();
+            if(ended) { Ready=true; _begin?.SetEnabled(true); if(_fullScreen) Finish(); }
+            if(!_fullScreen && UiRoot.BackPressedThisFrame) {
+                _onDone=null; Finish(); Rostok.Gameplay.Levels.LevelSession.OpenSelection();
+            }
         }
         public void Finish()
         {

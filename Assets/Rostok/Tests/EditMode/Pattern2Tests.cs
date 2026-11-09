@@ -15,32 +15,21 @@ namespace Rostok.Tests
                 StringAssert.DoesNotContain("поворот", lesson.Instruction);
                 StringAssert.DoesNotContain("мышц", lesson.Instruction);
             }
-            Assert.IsTrue(ControlTerms.Pattern2.Lessons.Exists(l => l.Kind == LessonKind.Grip && l.UseHoverEntry));
+            Assert.IsFalse(ControlTerms.Pattern2.Lessons.Exists(l => l.Kind == LessonKind.Grip));
         }
-        [Test] public void HoverEntersGripAndSecondGestureTakesSeed()
+        [Test] public void TwoGesturesTakeSeedWithoutNeutralEntry()
         {
-            var tutorial = new TutorialRunner(ControlTerms.Pattern2.Lessons);
-            var profile = DifficultyProfile.For(DifficultyLevel.Gentle);
-            tutorial.Begin(2f, "both");
-            var rest = new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0);
-            tutorial.Step(rest, 2f, .4f, profile); Assert.IsFalse(tutorial.GripActive);
-            Assert.AreEqual(.5f, tutorial.GripEntryProgress, .0001f);
-            tutorial.Step(rest, 2f, .4f, profile); Assert.IsTrue(tutorial.GripActive);
-            var bend = new ProcessedSignal(0, .95f, false, true, ControlState.Down, 0, .525f);
-            Assert.AreEqual(TutorialEvent.LessonCompleted, tutorial.Step(bend, 2f, .8f, profile));
-            Assert.IsFalse(tutorial.GripActive);
+            var tutorial=new TutorialRunner(new System.Collections.Generic.List<Lesson>{new Lesson{Id="grip",Kind=LessonKind.Grip,HoldSeconds=1.2f}});tutorial.Begin(2,"grip");
+            Assert.That(tutorial.GripActive,Is.True);
+            TutorialEvent e=TutorialEvent.None;
+            for(int i=0;i<70;i++)e=tutorial.Step(new ProcessedSignal(0,.95f,false,true,ControlState.Down,0,.525f),2,.02f,DifficultyProfile.For(DifficultyLevel.Gentle));
+            Assert.That(e,Is.EqualTo(TutorialEvent.LessonCompleted));
         }
-        [Test] public void HoverEntryResetsWhenGestureMovesRobot()
+        [Test] public void WrongGestureDoesNotExitAutomaticGrip()
         {
-            var tutorial = new TutorialRunner(ControlTerms.Pattern2.Lessons);
-            var profile = DifficultyProfile.For(DifficultyLevel.Gentle);
-            tutorial.Begin(2f, "both");
-            var rest = new ProcessedSignal(0, 0, false, false, ControlState.Rest, 0, 0);
-            tutorial.Step(rest, 2f, .7f, profile);
-            tutorial.Step(new ProcessedSignal(1, 0, true, false, ControlState.Up, 1, 0), 2f, .1f, profile);
-            Assert.AreEqual(0, tutorial.GripEntryProgress);
-            tutorial.Step(rest, 2f, .7f, profile); Assert.IsFalse(tutorial.GripActive);
-            tutorial.Step(rest, 2f, .1f, profile); Assert.IsTrue(tutorial.GripActive);
+            var tutorial=new TutorialRunner(new System.Collections.Generic.List<Lesson>{new Lesson{Id="grip",Kind=LessonKind.Grip,HoldSeconds=1.2f}});tutorial.Begin(2,"grip");
+            tutorial.Step(new ProcessedSignal(.5f,0,true,false,ControlState.Up,.5f,0),2,.3f,DifficultyProfile.For(DifficultyLevel.Gentle));
+            Assert.That(tutorial.Progress,Is.Zero);Assert.That(tutorial.GripActive,Is.True);
         }
         [Test] public void ActionThreeAndCoachAreDisabled()
         {

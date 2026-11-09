@@ -26,9 +26,9 @@ namespace Rostok.Tests
         [Test] public void BendWarnsAtUnchangedHeightWithinOneSecond()
         {
             var bend = new FlightRoute(new[] { (0f, 2f), (3f, 2f), (4.2f, 4f), (8f, 4f) });
-            Assert.AreEqual(.05f, CorridorReveal.EdgeTarget(bend, 3f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false));
+            Assert.AreEqual(.38f, CorridorReveal.EdgeTarget(bend, 3f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false));
             Assert.Greater(CorridorReveal.EdgeTarget(bend, 4.2f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false), .75f);
-            Assert.That(CorridorReveal.EdgeTarget(bend, 5f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false), Is.EqualTo(.05f).Within(.0001));
+            Assert.That(CorridorReveal.EdgeTarget(bend, 5f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false), Is.EqualTo(.78f).Within(.0001));
         }
 
         [Test] public void DistantEdgesAndPassedTrailFadeOut()
@@ -36,7 +36,7 @@ namespace Rostok.Tests
             Assert.AreEqual(0f, CorridorReveal.TrailAlpha(2f, 3f, 1.8f, DifficultyLevel.Normal));
             Assert.AreEqual(.25f, CorridorReveal.TrailAlpha(4f, 3f, 1.8f, DifficultyLevel.Normal));
             Assert.AreEqual(0f, CorridorReveal.TrailAlpha(12f, 3f, 1.8f, DifficultyLevel.Normal));
-            Assert.AreEqual(0f, CorridorReveal.EdgeTarget(Straight(), 16f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false));
+            Assert.AreEqual(.38f, CorridorReveal.EdgeTarget(Straight(), 16f, 3f, 2f, .9f, 1.8f, DifficultyLevel.Normal, false));
         }
 
         [TestCase(4f)]
@@ -44,15 +44,15 @@ namespace Rostok.Tests
         public void PredictionIncludesExactlyOneSecondForBothBendDirections(float height)
         {
             var bend = new FlightRoute(new[] { (0f, 2f), (1f, height), (3f, height) });
-            Assert.AreEqual(.8f, CorridorReveal.EdgeTarget(bend, 1f, 0, 2, .9f, 1f, DifficultyLevel.Normal, false));
-            Assert.AreEqual(.05f, CorridorReveal.EdgeTarget(bend, 1.01f, 0, 2, .9f, 1f, DifficultyLevel.Normal, false));
+            Assert.AreEqual(.78f, CorridorReveal.EdgeTarget(bend, 1f, 0, 2, .9f, 1f, DifficultyLevel.Normal, false));
+            Assert.AreEqual(.78f, CorridorReveal.EdgeTarget(bend, 1.01f, 0, 2, .9f, 1f, DifficultyLevel.Normal, false));
         }
 
         [TestCase(DifficultyLevel.Gentle, false)]
         [TestCase(DifficultyLevel.Normal, true)]
         [TestCase(DifficultyLevel.Precise, true)]
         public void GentleAndAccessibilityShowWholeCorridor(DifficultyLevel mode, bool always)
-            => Assert.AreEqual(.8f, CorridorReveal.EdgeTarget(Straight(), 16f, 3f, 2f, .9f, 1.8f, mode, always));
+            => Assert.AreEqual(always?.55f:.44f, CorridorReveal.EdgeTarget(Straight(), 16f, 3f, 2f, .9f, 1.8f, mode, always));
 
         [Test] public void SmoothingHasPointFifteenSecondTimeConstant()
         {

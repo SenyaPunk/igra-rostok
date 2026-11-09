@@ -61,12 +61,12 @@ namespace Rostok.UI
         void ShowSections()
         {
             _title.text = "Настройки";
-            _lede.text = "Выбери раздел. Изменения сохраняются сразу.";
+            _lede.text = "Версия 1.0 · Изменения сохраняются сразу";
             var l = NewList("Назад в меню", _onClose);
-            l.Add("Управление", "Источник сигнала, пороги, сглаживание", () => ShowControl());
-            l.Add("Тренировка", "Режим и его подбор", () => ShowTraining());
-            l.Add("Звук", "Громкость музыки и звуков", () => ShowSound());
-            l.Add("Удобство", "Текст, контраст, движение, графика", () => ShowComfort());
+            l.Add("Управление", null, () => ShowControl());
+            l.Add("Тренировка", null, () => ShowTraining());
+            l.Add("Звук", null, () => ShowSound());
+            l.Add("Удобство", null, () => ShowComfort());
             l.SelectFirstContent();
         }
 
@@ -93,22 +93,20 @@ namespace Rostok.UI
             l.AddValue("Источник сигнала", () => ControlTerms.Current.SourceNames[(int)S.Source],
                 d => { S.Source = (SignalSourceKind)(((int)S.Source + 1) % (RostokApp.Instance.Host.Active ? 4 : 2)); Save(); RefreshTerms(); },
                 "Без датчиков: клавиатура, геймпад или колбы на экране");
-            l.AddValue("Порог канала 1", () => Pct(c.Threshold1), d => { c.Threshold1 += d * 0.01f; Save(); });
-            l.AddValue("Порог канала 2", () => Pct(c.Threshold2), d => { c.Threshold2 += d * 0.01f; Save(); });
+            l.AddValue("Порог " + ControlTerms.GaugeSide(1).Replace("ую", "ой") + " колбы", () => Pct(c.Threshold1), d => { c.Threshold1 += d * 0.01f; Save(); });
+            l.AddValue("Порог " + ControlTerms.GaugeSide(2).Replace("ую", "ой") + " колбы", () => Pct(c.Threshold2), d => { c.Threshold2 += d * 0.01f; Save(); });
             l.AddValue("Мёртвая зона", () => c.DeadZone1 < 0f && c.DeadZone2 < 0f ? Pct(c.DeadZone)
                     : $"К1 {Pct(c.EffectiveDeadZone1)} / К2 {Pct(c.EffectiveDeadZone2)}",
                 d => { c.DeadZone += d * 0.01f; c.DeadZone1 = c.DeadZone2 = -1f; Save(); },
                 "Слабый шум покоя не считается сигналом. Ручная правка задаёт одну зону обоим каналам");
             l.AddValue("Сглаживание", () => Ms(c.SmoothingSeconds), d => { c.SmoothingSeconds += d * 0.005f; Save(); }, "При большем значении сигнал меняется плавнее и откликается позже.");
             l.AddValue("Задержка срабатывания", () => Ms(c.MinActivationSeconds), d => { c.MinActivationSeconds += d * 0.01f; Save(); }, "Сколько сигнал должен держаться, чтобы стать командой");
-            l.AddValue("Удержание для выбора", () => $"{c.HoldToConfirmSeconds:0.0} с", d => { c.HoldToConfirmSeconds += d * 0.1f; Save(); });
+            l.AddValue("Удержание для выбора", () => $"{c.HoldToConfirmSeconds.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))} с", d => { c.HoldToConfirmSeconds += d * 0.1f; Save(); });
             l.Add("Сбросить параметры каналов", null, () => { S.Channels = new ChannelSettings(); Save(); ShowControl(); _list.Select(8); });
             _calibrationItem = l.Add("Калибровка", ControlTerms.Emg.CalibrationMenuNote, OpenCalibration);
             l.AddValue(ControlTerms.Current.PatternGesturesLabel, () => ControlTerms.Current.PatternGestureChoices[S.PatternGestures == 2 ? 0 : 1],
                 d => { S.PatternGestures = S.PatternGestures == 2 ? 6 : 2; Save(); RefreshTerms(); }, ControlTerms.Current.PatternGesturesNote);
-            l.AddValue(ControlTerms.Emg.CoContractionLabel, () => ControlTerms.Emg.CoContractionChoices[(int)S.CoContraction],
-                d => { S.CoContraction = (CoContractionMode)(((int)S.CoContraction + d + 3) % 3); Save(); RefreshTerms(); }, ControlTerms.Emg.CoContractionNote);
-            l.AddValue("Чувствительность", () => $"{c.Sensitivity:0.0}", d => { c.Sensitivity += d * 0.1f; Save(); }, "Меняет скорость подъёма и спуска после срабатывания порога");
+            l.AddValue("Чувствительность", () => $"{c.Sensitivity.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))}", d => { c.Sensitivity += d * 0.1f; Save(); }, "Меняет скорость подъёма и спуска после срабатывания порога");
             RefreshTerms();
             l.SelectFirstContent();
         }
@@ -140,7 +138,7 @@ namespace Rostok.UI
             l.AddValue("Подбор режима", () => S.AdaptiveDifficulty ? "Вкл" : "Выкл",
                 d => { S.AdaptiveDifficulty = !S.AdaptiveDifficulty; Save(); }, "После обучения игра предложит режим по результатам");
             Toggle(l, "Повторять вводные комнат", () => S.ShowRepeatedRoomIntros, v => S.ShowRepeatedRoomIntros = v,
-                "При первом входе за занятие вводная показывается всегда");
+                "Показывать схему при каждом входе в комнату");
             l.SelectFirstContent();
         }
 
@@ -157,7 +155,7 @@ namespace Rostok.UI
         void ShowComfort()
         {
             _title.text = "Удобство";
-            _lede.text = "Настройки текста, контраста, движения и касаний.";
+            _lede.text = "Изменения сохраняются сразу";
             var a = S.Accessibility;
             var l = SectionList(3);
 
@@ -166,14 +164,14 @@ namespace Rostok.UI
                     d > 0 ? GraphicsQualityLevel.High : GraphicsQualityLevel.Economy),
                 "Высокая: до 60 кадров/с. Экономная: до 30 кадров/с, нагрузка ниже.");
             l.AddValue("Здоровая рука", () => S.HealthyHand == HealthyHand.Left ? "Левая" : "Правая",
-                d => { S.HealthyHand = S.HealthyHand == HealthyHand.Left ? HealthyHand.Right : HealthyHand.Left; Save(); }, "Кнопка паузы и сенсорное меню будут с этой стороны");
+                d => { S.HealthyHand = S.HealthyHand == HealthyHand.Left ? HealthyHand.Right : HealthyHand.Left; Save(); }, "Колбы и кнопки меняются местами под выбранную руку");
             Toggle(l, "Крупный текст", () => a.LargeText, v => a.LargeText = v);
             Toggle(l, "Высокая контрастность", () => a.HighContrast, v => a.HighContrast = v);
-            Toggle(l, "Всегда показывать коридор", () => a.ShowCorridor, a.SetAlwaysShowCorridor,
-                "Края видны на всём пути. Полоса коридора впереди видна при любом выборе");
+            Toggle(l, "Яркий коридор", () => a.ShowCorridor, a.SetAlwaysShowCorridor,
+                "Сделать края коридора ярче");
             Toggle(l, "Меньше движения", () => a.ReduceMotion, v => a.ReduceMotion = v);
             Toggle(l, "Вибрация", () => a.Vibration, v => a.Vibration = v);
-            Toggle(l, "Касания в меню", () => a.TouchMenus, v => a.TouchMenus = v, "Таблички можно нажимать пальцем. Управление сигналами тоже работает");
+            Toggle(l, "Касания пунктов меню", () => a.TouchMenus, v => a.TouchMenus = v, "Выбирай пункты касанием или колбами");
             l.SelectFirstContent();
         }
 

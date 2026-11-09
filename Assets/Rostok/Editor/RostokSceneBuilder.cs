@@ -406,9 +406,11 @@ namespace Rostok.Editor
             // menu signs, including the lowest sign in the narrow 4:3 viewport.
             foreach (Transform fixture in set)
             {
+                bool foreground=fixture.name.Contains(" foreground");
+                if(foreground&&fixture.position.x>=-1f&&fixture.position.x<=10.5f){fixture.position+=Vector3.left*14f;continue;}
                 if (!fixture.name.StartsWith("Посадка", StringComparison.Ordinal)) continue;
                 var bounds=Rostok.Gameplay.Levels.ArtFixtureGeometry.Bounds(fixture);
-                if(bounds.min.z<0f && bounds.center.x>1.5f && bounds.center.x<8f)fixture.position+=Vector3.left*8f;
+                if(bounds.min.z<0f && bounds.max.x>1f && bounds.min.x<9f)fixture.position+=Vector3.left*14f;
             }
             AuditFittings(set, "menu");
             RostokTutorialGeometryAudit.Validate(set, Camera.main, true);
@@ -436,6 +438,11 @@ namespace Rostok.Editor
                 var fixture = new GameObject("Подвес: "+part.name).transform; fixture.SetParent(set,false);
                 part.SetParent(fixture,true);
                 float z = bounds.center.z, x = bounds.center.x;
+                if(x>44.1f)
+                {
+                    bool existing=set.Cast<Transform>().Any(t=>t.name=="12-column-tall"&&Mathf.Abs(t.position.x-x)<.1f);
+                    if(!existing)Env("12-column-tall",set,x,0,3.5f,1.36f);
+                }
                 float beamZ = (z+3.5f)*.5f, span = Mathf.Abs(3.5f-z)+.25f;
                 var beam = Env("13-beam-horizontal",set,x,5.35f,beamZ,1,90);
                 beam.transform.localScale = new Vector3(span/3.9868f,.65f,.7f);
@@ -547,7 +554,7 @@ namespace Rostok.Editor
             }
             // The authored beam is 3.9868m long: a slight overlap closes each 4m
             // joint and extends the lintel beyond both camera-visible ends of the wall.
-            for (int x = -14; x <= 46; x += 4)
+            for (int x = -10; x <= 42; x += 4)
             {
                 var beam = Env("13-beam-horizontal", set, x, 5.35f, 3.5f);
                 beam.transform.localScale = new Vector3(1.01f, 1f, 1f);

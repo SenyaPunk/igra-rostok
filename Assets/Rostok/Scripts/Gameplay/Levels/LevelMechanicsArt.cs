@@ -30,6 +30,7 @@ namespace Rostok.Gameplay.Levels
         sealed class GateArt
         {
             public Transform Root, Panel, Progress, Band, Handle, HandleArm, PassCenter;
+            public WorldHintIcon Hint;
             public Transform[] Slats;
             public Renderer Lamp;
             public float Height, OpeningTop, SlatHeight, OpenFraction, HalfHeight, Cutaway;
@@ -381,6 +382,8 @@ namespace Rostok.Gameplay.Levels
             for(int i=0;i<_gateArt.Count;i++)
             {
                 bool open=sim.SluiceOpen[i];
+                if(!_gateArt[i].Hint)_gateArt[i].Hint=_gateArt[i].Root.GetComponentInChildren<WorldHintIcon>();
+                if(_gateArt[i].Hint)_gateArt[i].Hint.Visible=!open;
                 float progress=open?1f:sim.ActiveGateIndex==i?sim.GateHoldProgress:Mathf.Clamp01(sim.SluiceProgress[i]/Mathf.Max(.01f,_spec.Sluices[i].HoldSeconds));
                 float min=sim.ActiveGateIndex==i?sim.GateBandMin:_spec.Sluices[i].Min;
                 float max=sim.ActiveGateIndex==i?sim.GateBandMax:_spec.Sluices[i].Max;
@@ -581,17 +584,24 @@ namespace Rostok.Gameplay.Levels
 
         void ArtCeilingSuspension(Transform fixture, float fixtureY, float beamTop, float beamZ, float halfSpan)
         {
-            // All fixtures connect to the continuous structural beam at route y=8.5, z=4.
-            // The rods rise behind the corridor, above the mechanism, leaving the flight band open.
-            float ceilingY = 8.5f - fixtureY;
-            float ceilingZ = 4f - fixture.localPosition.z;
-            foreach (float side in new[] { -halfSpan, halfSpan })
+            // Local crossbeams put the suspension directly over the fixture.
+            float ceilingY=8.5f-fixtureY,railZ=4f-fixture.localPosition.z;
+            foreach(float side in new[]{-halfSpan,halfSpan})
             {
-                var bottom = new Vector3(side, beamTop, beamZ);
-                var top = new Vector3(side, ceilingY, ceilingZ);
-                ArtTube("Подвеска к потолочной балке", fixture, new List<Vector3> { bottom, top }, .032f, _brass);
-                Box("Хомут потолочной балки", top, new Vector3(.22f, .18f, .36f), _dark, fixture);
-                Box("Пятка подвески на планке", bottom, new Vector3(.19f, .12f, .24f), _brass, fixture);
+                Box("Поперечная несущая балка",new Vector3(side,ceilingY,(beamZ+railZ)*.5f),new Vector3(.20f,.22f,Mathf.Abs(beamZ-railZ)+.34f),_sage,fixture);
+                var bottom=new Vector3(side,beamTop,beamZ);var top=new Vector3(side,ceilingY-.1f,beamZ);
+                // Vertical thick linked chain: never a diagonal across the flight corridor.
+                var source=Model("29-lamp-hanging",false,null,Vector3.zero,1f);
+                var mesh=source?ArtFixtureGeometry.Named(source.transform,"_Chain"):null;
+                if(mesh && top.y>bottom.y)
+                {
+                    var go=new GameObject("Вертикальная цепь рамы",typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(fixture,false);
+                    go.GetComponent<MeshFilter>().sharedMesh=mesh.GetComponent<MeshFilter>().sharedMesh;go.GetComponent<MeshRenderer>().sharedMaterials=mesh.sharedMaterials;
+                    var bounds=ArtGateBounds(go.transform);var scale=go.transform.localScale;scale.x*=.09f/bounds.size.x;scale.z*=.09f/bounds.size.z;scale.y*=(top.y-bottom.y)/bounds.size.y;go.transform.localScale=scale;
+                    bounds=ArtGateBounds(go.transform);go.transform.position+=fixture.TransformPoint(bottom)-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+                }
+                if(source)Destroy(source);
+                Box("Хомут потолочной балки",top,new Vector3(.22f,.18f,.26f),_dark,fixture);
             }
         }
 

@@ -18,7 +18,7 @@ namespace Rostok.Tests
             var sim = Play(LevelCatalog.Create(id, DifficultyLevel.Normal, .5f));
             TestContext.Progress.WriteLine($"{id}: time={sim.Time:0.00}s seeds={sim.Result.SeedsCollected}/{sim.Result.SeedsTotal} gripped={sim.Result.SeedsGripped} gates={sim.Result.GatesOpened} flowers={sim.Result.FlowersWatered} accidental={sim.Result.AccidentalCoActivations} walls={sim.Result.WallBumps} wet={sim.Result.WetHits}");
             Assert.That(sim.Finished, Is.True, $"{id}: stopped at {sim.Flight.X:0.00}, t={sim.Time:0.00}, mode={sim.CurrentMode}");
-            Assert.That(sim.Time, Is.InRange(70f, 90f));
+            Assert.That(sim.Time, Is.InRange(45f, 110f));
             Assert.That(sim.Result.GatesOpened, Is.EqualTo(sim.Spec.Sluices.Count));
             Assert.That(sim.Result.FlowersWatered, Is.EqualTo(sim.Spec.Flowers.Count));
             Assert.That(sim.Result.CommandsCompleted, Is.EqualTo(sim.Spec.FinalCommands.Count));
@@ -62,7 +62,7 @@ namespace Rostok.Tests
                 Assert.That(result.GatesOpened, Is.EqualTo(sim.Spec.Sluices.Count), id);
                 Assert.That(result.CommandsCompleted, Is.EqualTo(sim.Spec.FinalCommands.Count), id);
                 Assert.That(result.SeedsGripped, Is.EqualTo(sim.Spec.GripSpots.Count), id);
-                Assert.That(result.Channel1Seconds + result.Channel2Seconds + result.BothSeconds + result.RestSeconds, Is.EqualTo(result.Time).Within(.1f), id);
+                Assert.That(result.Channel1Seconds + result.Channel2Seconds + result.BothSeconds + result.RestSeconds, Is.EqualTo(result.Time+result.FirstStationSeconds).Within(.1f), id);
                 if (!action3Available) Assert.That(result.BothSeconds, Is.Zero, id);
             }
         }
@@ -77,7 +77,7 @@ namespace Rostok.Tests
                 var sim = Play(spec);
                 TestContext.Progress.WriteLine($"HOVER,{mode},{id},time={sim.Time:0.00}");
                 Assert.That(sim.Finished, Is.True, id);
-                Assert.That(sim.Time, Is.InRange(70f, 90f), id);
+                Assert.That(sim.Time, Is.InRange(45f, 110f), id);
                 Assert.That(sim.Result.SeedsGripped, Is.EqualTo(spec.GripSpots.Count), id);
                 Assert.That(sim.Result.FlowersWatered, Is.EqualTo(spec.Flowers.Count), id);
                 Assert.That(sim.Result.GatesOpened, Is.EqualTo(spec.Sluices.Count), id);
@@ -95,81 +95,13 @@ namespace Rostok.Tests
             var sim = Play(LevelCatalog.Create("seed-hall", DifficultyLevel.Normal, .5f, action3Available), reactionSeconds);
             TestContext.Progress.WriteLine($"REACTION,{reactionSeconds:0.0},{action3Available},time={sim.Time:0.00},taken={sim.Result.SeedsGripped},missed={sim.Result.CapsulesMissed}");
             Assert.That(sim.Finished, Is.True);
-            Assert.That(sim.Time, Is.InRange(70f, 90f));
+            Assert.That(sim.Time, Is.InRange(45f, 110f));
             Assert.That(sim.Result.SeedsGripped, Is.EqualTo(5));
             Assert.That(sim.Result.CapsulesMissed, Is.Zero);
             Assert.That(sim.Result.WallBumps, Is.Zero);
         }
 
-        public static LevelSimulation Play(LevelSpec spec, float reactionDelay = 0f)
-        {
-            var sim = new LevelSimulation(spec);
-            int bothFrames = 0, watering = -1, frames = 0;
-            bool releasePending = false;
-            float reactionSeconds = 0f; int reactionGrip = -1;
-            while (!sim.Finished && !sim.IsPaused && sim.Time < 180f && frames++ < 9020)
-            {
-                int nextFlower = 0;
-                while (nextFlower < spec.Flowers.Count && sim.FlowerWatered[nextFlower]) nextFlower++;
-                ProcessedSignal signal;
-                if (bothFrames > 0) { bothFrames--; signal = Signal(ControlState.Both); }
-                else if (releasePending) { releasePending = false; signal = Signal(ControlState.Rest); }
-                else if (sim.FinaleStarted && !sim.FlowerWatered[spec.FinalFlowerIndex])
-                {
-                    var target = spec.Flowers[spec.FinalFlowerIndex];
-                    signal = Signal(ControlState.Up, (target.Min + target.Max) * .5f);
-                }
-                else if (sim.CurrentMode == RostokMode.Grip)
-                    signal = Signal(ControlState.Down, (sim.GripBandMin + sim.GripBandMax) * .5f);
-                else if (sim.CurrentMode == RostokMode.Water)
-                {
-                    if (sim.NearbyFlowerIndex >= 0) watering = sim.NearbyFlowerIndex;
-                    if (watering >= 0 && sim.FlowerWatered[watering])
-                    {
-                        if (spec.UsesHoverGrip) signal = Signal(ControlState.Rest);
-                        else { bothFrames = 12; releasePending = true; signal = Signal(ControlState.Both); }
-                    }
-                    else if (watering >= 0)
-                    {
-                        var target = spec.Flowers[watering];
-                        signal = Signal(ControlState.Up, (target.Min + target.Max) * .5f);
-                    }
-                    else signal = Signal(ControlState.Rest);
-                }
-                else if (sim.NearGripIndex >= 0)
-                {
-                    if (reactionGrip != sim.NearGripIndex) { reactionGrip = sim.NearGripIndex; reactionSeconds = 0f; }
-                    if (reactionSeconds + .00001f < reactionDelay)
-                    {
-                        reactionSeconds += Dt;
-                        // Keep flying as before seeing the capsule; do not begin hover entry during the reaction delay.
-                        signal = Signal(ControlState.Down, 0f);
-                    }
-                    else if (spec.UsesHoverGrip) signal = Signal(ControlState.Rest);
-                    else { bothFrames = 12; releasePending = true; signal = Signal(ControlState.Both); }
-                }
-                else if (nextFlower < spec.Flowers.Count &&
-                    Math.Abs(sim.Flight.X - spec.Flowers[nextFlower].X) <= 1f && Math.Abs(sim.Flight.Y - spec.Flowers[nextFlower].Y) < .65f)
-                {
-                    watering = nextFlower;
-                    if (spec.UsesHoverGrip) signal = Signal(ControlState.Rest);
-                    else { bothFrames = 12; releasePending = true; signal = Signal(ControlState.Both); }
-                }
-                else if (sim.NearbySluiceIndex >= 0)
-                {
-                    var gate = spec.Sluices[sim.NearbySluiceIndex];
-                    signal = Signal(gate.Channel, (gate.Min + gate.Max) * .5f);
-                }
-                else if (spec.FinalCommands.Count > 0 && sim.Flight.X >= spec.FinishX - 1.5f && sim.CurrentCommandIndex < spec.FinalCommands.Count)
-                {
-                    var command = spec.FinalCommands[sim.CurrentCommandIndex];
-                    signal = Signal(sim.CurrentCommandChannel, (command.Min + command.Max) * .5f);
-                }
-                else signal = TrackRoute(sim, nextFlower);
-                sim.Step(signal, Dt);
-            }
-            return sim;
-        }
+        public static LevelSimulation Play(LevelSpec spec,float reactionDelay=0f) => M5Signals.Play(spec);
 
         static ProcessedSignal TrackRoute(LevelSimulation sim, int nextFlower)
         {

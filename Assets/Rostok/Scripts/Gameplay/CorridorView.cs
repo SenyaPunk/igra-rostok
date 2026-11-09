@@ -14,6 +14,9 @@ namespace Rostok.Gameplay
         public MeshFilter Fill;
         public float DotSpacing = .45f;
         public float Depth;
+        public System.Func<float,float> HalfHeightAt;
+        public float HighlightX=float.PositiveInfinity;
+        readonly System.Collections.Generic.List<LineRenderer> _turnArrows=new System.Collections.Generic.List<LineRenderer>();
 
         const int Bands = 7; // fill, two glows, two edges, trail glow, dashed trail
         Mesh _ribbon;
@@ -36,6 +39,7 @@ namespace Rostok.Gameplay
 
         public void Hide()
         {
+            foreach(var arrow in _turnArrows)if(arrow)arrow.enabled=false;
             _shown = false;
             if (TopEdge) TopEdge.enabled = false;
             if (BottomEdge) BottomEdge.enabled = false;
@@ -73,7 +77,10 @@ namespace Rostok.Gameplay
             if (!Fill || !TopEdge) return;
             if (!_material)
             {
-                _material = new Material(TopEdge.sharedMaterial) { name = "Corridor vertex tint" };
+                _material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = "Corridor vertex tint" };
+                _material.SetColor("_BaseColor",Color.white);_material.SetFloat("_Surface",1);_material.SetFloat("_Blend",0);
+                _material.SetInt("_SrcBlend",(int)BlendMode.SrcAlpha);_material.SetInt("_DstBlend",(int)BlendMode.OneMinusSrcAlpha);
+                _material.SetInt("_ZWrite",0);_material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");_material.renderQueue=3001;
                 _material.SetInt("_Cull", (int)CullMode.Off);
                 var renderer = Fill.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = _material;
@@ -88,16 +95,19 @@ namespace Rostok.Gameplay
             for (int band = 0; band < Bands; band++)
             {
                 float offset = band == 1 || band == 3 ? halfHeight : band == 2 || band == 4 ? -halfHeight : 0;
-                float width = band == 0 ? halfHeight * 2 : band <= 2 ? .11f : band <= 4 ? .024f : band == 5 ? .13f : .045f;
+                float width = band == 0 ? halfHeight * 2 : band <= 2 ? .065f : band <= 4 ? .025f : band == 5 ? .13f : .045f;
                 float z = band == 0 ? .06f : band <= 2 ? .03f : band >= 5 ? -.015f : 0;
                 for (int i = 0; i < count; i++)
                 {
                     float x = route.Length * i / steps;
                     _samples[i] = x;
-                    var center = origin + new Vector3(x, route.CenterAt(x) + offset, Depth + z);
+                    float localHalf=HalfHeightAt?.Invoke(x)??halfHeight;
+                    float localOffset=band==1||band==3?localHalf:band==2||band==4?-localHalf:0f;
+                    float localWidth=band==0?localHalf*2:width;
+                    var center = origin + new Vector3(x, route.CenterAt(x) + localOffset, Depth + z);
                     int v = (band * count + i) * 2;
-                    vertices[v] = Fill.transform.InverseTransformPoint(center + Vector3.up * width * .5f);
-                    vertices[v + 1] = Fill.transform.InverseTransformPoint(center - Vector3.up * width * .5f);
+                    vertices[v] = Fill.transform.InverseTransformPoint(center + Vector3.up * localWidth * .5f);
+                    vertices[v + 1] = Fill.transform.InverseTransformPoint(center - Vector3.up * localWidth * .5f);
                     if (i == steps || (band >= 5 && i % 3 == 2)) continue;
                     triangles.Add(v); triangles.Add(v + 2); triangles.Add(v + 1);
                     triangles.Add(v + 2); triangles.Add(v + 3); triangles.Add(v + 1);
@@ -107,6 +117,7 @@ namespace Rostok.Gameplay
             if (!_ribbon) { _ribbon = new Mesh { name = "Flight corridor and pollen trail" }; _ribbon.MarkDynamic(); }
             _ribbon.Clear(); _ribbon.vertices = vertices; _ribbon.SetTriangles(triangles, 0); _ribbon.RecalculateBounds();
             Fill.sharedMesh = _ribbon; Fill.gameObject.SetActive(true); _shown = true;
+            BuildTurnArrows();
             UpdateFlight(_x, _y, 0);
         }
 
@@ -119,11 +130,13 @@ namespace Rostok.Gameplay
             _x = x; _y = y;
             if (!_shown) return;
             _touchTime = Mathf.Max(0, _touchTime - dt);
+            foreach(var arrow in _turnArrows)if(arrow){float dx=arrow.transform.position.x-_origin.x-x;arrow.enabled=dx>=-.3f&&dx<=_speed*2f;}
             int count = _samples.Length;
             for (int i = 0; i < count; i++)
             {
                 float sx = _samples[i];
                 float edge = _alphas[i].Step(TargetAt(sx), dt);
+                if(HighlightX-_x<=_speed*4f && Mathf.Abs(sx-HighlightX)<1.8f)edge=Mathf.Max(edge,.8f);
                 float flash = _touchTime > 0 ? 1f - CorridorReveal.SmoothStep(.45f, 1.4f, Mathf.Abs(sx - _touchX)) : 0;
                 // Flash lasts 0.4 s, with a short fade on release.
                 flash *= Mathf.Min(1, _touchTime / .08f);
@@ -132,15 +145,31 @@ namespace Rostok.Gameplay
                     float touch = band == 0 || (band == 1 || band == 3 ? _touchTop : !_touchTop) ? flash : 0;
                     float alpha = Mathf.Max(edge, touch * .8f);
                     if (band == 0) alpha *= .13f;
-                    else if (band <= 2) alpha *= .20f;
+                    else if (band <= 2) alpha *= .65f;
                     else if (band >= 5) alpha = CorridorReveal.TrailAlpha(sx, _x, _speed, _mode) * (band == 5 ? .22f : 1f);
-                    var color = band >= 5 ? Mint : Color.Lerp(Mint, Amber, touch);
+                    var color = band <= 2 && band>0 ? Color.Lerp(new Color(.06f,.20f,.17f),Amber,touch) : band>=3 && band<=4 ? Color.Lerp(new Color(.91f,.98f,.79f),Amber,touch) : Mint;
                     color.a = alpha;
                     int v = (band * count + i) * 2;
                     _colors[v] = _colors[v + 1] = color;
                 }
             }
             _ribbon.colors = _colors;
+        }
+
+        void BuildTurnArrows() {
+            foreach(var old in _turnArrows)if(old)Destroy(old.gameObject);_turnArrows.Clear();
+            var points=_route.Points;
+            for(int i=1;i<points.Count;i++) {
+                var a=points[i-1];var b=points[i];if(Mathf.Abs(b.y-a.y)<.3f)continue;
+                float x=a.x+.35f,y=_route.CenterAt(x),direction=Mathf.Sign(b.y-a.y);
+                foreach(float side in new[]{-1f,1f}) {
+                    var go=new GameObject("Стрелка поворота");go.transform.SetParent(transform,false);go.transform.position=_origin+new Vector3(x,y+side*_halfHeight,Depth-.04f);
+                    var line=go.AddComponent<LineRenderer>();line.sharedMaterial=_material;line.useWorldSpace=false;line.positionCount=3;line.widthMultiplier=.055f;
+                    line.startColor=line.endColor=new Color(.93f,.94f,.73f,.9f);
+                    line.SetPosition(0,new Vector3(-.20f,-direction*.12f,0));line.SetPosition(1,new Vector3(.12f,direction*.15f,0));line.SetPosition(2,new Vector3(-.20f,direction*.28f,0));
+                    _turnArrows.Add(line);
+                }
+            }
         }
 
         public void NotifyTouch(float x, float y)

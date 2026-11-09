@@ -662,7 +662,7 @@ namespace Rostok.Gameplay
         void ApplyIntent()
         {
             var hub = RostokApp.Instance.Signals;
-            if (_selectedSourceMode && hub.Source is PatternStreamSource)
+            if (_selectedSourceMode && (hub.Source is PatternStreamSource || _m5RealChannels && hub.Source == hub.Emulator))
             {
                 // The selected source remains the shipped SP PPR emulator/decoder. Its existing
                 // screen-pad inputs only supply user intent, including the shipped jitter and loss.
@@ -949,12 +949,12 @@ namespace Rostok.Gameplay
                     bool percentagesHidden = true;
                     foreach (var value in gameUi.Gauges.Query<Label>(className: "gauge__value").ToList())
                         if (IsVisible(value)) percentagesHidden = false;
-                    bool statusHidden = sim.FinaleProgress >= 1f || !IsVisible(Read<Label>(level, "_status"));
+                    bool statusHidden = sim.FinaleProgress >= 1f && level.World.FinaleVisibleProgress >= .98f || !IsVisible(Read<Label>(level, "_status"));
                     bool pauseHidden = level.Spec.Id == "seed-hall" && sim.Time < 10f ||
                         Read<float>(level, "_idleSeconds") >= 30f || !IsVisible(Read<Label>(level, "_pauseHint"));
                     shot.gameplayHudChecked = true;
                     shot.gameplayHudPassed = captionsHidden && percentagesHidden && statusHidden && pauseHidden &&
-                        (seedsVisible == (level.Spec.Id != "greenhouse-heart"));
+                        seedsVisible;
                     Require(shot.gameplayHudPassed, "Gameplay HUD: captions=" + captionsHidden + ", percentages=" + percentagesHidden +
                         ", status=" + statusHidden + ", pause=" + pauseHidden + ", seeds=" + seedsVisible);
                 }

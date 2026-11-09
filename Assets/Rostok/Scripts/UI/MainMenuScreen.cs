@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Rostok.Core;
+using Rostok.Core.Levels;
 using Rostok.Gameplay;
 using Rostok.Gameplay.Levels;
 using Rostok.Runtime;
@@ -26,7 +27,7 @@ namespace Rostok.UI
 
         UiRoot _ui;
         VisualElement _masthead, _scrim, _legend;
-        Label _focusTitle, _focusText, _version, _mastheadLine;
+        Label _focusTitle, _focusText, _mastheadLine;
         VisualElement _focus;
         SettingsScreen _settings;
         AboutScreen _about;
@@ -56,7 +57,7 @@ namespace Rostok.UI
             _masthead = new VisualElement { pickingMode = PickingMode.Ignore };
             _masthead.AddToClassList("masthead");
             var title = new Label("Росток"); title.AddToClassList("masthead__title");
-            var line = _mastheadLine = new Label(ControlTerms.Current.Masthead);
+            var line = _mastheadLine = new Label("Тренажёр управления протезом");
             line.AddToClassList("masthead__line");
             _focus = new VisualElement(); _focus.AddToClassList("masthead__focus");
             _focusTitle = new Label(); _focusTitle.AddToClassList("masthead__focus-title");
@@ -68,30 +69,22 @@ namespace Rostok.UI
             _legend = Legend("выше", "ниже", "подержи, чтобы выбрать");
             _ui.Content.Add(_legend);
 
-            _version = new Label(BuildIdentity.VersionLabel) { name = "build-version", pickingMode = PickingMode.Ignore };
-            _version.style.position = Position.Absolute;
-            _version.style.right = 24;
-            _version.style.top = 16;
-            _version.style.fontSize = 16;
-            _version.style.color = new Color(0.88f, 0.93f, 0.83f, 0.8f);
-            _ui.Safe.Add(_version);
 
             var p = app.Progress;
             var entries = new List<MenuEntry>
             {
-                new MenuEntry { Label = p.TutorialCompleted ? "Обучение ещё раз" : "Обучение",
-                    Note = p.TutorialCompleted ? "Повтори семь уроков, чтобы вспомнить управление."
-                                               : "Начни с семи коротких уроков управления.",
+                new MenuEntry { Label = "Обучение",
+                    Note = p.TutorialCompleted ? null : $"{ControlTerms.Current.Lessons.Count} упражнений, около 2 минут",
                     OnConfirm = StartTutorial },
-                new MenuEntry { Label = "Оранжерея", Note = "Три тренировочные комнаты с заданиями посложнее.",
+                new MenuEntry { Label = "Оранжерея", Note = GardenProgress(),
                     Enabled = p.TutorialCompleted, OnConfirm = LevelSession.OpenSelection,
-                    DisabledReason = "Сначала пройди обучение — оно откроет оранжерею" },
-                new MenuEntry { Label = "Настройки", Note = "Пороги каналов, источник сигнала, режим, звук.", OnConfirm = OpenSettings },
-                new MenuEntry { Label = "Блокнот", Note = "Задания, достижения, команда и лицензии.", OnConfirm = OpenMetaNotebook }
+                    DisabledReason = "Откроется после обучения" },
+                new MenuEntry { Label = "Настройки", OnConfirm = OpenSettings },
+                new MenuEntry { Label = "Блокнот", Note = NotebookNews(), OnConfirm = OpenMetaNotebook }
             };
             // На iOS приложения не закрывают себя сами (правила App Store) — пункт «Выйти» только на остальных платформах.
             if (Application.platform != RuntimePlatform.IPhonePlayer || app.Host.Active)
-                entries.Add(new MenuEntry { Label = "Выйти", Note = "Прогресс сохранён на этом устройстве.", OnConfirm = Quit });
+                entries.Add(new MenuEntry { Label = "Выйти", OnConfirm = Quit });
             Signs.SelectionChanged += ShowFocus;
             Signs.Message += (text, co) => _ui.Toast(text, co);
             _signsHome = Signs.transform.position;
@@ -106,7 +99,7 @@ namespace Rostok.UI
             app.SettingsChanged += RefreshTerms;
         }
 
-        void RefreshTerms() { if (_mastheadLine != null) _mastheadLine.text = ControlTerms.Current.Masthead; RefreshHandLayout(); }
+        void RefreshTerms() { if (_mastheadLine != null) _mastheadLine.text = "Тренажёр управления протезом"; RefreshHandLayout(); }
 
         void RefreshHandLayout()
         {
@@ -125,8 +118,22 @@ namespace Rostok.UI
         void ShowFocus(MenuEntry e)
         {
             _focusTitle.text = e.Label;
-            _focusText.text = e.Enabled ? e.Note : e.DisabledReason;
+            _focusText.text = e.Enabled ? (e.Label=="Блокнот" ? NotebookNews() : e.Note) : e.DisabledReason;
+            _focusText.style.display=string.IsNullOrEmpty(_focusText.text)?DisplayStyle.None:DisplayStyle.Flex;
             _focus.EnableInClassList("masthead__focus--locked", !e.Enabled);
+        }
+
+        static string GardenProgress()
+        {
+            int rooms=0, stars=0; foreach(var id in LevelCatalog.Ids) { if(LevelProgress.Completed(id)) rooms++; stars+=LevelProgress.Stars(id); }
+            return rooms==3 ? $"Все комнаты пройдены · ★ {stars} из 9" : $"Пройдено {rooms} из 3 комнат";
+        }
+        static string NotebookNews()
+        {
+            var p=RostokApp.Instance.Meta.Progress;
+            if(p.UnlockedAchievementIds.Count>PlayerPrefs.GetInt("rostok.notebook.seenAchievements",0)) return "Новое достижение";
+            int count=p.CompletedMissionIds.Count-PlayerPrefs.GetInt("rostok.notebook.seenMissions",0);
+            return count>0?$"Новых выполненных заданий: {count}":null;
         }
 
         public static VisualElement Legend(string up, string down, string hold)
@@ -149,6 +156,7 @@ namespace Rostok.UI
 
         void StartTutorial()
         {
+            LevelController.ResetStationLessons();
             if (!ControlTerms.Current.CalibrationApplies || RostokApp.Instance.Progress.CalibrationOffered)
             {
                 SceneManager.LoadScene(TutorialScene);
@@ -162,7 +170,6 @@ namespace Rostok.UI
         {
             _masthead.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
             _legend.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
-            _version.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
             Signs.SetVisible(!visible);
             _settingsY = 0f;
             _bootstrapInput = new CalibrationGestureDetector();
@@ -172,6 +179,9 @@ namespace Rostok.UI
 
         public void OpenMetaNotebook()
         {
+            var data=RostokApp.Instance.Meta.Progress;
+            PlayerPrefs.SetInt("rostok.notebook.seenAchievements",data.UnlockedAchievementIds.Count);
+            PlayerPrefs.SetInt("rostok.notebook.seenMissions",data.CompletedMissionIds.Count); PlayerPrefs.Save();
             _metaOpen = true;
             SetNotebookVisible(true);
             _meta.Show();

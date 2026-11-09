@@ -1,0 +1,537 @@
+{
+ "size": [
+  320,
+  200
+ ],
+ "duration": 4.0,
+ "loop": true,
+ "layers": [
+  {
+   "id": "bg",
+   "svg": "bg.svg"
+  },
+  {
+   "id": "corridor",
+   "svg": "corridor.svg"
+  },
+  {
+   "id": "flower",
+   "svg": "flower.svg",
+   "pivot": [
+    270,
+    188
+   ]
+  },
+  {
+   "id": "seed",
+   "svg": "seed.svg"
+  },
+  {
+   "id": "root",
+   "svg": "root.svg",
+   "pivot": [
+    40,
+    64
+   ]
+  },
+  {
+   "id": "arm",
+   "svg": "arm.svg",
+   "pivot": [
+    40,
+    77.2
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "joint",
+   "svg": "joint.svg",
+   "pivot": [
+    40,
+    99.2
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "prongL",
+   "svg": "prongL.svg",
+   "pivot": [
+    40,
+    99.2
+   ],
+   "parent": "joint"
+  },
+  {
+   "id": "prongR",
+   "svg": "prongR.svg",
+   "pivot": [
+    40,
+    99.2
+   ],
+   "parent": "joint"
+  },
+  {
+   "id": "stem",
+   "svg": "stem.svg",
+   "pivot": [
+    40,
+    50.25
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "leafL",
+   "svg": "leafL.svg",
+   "pivot": [
+    40,
+    42.0
+   ],
+   "parent": "stem"
+  },
+  {
+   "id": "leafR",
+   "svg": "leafR.svg",
+   "pivot": [
+    40,
+    42.0
+   ],
+   "parent": "stem"
+  },
+  {
+   "id": "body",
+   "svg": "body.svg",
+   "pivot": [
+    40,
+    77.2
+   ],
+   "parent": "root"
+  },
+  {
+   "id": "eyes",
+   "svg": "eyes.svg",
+   "pivot": [
+    40,
+    64
+   ],
+   "parent": "body"
+  }
+ ],
+ "tracks": [
+  {
+   "layer": "root",
+   "prop": "x",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.8,
+     60,
+     "inOut"
+    ],
+    [
+     1.6,
+     130,
+     "inOut"
+    ],
+    [
+     2.4,
+     205,
+     "inOut"
+    ],
+    [
+     2.8,
+     222,
+     "inOut"
+    ],
+    [
+     3.9,
+     222
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ]
+   ]
+  },
+  {
+   "layer": "root",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.8,
+     -6,
+     "inOut"
+    ],
+    [
+     1.6,
+     2,
+     "inOut"
+    ],
+    [
+     2.4,
+     26,
+     "inOut"
+    ],
+    [
+     2.8,
+     34,
+     "inOut"
+    ],
+    [
+     3.9,
+     34
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ]
+   ]
+  },
+  {
+   "layer": "root",
+   "prop": "opacity",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.3,
+     1,
+     "inOut"
+    ],
+    [
+     3.6,
+     1
+    ],
+    [
+     3.9,
+     0,
+     "inOut"
+    ],
+    [
+     4.0,
+     0
+    ]
+   ]
+  },
+  {
+   "layer": "prongL",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     -4
+    ],
+    [
+     2.9,
+     -4
+    ],
+    [
+     3.2,
+     22,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "prongR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     4
+    ],
+    [
+     2.9,
+     4
+    ],
+    [
+     3.2,
+     -22,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "seed",
+   "prop": "x",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.8,
+     60,
+     "inOut"
+    ],
+    [
+     1.6,
+     130,
+     "inOut"
+    ],
+    [
+     2.4,
+     205,
+     "inOut"
+    ],
+    [
+     2.8,
+     222,
+     "inOut"
+    ],
+    [
+     3.9,
+     222
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ]
+   ]
+  },
+  {
+   "layer": "seed",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.8,
+     -6,
+     "inOut"
+    ],
+    [
+     1.6,
+     2,
+     "inOut"
+    ],
+    [
+     2.4,
+     26,
+     "inOut"
+    ],
+    [
+     2.8,
+     34,
+     "inOut"
+    ],
+    [
+     3.0,
+     34
+    ],
+    [
+     3.5,
+     56,
+     "in"
+    ],
+    [
+     3.9,
+     56
+    ],
+    [
+     4.0,
+     0,
+     "step"
+    ]
+   ]
+  },
+  {
+   "layer": "seed",
+   "prop": "opacity",
+   "keys": [
+    [
+     0,
+     0
+    ],
+    [
+     0.3,
+     1,
+     "inOut"
+    ],
+    [
+     3.4,
+     1
+    ],
+    [
+     3.6,
+     0,
+     "inOut"
+    ],
+    [
+     4.0,
+     0
+    ]
+   ]
+  },
+  {
+   "layer": "flower",
+   "prop": "s",
+   "keys": [
+    [
+     0,
+     1
+    ],
+    [
+     3.5,
+     1
+    ],
+    [
+     3.75,
+     1.12,
+     "inOut"
+    ],
+    [
+     4.0,
+     1,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "leafL",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.475,
+     7.0,
+     "inOut"
+    ],
+    [
+     1.425,
+     -7.0,
+     "inOut"
+    ],
+    [
+     2.375,
+     7.0,
+     "inOut"
+    ],
+    [
+     3.325,
+     -7.0,
+     "inOut"
+    ],
+    [
+     4,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "leafR",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.475,
+     -7.0,
+     "inOut"
+    ],
+    [
+     1.425,
+     7.0,
+     "inOut"
+    ],
+    [
+     2.375,
+     -7.0,
+     "inOut"
+    ],
+    [
+     3.325,
+     7.0,
+     "inOut"
+    ],
+    [
+     4,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "stem",
+   "prop": "rot",
+   "keys": [
+    [
+     0,
+     0.0
+    ],
+    [
+     0.5,
+     4.0,
+     "inOut"
+    ],
+    [
+     1.5,
+     -4.0,
+     "inOut"
+    ],
+    [
+     2.5,
+     4.0,
+     "inOut"
+    ],
+    [
+     3.5,
+     -4.0,
+     "inOut"
+    ],
+    [
+     4,
+     0.0,
+     "inOut"
+    ]
+   ]
+  },
+  {
+   "layer": "arm",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.05
+    ],
+    [
+     4.0,
+     -17.05
+    ]
+   ]
+  },
+  {
+   "layer": "joint",
+   "prop": "y",
+   "keys": [
+    [
+     0,
+     -17.05
+    ],
+    [
+     4.0,
+     -17.05
+    ]
+   ]
+  }
+ ]
+}

@@ -59,7 +59,7 @@ namespace Rostok.Core.Meta
 
         public FatigueLevel Current { get; private set; }
         public float BaselinePeak { get; private set; }
-        public string Advice => Current == FatigueLevel.Rest ? "Сделай перерыв 2–3 минуты"
+        public string Advice => Current == FatigueLevel.Rest ? "Сделай перерыв, чтобы рука отдохнула"
             : Current == FatigueLevel.Mild ? "Можно отдохнуть" : string.Empty;
 
         /// <summary>Предупреждение с Value = числовое значение FatigueLevel; не чаще раза в три минуты.</summary>

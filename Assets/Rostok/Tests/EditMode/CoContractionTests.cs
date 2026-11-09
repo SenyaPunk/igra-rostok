@@ -18,12 +18,13 @@ namespace Rostok.Tests
             Assert.AreEqual(ControlState.Up,r.Resolve(Signal(ControlState.Both),CoContractionMode.Latest).State);
             r.Reset(); Assert.AreEqual(ControlState.Up,r.Resolve(Signal(ControlState.Both),CoContractionMode.Latest).State);
         }
-        [Test] public void MovingEmgModesUseHoverGripAndMatchingLesson()
+        [Test] public void MovingEmgModesTeachAutomaticGripAndPause()
         {
-            var s=new GameSettings{CoContraction=CoContractionMode.Latest};
-            var terms=ControlTerms.For(s.Source,6,s.CoContraction);
-            Assert.IsTrue(terms.Lessons.Exists(l=>l.Kind==LessonKind.Grip&&l.UseHoverEntry));
-            Assert.IsFalse(terms.Lessons.Exists(l=>l.Kind==LessonKind.CoActivationDemo));
+            foreach(var mode in new[]{CoContractionMode.First,CoContractionMode.Latest}){
+                var terms=ControlTerms.For(SignalSourceKind.ChannelEmulator,6,mode);
+                Assert.IsFalse(terms.Lessons.Exists(l=>l.Kind==LessonKind.Grip));
+                Assert.IsTrue(terms.Lessons.Exists(l=>l.Kind==LessonKind.CoActivationDemo&&l.Title=="Пауза"));
+            }
         }
     }
 }

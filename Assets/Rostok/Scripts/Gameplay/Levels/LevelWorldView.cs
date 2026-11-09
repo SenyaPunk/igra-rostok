@@ -26,6 +26,8 @@ namespace Rostok.Gameplay.Levels
         public RobotRig Robot;
         public FollowCamera FollowCamera;
         public Camera SceneCamera;
+        public ForegroundFraming Foreground { get; private set; }
+        public RoomDepthOfField DepthFocus { get; private set; }
         public SignMenu LevelSigns;
 
         readonly List<Transform> _anchors = new List<Transform>();
@@ -59,6 +61,7 @@ namespace Rostok.Gameplay.Levels
             if (!SceneCamera && FollowCamera) SceneCamera = FollowCamera.GetComponent<Camera>();
             if (FollowCamera) FollowCamera.Follow(Point(0, spec.Route.CenterAt(0)));
 
+            if(Robot&&!Robot.GetComponent<RobotArmSleeves>())Robot.gameObject.AddComponent<RobotArmSleeves>();
             ConfigureLevelCamera();
             float length = spec.Route.Length;
             bool seedHall = spec.Id == "seed-hall", channels = spec.Id == "water-channels", heart = spec.Id == "greenhouse-heart";
@@ -81,6 +84,12 @@ namespace Rostok.Gameplay.Levels
                 if (i != spec.FinalFlowerIndex) ArtMakeFlower(spec.Flowers[i].X, spec.Flowers[i].Y, i);
             if (!seedHall) ArtMakeGusts();
             ArtMakeWatering();
+            BuildUXMarkers();
+            QuietBackground();
+            if(!Foreground){var framing=new GameObject("Передний план: отдельные точки маршрута");framing.transform.SetParent(transform,false);Foreground=framing.AddComponent<ForegroundFraming>();}
+            Foreground.Configure(this,spec,profile,_mechanics);
+            if(!DepthFocus){var focus=new GameObject("Глубина комнаты: Gaussian High");focus.transform.SetParent(transform,false);DepthFocus=focus.AddComponent<RoomDepthOfField>();DepthFocus.Configure(SceneCamera,transform);}
+            DepthFocus.enabled=true;
             AuditArtSupports();
             BatchSection(_scenery.gameObject);
             if (!LevelSigns && SignPrefab)
@@ -101,6 +110,7 @@ namespace Rostok.Gameplay.Levels
 
             ArtSync(sim,dt);
             SyncSceneArt(sim);
+            SyncUXMarkers(sim);
         }
 
         void MakeMaterials()
@@ -170,6 +180,7 @@ namespace Rostok.Gameplay.Levels
 
         void Clear()
         {
+            if(Foreground)Foreground.enabled=false;
             ArtClearCapsuleStations();
             ClearRobotReactions();
             ArtClear();

@@ -18,13 +18,15 @@ namespace Rostok.Gameplay
         readonly List<Label> _modeValues = new List<Label>();
         readonly List<VisualElement> _modeSegments = new List<VisualElement>();
         DifficultyLevel _focusedMode;
-        float _previewWidth, _previewFromWidth, _previewChange, _previewDistance, _cardChange;
+        float _previewWidth, _previewFromWidth, _previewChange, _cardChange;
         float _modeSavedAt = -1f;
         FlightRoute _previewRoute;
 
         void ShowDifficulty()
         {
             _phase = Phase.Difficulty;
+            if(Robot)Robot.gameObject.SetActive(false);
+            Corridor?.Hide();
             _recommended = _metrics.Recommend();
             _ui.Root.AddToClassList("difficulty-screen");
             _overlay?.RemoveFromHierarchy(); _overlayScrim?.RemoveFromHierarchy();
@@ -51,7 +53,7 @@ namespace Rostok.Gameplay
             column.AddToClassList("mode-column");
             var title = new Label("Выбери режим тренировок"); title.AddToClassList("mode-heading");
             var subtitle = new Label("Его можно сменить в настройках в любой момент"); subtitle.AddToClassList("mode-subtitle");
-            var recommendation = new Label($"Тебе подойдёт «{DifficultyProfile.For(_recommended).Title}»: {_metrics.RecommendationEvidence(ControlTerms.Current)}.");
+            var recommendation = new Label($"Советуем: {DifficultyProfile.For(_recommended).Title} — у тебя хорошо получилось");
             recommendation.name = "difficulty-reason"; recommendation.AddToClassList("mode-recommendation");
             _modeCard = new VisualElement { name = "difficulty-card" }; _modeCard.AddToClassList("mode-card");
             _modeTitle = new Label(); _modeTitle.AddToClassList("mode-card__title"); _modeCard.Add(_modeTitle);
@@ -59,7 +61,7 @@ namespace Rostok.Gameplay
             _modeScene = new VectorScenePlayer(); _modeScene.AddToClassList("mode-card__scene");
             _modeScene.Load("mode_corridor"); _modeCard.Add(_modeScene);
             _modeValues.Clear(); _modeSegments.Clear();
-            foreach (string label in new[] { "Коридор", "Скорость", "Допуск по силе" })
+            foreach (string label in new[] { "Коридор", "Скорость", "Светлая полоса" })
             {
                 var row = new VisualElement(); row.AddToClassList("mode-scale");
                 var caption = new Label(label); caption.AddToClassList("mode-scale__label"); row.Add(caption);
@@ -80,12 +82,12 @@ namespace Rostok.Gameplay
                 control.Add(HintIcons.Create(item.Item1, 46));
                 var words = new Label(item.Item2); words.AddToClassList("mode-footer__line"); control.Add(words); navigation.Add(control);
             }
-            var back = new Label(ControlTerms.Current.DifficultyBackHint); back.AddToClassList("mode-footer__line");
+            var back = new Label(ControlTerms.Current.BackHint); back.AddToClassList("mode-footer__line");
             footer.Add(navigation); footer.Add(back);
             _overlay.Add(column); _overlay.Add(footer); _ui.Content.Add(_overlay);
             _previewRoute = new FlightRoute(new[] { (0f, 5f), (5f, 5f) });
             _previewWidth = _previewFromWidth = DifficultyProfile.For(_recommended).CorridorHalfHeight;
-            _previewDistance = 0f; _modeSavedAt = -1f;
+            _modeSavedAt = -1f;
             DifficultySigns.Robot = null; // The same robot demonstrates actual forward speed in the ribbon.
             DifficultySigns.SelectionChanged -= FocusDifficulty;
             DifficultySigns.SelectionChanged += FocusDifficulty;
@@ -112,19 +114,19 @@ namespace Rostok.Gameplay
             _modeRecommended.style.display = _focusedMode == _recommended ? DisplayStyle.Flex : DisplayStyle.None;
             string mode = _focusedMode == DifficultyLevel.Gentle ? "soft" : _focusedMode == DifficultyLevel.Precise ? "precise" : "normal";
             if (_modeScene.Scene != null) foreach (var parameter in _modeScene.Scene.Params.Keys) _modeScene.SetParameter(parameter, mode, _modeScene.Elapsed == 0f);
-            _modeFor.text = "Для кого: " + profile.Description;
+            _modeFor.text = profile.Description;
             int intensity = (int)_focusedMode;
             int[] filled = { 3 - intensity, 1 + intensity, 3 - intensity };
             string[] words = { intensity == 0 ? "широкий" : intensity == 1 ? "средний" : "узкий",
                 intensity == 0 ? "медленно" : intensity == 1 ? "средняя" : "быстро",
-                intensity == 0 ? "широкий" : intensity == 1 ? "средний" : "узкий" };
+                intensity == 0 ? "широкая" : intensity == 1 ? "средняя" : "узкая" };
             for (int row = 0; row < 3; row++)
             {
                 _modeValues[row].text = words[row];
                 for (int cell = 0; cell < 3; cell++) _modeSegments[row * 3 + cell].EnableInClassList("mode-scale__segment--filled", cell < filled[row]);
             }
             _previewFromWidth = _previewWidth; _previewChange = Time.unscaledTime; _cardChange = Time.unscaledTime;
-            _previewDistance = 0f;
+
         }
 
         void TickDifficulty()
@@ -136,7 +138,7 @@ namespace Rostok.Gameplay
             }
             var hub = RostokApp.Instance.Signals;
             if (_difficultyBack.Step(hub.Current.State, Time.unscaledDeltaTime, Rostok.UI.UiRoot.BackPressedThisFrame))
-            { PickDifficulty(_recommended); return; }
+            { SceneManager.LoadScene("MainMenu"); return; }
             // Action 3 belongs to the mandatory-choice fallback here, so it must not emit a coach toast.
             if (hub.Current.State != ControlState.Both)
                 DifficultySigns.Handle(hub.NavThisFrame, hub.Navigator.HoldProgress, hub.Navigator.HeldChannel);
@@ -147,10 +149,6 @@ namespace Rostok.Gameplay
             var profile = DifficultyProfile.For(_focusedMode);
             float blend = Mathf.Clamp01((Time.unscaledTime - _previewChange) / .3f);
             _previewWidth = Mathf.Lerp(_previewFromWidth, profile.CorridorHalfHeight, Mathf.SmoothStep(0, 1, blend));
-            Corridor?.ShowPreview(_previewRoute, _previewWidth, new Vector3(29f, 0, .4f));
-            _previewDistance = Mathf.Repeat(_previewDistance + profile.ForwardSpeed * Time.unscaledDeltaTime, 10f);
-            if (Robot) Robot.Apply(new Vector3(29f + Mathf.PingPong(_previewDistance, 5f), 5f, 0), 0,
-                ControlState.Rest, .35f, Time.unscaledDeltaTime);
             if (Camera) { Camera.SetCelebration(false, Vector3.zero, Vector3.zero); Camera.Follow(new Vector3(26.7f, Camera.BaseY, 0)); }
             LayoutDifficultySigns();
             if (_modeCard != null)

@@ -23,11 +23,14 @@ namespace Rostok.Gameplay
             // Reject the notch/gesture strip without shifting the world-space ray.
             if (!UiRoot.EffectiveSafeArea.Contains(point)) return;
             var camera = Camera.main;
-            if (!camera || !Physics.Raycast(camera.ScreenPointToRay(point), out var hit, 80f)) return;
-            var sign = hit.collider.GetComponentInParent<MenuSign>();
-            if (!sign) return;
-            int index = _menu.IndexOf(sign);
-            if (index >= 0) _menu.Tap(index);
+            if(!camera)return;
+            // Glass and furniture have colliders too. Pick the nearest board owned by this menu.
+            MenuSign selected=null;float nearest=float.PositiveInfinity;
+            foreach(var hit in Physics.RaycastAll(camera.ScreenPointToRay(point),80f)) {
+                var sign=hit.collider.GetComponentInParent<MenuSign>();
+                if(sign && _menu.IndexOf(sign)>=0 && hit.distance<nearest){selected=sign;nearest=hit.distance;}
+            }
+            if(selected)_menu.Tap(_menu.IndexOf(selected));
         }
     }
 }

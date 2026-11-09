@@ -36,6 +36,8 @@ namespace Rostok.UI.Hints
         public event Action Completed;
         public event Action<string> CaptionChanged;
         string _caption;
+        bool _swapGauges;
+        public void ConfigureGaugeSide(int channel,bool mirror=false,int illustratedChannel=1){_swapGauges=(channel!=illustratedChannel)^mirror;Render();}
 
         public VectorScenePlayer()
         {
@@ -154,7 +156,9 @@ namespace Rostok.UI.Hints
             foreach (var pose in _poseOrder)
             {
                 var element = pose.Element;
-                element.style.translate = new Translate(PoseValue(pose, 0), PoseValue(pose, 1));
+                float shift=0f;
+                if(_swapGauges){if(element.name.StartsWith("g1_"))shift=Scene.Size.x-88f;else if(element.name.StartsWith("g2_")||element.name.StartsWith("g_"))shift=-(Scene.Size.x-88f);}
+                element.style.translate = new Translate(PoseValue(pose, 0)+shift, PoseValue(pose, 1));
                 element.style.rotate = new Rotate(Angle.Degrees(PoseValue(pose, 2)));
                 float scale = PoseValue(pose, 3);
                 element.style.scale = new Scale(new Vector3(scale * PoseValue(pose, 4), scale * PoseValue(pose, 5), 1));

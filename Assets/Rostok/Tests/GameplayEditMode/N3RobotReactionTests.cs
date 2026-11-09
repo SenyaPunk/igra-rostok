@@ -91,7 +91,7 @@ namespace Rostok.Tests
                 typeof(RobotRig).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(robot, null);
                 world.Robot = robot;
                 var processor = new SignalProcessor(new ChannelSettings());
-                var simulation = new LevelSimulation(LevelCatalog.Create("seed-hall"));
+                var simulation = new LevelSimulation(new LevelSpec{Id="eye-probe",Route=new FlightRoute(new[]{(0f,3f),(30f,3f)}),Profile=DifficultyProfile.For(DifficultyLevel.Gentle)});
                 Func<SignalFrame, Color> settle = raw => {
                     for (int frame = 0; frame < 35; frame++)
                     {
@@ -114,6 +114,7 @@ namespace Rostok.Tests
                 Color down = settle(new SignalFrame(0f, .35f));
                 Color both = settle(new SignalFrame(.35f, .35f));
                 Color rest = settle(SignalFrame.Rest);
+
                 Assert.That(up.b - up.r, Is.GreaterThan(.3f), "First-channel flight needs visibly blue eyes.");
                 Assert.That(down.r - down.b, Is.GreaterThan(.3f), "Second-channel flight needs visibly amber eyes.");
                 Assert.That(both.b - both.g, Is.GreaterThan(.15f), "The short shared command needs a distinct lilac eye tint.");
@@ -124,7 +125,7 @@ namespace Rostok.Tests
         }
 
         [Test]
-        public void WaterJetRequiresWaterModeFirstChannelAndForceInsideFlowerBand()
+        public void WaterJetRequiresSelectedChannelAndForceInsideFlowerBand()
         {
             var holder = new GameObject("water validity test");
             var world = holder.AddComponent<LevelWorldView>();
@@ -135,9 +136,7 @@ namespace Rostok.Tests
                 var flower = spec.Flowers[0];
                 var sim = new LevelSimulation(spec);
                 sim.Flight.Teleport(flower.X, flower.Y);
-                typeof(LevelSimulation).GetProperty("NearbyFlowerIndex").SetValue(sim, 0);
-                var mode = typeof(LevelSimulation).GetProperty("CurrentMode") ?? typeof(LevelSimulation).GetProperty("Mode");
-                mode.SetValue(sim, Enum.Parse(mode.PropertyType, mode.Name == "CurrentMode" ? "Water" : "Watering"));
+                sim.Step(new ProcessedSignal(0,0,false,false,ControlState.Rest,0,0),.02f);
                 float valid = (flower.Min + flower.Max) * .5f;
                 Func<ControlState, float, ProcessedSignal> signal = (state, force) => new ProcessedSignal(force, force, state == ControlState.Up, state == ControlState.Down, state, force, force);
                 Assert.That(world.IsWaterJetValid(sim, signal(ControlState.Up, valid)), Is.True);

@@ -54,6 +54,7 @@ namespace Rostok.UI
                 Scroll.AddToClassList("rows");
                 Scroll.AddToClassList("rows--scroll");
                 // Reflow (including large text) must preserve the selected row in the viewport.
+                Scroll.contentContainer.style.paddingTop = 8; Scroll.contentContainer.style.paddingBottom = 36;
                 Scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => ScrollToSelection());
                 Scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => ScrollToSelection());
                 Container = Scroll;
@@ -85,6 +86,8 @@ namespace Rostok.UI
             it.Root.RegisterCallback<ClickEvent>(_ => OnClick(idx));
             _items.Add(it);
             Container.Add(it.Root);
+            foreach (var back in _items) if (back.IsBack) back.Root.BringToFront();
+            if (_items.Count == 2 && _items[0].IsBack) Index = 1;
             Highlight();
             return it;
         }
@@ -105,6 +108,18 @@ namespace Rostok.UI
             return it;
         }
 
+        public void SetBackAction(Action onBack) => _onBack = onBack;
+        public TagItem AddPlay(string label, Action action)
+        {
+            var item = Add(label, null, action);
+            var play = new VisualElement { pickingMode = PickingMode.Ignore };
+            play.style.width = 28; play.style.height = 32; play.style.marginRight = 10;
+            play.generateVisualContent += context => {
+                var p = context.painter2D; p.fillColor = new Color(.15f,.27f,.18f);
+                p.BeginPath(); p.MoveTo(new Vector2(6,4)); p.LineTo(new Vector2(25,16)); p.LineTo(new Vector2(6,28)); p.ClosePath(); p.Fill();
+            };
+            item.Root.Insert(0, play); return item;
+        }
         public void SelectFirstContent() => Select(_items.Count > 1 && _items[0].IsBack ? 1 : 0);
 
         public void SetBackProgress(float progress)

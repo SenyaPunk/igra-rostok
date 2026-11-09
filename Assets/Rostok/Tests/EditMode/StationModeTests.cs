@@ -1,145 +1,17 @@
-using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 using Rostok.Core;
 using Rostok.Core.Levels;
-using Rostok.Core.Meta;
+namespace Rostok.Tests {
+ public sealed class StationModeTests {
+  [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)] public void AllObjectsUseOneHighlightedChannelAndResume(int kind){var sim=M5Signals.Station(kind);M5Signals.Feed(sim,ControlState.Rest,.4f);Assert.That(sim.ActiveForceChannel,Is.EqualTo(1));Assert.That(sim.ForceBandMin,Is.InRange(.3f,.4f));M5Signals.Feed(sim,ControlState.Up,1.2f);Assert.That(sim.CurrentMode,Is.EqualTo(RostokMode.Flight));if(kind==3)Assert.That(sim.Finished,Is.True);}
+  [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)] public void DockedInputNeverMovesRobotEvenWithCurrent(int kind){var sim=M5Signals.Station(kind);sim.Spec.Currents.Add(new Current(0,20,1));M5Signals.Feed(sim,ControlState.Rest,.4f);float x=sim.Flight.X,y=sim.Flight.Y;foreach(var state in new[]{ControlState.Up,ControlState.Down,ControlState.Both}){M5Signals.Feed(sim,state,.3f,.95f);Assert.That(sim.Flight.X,Is.EqualTo(x));Assert.That(sim.Flight.Y,Is.EqualTo(y));Assert.That(sim.Flight.VerticalVelocity,Is.Zero);}}
+  [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)] public void FirstObjectFreezesRoomClockUntilOneVectorCycle(int kind){var sim=M5Signals.Station(kind);sim.StationCycleSeconds=8;M5Signals.Feed(sim,ControlState.Rest,.4f);float time=sim.Time;M5Signals.Feed(sim,ControlState.Up,.4f);Assert.That(sim.ForceProgress,Is.GreaterThan(.2f));Assert.That(sim.Time,Is.GreaterThan(time));}
+  [TestCase(0)][TestCase(1)][TestCase(2)][TestCase(3)] public void ReminderAtSixSecondsAndSafeExitAtTwenty(int kind){var sim=M5Signals.Station(kind);M5Signals.Feed(sim,ControlState.Rest,6.1f);Assert.That(sim.StationReminderVisible,Is.True);M5Signals.Feed(sim,ControlState.Rest,16.5f);if(kind!=3){Assert.That(sim.ActiveForceChannel,Is.GreaterThan(0));M5Signals.Feed(sim,ControlState.Down,.1f,.95f);M5Signals.Feed(sim,ControlState.Rest,.1f);}Assert.That(sim.CurrentMode,Is.EqualTo(RostokMode.Flight));if(kind==0)Assert.That(sim.Result.CapsulesMissed,Is.EqualTo(1));if(kind==2)Assert.That(sim.Result.FlowersMissed,Is.EqualTo(1));if(kind==3){Assert.That(sim.Finished,Is.True);Assert.That(sim.Result.Stars,Is.EqualTo(1));}}
+  [Test] public void FirstCardFreezesClockWhilePlayerHoldsAfterCycle(){var sim=M5Signals.Station(0);sim.StationCycleSeconds=8;M5Signals.Feed(sim,ControlState.Up,1.6f);Assert.That(sim.Result.SeedsGripped,Is.EqualTo(1));Assert.That(sim.AwaitingRelease,Is.True);}
+  [Test] public void ApproachSpeedChangesSmoothlyBeforeDocking(){var s=M5Signals.Spec();s.GripSpots.Add(new GripSpot(4,2.2f));var sim=new LevelSimulation(s);M5Signals.Feed(sim,ControlState.Rest,.8f);Assert.That(sim.ForwardSpeedScale,Is.InRange(.35f,.99f));}
+  [Test] public void CapsuleBandsAndFlightHeightsVaryAndChannelsAlternate(){var s=LevelCatalog.Create("seed-hall");Assert.That(s.GripSpots[0].Min,Is.Not.EqualTo(s.GripSpots[1].Min));Assert.That(s.GripSpots[1].Y+.8f,Is.Not.EqualTo(s.Route.CenterAt(s.GripSpots[1].X)));}
+  [TestCase(DifficultyLevel.Gentle)][TestCase(DifficultyLevel.Normal)][TestCase(DifficultyLevel.Precise)]
+  public void FollowingCapsuleNeedsPlayerToLeaveCorridorCenter(DifficultyLevel mode){var s=LevelCatalog.Create("seed-hall",mode);s.Sluices.Clear();var sim=new LevelSimulation(s);sim.GripTaken[0]=true;var spot=s.GripSpots[1];sim.Flight.Teleport(spot.X,s.Route.CenterAt(spot.X));M5Signals.Feed(sim,ControlState.Rest,.02f);Assert.That(sim.CurrentMode,Is.EqualTo(RostokMode.Flight));Assert.That(s.CorridorHalfHeightAt(spot.X),Is.GreaterThan(s.Profile.CorridorHalfHeight));Assert.That(s.GripSpots[0].Max-s.GripSpots[0].Min,Is.Not.EqualTo(spot.Max-spot.Min).Within(.001f));sim.Flight.Teleport(spot.X,spot.Y+LevelSimulation.GripHoverOffset);M5Signals.Feed(sim,ControlState.Rest,.02f);Assert.That(sim.CurrentMode,Is.EqualTo(RostokMode.Grip));}
 
-namespace Rostok.Tests
-{
-    public sealed class StationModeTests
-    {
-        const float Dt = .01f;
-        static ProcessedSignal Signal(ControlState state, float force = .5f)
-        {
-            bool up = state == ControlState.Up || state == ControlState.Both;
-            bool down = state == ControlState.Down || state == ControlState.Both;
-            return new ProcessedSignal(up ? force : 0f, down ? force : 0f, up, down, state, up ? force : 0f, down ? force : 0f);
-        }
-        static LevelSpec Spec() => new LevelSpec {
-            Id = "station-probe", Difficulty = DifficultyLevel.Normal,
-            Route = new FlightRoute(new[] { (0f, 3f), (30f, 3f) }),
-            Profile = new DifficultyProfile("", "", 2f, 1.8f, 2.6f, .3f, .6f, .5f)
-        };
-        static void Feed(LevelSimulation sim, ControlState state, float seconds, float force = .5f)
-        { for (int i = 0; i < (int)Math.Round(seconds / Dt); i++) sim.Step(Signal(state, force), Dt); }
-        sealed class Sink : IGameEventSink
-        {
-            public readonly List<GameEvent> Events = new List<GameEvent>();
-            public void Emit(GameEvent e) => Events.Add(e);
-        }
-
-        [TestCase(ControlState.Up, 1)]
-        [TestCase(ControlState.Down, 2)]
-        public void GateDocksSmoothlyBlocksBothAxesAndReturnsToFlight(ControlState channel, int forceChannel)
-        {
-            var spec = Spec(); spec.Sluices.Add(new Sluice(4f, .4f, .6f, .8f, channel));
-            spec.Currents.Add(new Current(0f, 10f, 1f));
-            var sim = new LevelSimulation(spec);
-            sim.Flight.Teleport(2.4f, 3.8f);
-            sim.Step(Signal(channel), Dt);
-            Assert.That(sim.CurrentMode, Is.EqualTo(RostokMode.Gate));
-            Assert.That(sim.Flight.X, Is.InRange(2.4f, 4f - LevelSimulation.GateDockOffset));
-            Assert.That(sim.Flight.Y, Is.InRange(3f, 3.8f));
-            Assert.That(sim.GateDocked, Is.False);
-            Assert.That(sim.ForceProgress, Is.Zero, "No hold is required during automatic approach.");
-            Feed(sim, channel, .29f);
-            Assert.That(sim.GateDocked, Is.True);
-            Assert.That(sim.Flight.X, Is.EqualTo(4f - LevelSimulation.GateDockOffset).Within(.001f));
-            Assert.That(sim.Flight.Y, Is.EqualTo(3f).Within(.001f));
-            Assert.That(sim.ActiveForceChannel, Is.EqualTo(forceChannel));
-            Assert.That(sim.ForceBandMin, Is.EqualTo(.4f)); Assert.That(sim.ForceBandMax, Is.EqualTo(.6f));
-            Feed(sim, channel, .4f);
-            Assert.That(sim.Flight.X, Is.EqualTo(4f - LevelSimulation.GateDockOffset).Within(.001f));
-            Assert.That(sim.Flight.Y, Is.EqualTo(3f).Within(.001f));
-            Assert.That(sim.ForceProgress, Is.InRange(.49f, .54f));
-            Assert.That(sim.Result.WallBumps, Is.Zero);
-            Feed(sim, channel, .4f);
-            Assert.That(sim.SluiceOpen[0], Is.True);
-            Assert.That(sim.CurrentMode, Is.EqualTo(RostokMode.Flight));
-            Assert.That(sim.ActiveForceChannel, Is.Zero);
-        }
-
-        [TestCase(true)]
-        [TestCase(false)]
-        public void WaterUsesFirstForceChannelAndAutomaticallyResumesAfterSuccess(bool action3)
-        {
-            var spec = Spec(); spec.Action3Available = action3;
-            spec.Flowers.Add(new Flower(0f, 3f, .4f, .6f, .8f));
-            var sim = new LevelSimulation(spec);
-            if (action3) { Feed(sim, ControlState.Both, .2f); Feed(sim, ControlState.Rest, Dt); }
-            else Feed(sim, ControlState.Rest, .8f);
-            Assert.That(sim.CurrentMode, Is.EqualTo(RostokMode.Water));
-            Assert.That(sim.ActiveForceChannel, Is.EqualTo(1));
-            float x = sim.Flight.X, y = sim.Flight.Y;
-            Feed(sim, ControlState.Up, .4f);
-            Assert.That(sim.Flight.X, Is.EqualTo(x)); Assert.That(sim.Flight.Y, Is.EqualTo(y));
-            Assert.That(sim.ForceProgress, Is.EqualTo(.5f).Within(.001f));
-            Feed(sim, ControlState.Up, .4f);
-            Assert.That(sim.CurrentMode, Is.EqualTo(RostokMode.Flight));
-            Assert.That(sim.FlowerWatered[0], Is.True);
-            Assert.That(sim.ActiveForceChannel, Is.Zero);
-        }
-
-        [TestCase(DifficultyLevel.Normal, .35f)]
-        [TestCase(DifficultyLevel.Gentle, .25f)]
-        public void CapsuleSlowingIsSmoothAndItsMinimumDependsOnProfile(DifficultyLevel mode, float scale)
-        {
-            var spec = Spec(); spec.Difficulty = mode; spec.Profile = new DifficultyProfile("", "", 2f, .1f, 2f, .3f, .6f, .5f);
-            spec.GripSpots.Add(new GripSpot(0f, 2.2f));
-            var sim = new LevelSimulation(spec);
-            sim.Step(Signal(ControlState.Rest), Dt);
-            Assert.That(sim.ForwardSpeedScale, Is.LessThan(1f).And.GreaterThan(scale));
-            Feed(sim, ControlState.Rest, 2f);
-            Assert.That(sim.ForwardSpeedScale, Is.EqualTo(scale).Within(.001f));
-        }
-
-        [Test]
-        public void PassingCapsuleCountsMissOnceWithoutWallCrackOrSeedPenalty()
-        {
-            var spec = Spec(); spec.GripSpots.Add(new GripSpot(4f, 2.2f)); var sink = new Sink();
-            var sim = new LevelSimulation(spec, sink);
-            while (sim.Flight.X < 7f) sim.Step(Signal(ControlState.Rest), Dt);
-            Assert.That(sim.Result.CapsulesMissed, Is.EqualTo(1)); Assert.That(sim.GripMissed[0], Is.True);
-            Assert.That(sim.IsCapsuleAvailable(0), Is.False); Assert.That(sim.NearGripIndex, Is.EqualTo(-1));
-            Assert.That(sim.Result.CapsuleCracks, Is.Zero); Assert.That(sim.Result.WallBumps, Is.Zero);
-            Assert.That(sim.Result.SeedsLost, Is.Zero); Assert.That(sim.Result.SeedsCollected, Is.Zero);
-            Assert.That(sink.Events.FindAll(e => e.Type == GameEventType.CapsuleMissed).Count, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void MissedCapsulesAreStoredAndExportedWithoutCountingAsFatigueErrors()
-        {
-            var meta = new MetaService(); meta.StartSession("2026-11-09");
-            meta.Emit(GameEvent.Of(GameEventType.LevelStarted, 0f, levelId: "station-probe"));
-            meta.Emit(GameEvent.Of(GameEventType.CapsuleMissed, 1f, 0f, "station-probe"));
-            meta.Emit(GameEvent.Of(GameEventType.LevelCompleted, 2f, levelId: "station-probe"));
-            Assert.That(meta.LastResult.Record.CapsulesMissed, Is.EqualTo(1));
-            Assert.That(meta.LastResult.Record.WallBumps, Is.Zero);
-            Assert.That(meta.Fatigue.Current, Is.EqualTo(FatigueLevel.None));
-            Assert.That(SessionExport.Create(meta.Progress, "2026-11-09").Sessions[0].CapsulesMissed, Is.EqualTo(1));
-        }
-
-        [Test]
-        public void CatalogCapsulesHaveTwoSecondsOfFlatApproachAndClearanceFromOtherStations()
-        {
-            foreach (string id in LevelCatalog.Ids)
-            {
-                var spec = LevelCatalog.Create(id);
-                foreach (var spot in spec.GripSpots)
-                {
-                    float start = spot.X - spot.Radius - spec.Profile.ForwardSpeed * 2f;
-                    for (float x = start; x <= spot.X + spot.Radius + .79f; x += .1f)
-                        Assert.That(spec.Route.CenterAt(x), Is.EqualTo(spot.Y + LevelSimulation.GripHoverOffset).Within(.001f), id);
-                    foreach (var gate in spec.Sluices) Assert.That(Math.Abs(gate.X - spot.X), Is.GreaterThan(6f), id);
-                }
-            }
-            var seed = LevelCatalog.Create("seed-hall");
-            Assert.That(seed.Seeds, Is.Empty); Assert.That(seed.GripSpots.Count, Is.InRange(5, 6));
-            var water = LevelCatalog.Create("water-channels");
-            Assert.That(water.Sluices[0].Channel, Is.EqualTo(ControlState.Up));
-            Assert.That(water.Sluices[1].Channel, Is.EqualTo(ControlState.Down));
-            Assert.That(water.Sluices[2].Channel, Is.EqualTo(ControlState.Up));
-        }
-    }
+ }
 }

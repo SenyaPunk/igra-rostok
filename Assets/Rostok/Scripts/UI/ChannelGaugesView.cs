@@ -132,6 +132,16 @@ namespace Rostok.UI
             RostokApp.Instance.Signals.Emulator.SetPad(g.Channel, Mathf.Clamp01(amp));
         }
 
+        public void DebugTouchForce(int channel,float force) {
+            if(!RostokApp.Instance)return;
+            Lift(channel==1?_g2:_g1);
+            if(channel==0){Lift(_g2);return;}
+            var g=channel==1?_g1:_g2;
+            var size=g.Tube.contentRect.size;
+            var bounds=CapsuleGaugeVisual.LiquidBounds(size,force);
+            Press(g,new Vector3(size.x*.5f,bounds.yMin,0));
+        }
+
         void Lift(Gauge g)
         {
             if (g.Pointer >= 0 && g.Tube.HasPointerCapture(g.Pointer)) g.Tube.ReleasePointer(g.Pointer);
@@ -165,7 +175,16 @@ namespace Rostok.UI
             bool active = _forceChannel == gauge.Channel;
             gauge.Root.EnableInClassList("gauge--force-active", active);
             gauge.Root.EnableInClassList("gauge--force-muted", _forceChannel != 0 && !active);
-            gauge.Mode.text = active ? label ?? "" : "";
+            gauge.Mode.text = active ? "Держи в полосе" : "";
+            gauge.Mode.style.whiteSpace=WhiteSpace.Normal;
+            gauge.Mode.style.fontSize=26;
+            gauge.Mode.style.position=Position.Absolute; gauge.Mode.style.top=-86; gauge.Mode.style.height=72;
+            gauge.Mode.style.color=new Color(.96f,.96f,.86f); gauge.Mode.style.backgroundColor=new Color(.035f,.095f,.075f,.92f);
+            gauge.Mode.BringToFront();
+            gauge.Mode.style.width=152; gauge.Mode.style.marginLeft=0;
+            bool left=(gauge.Channel==1)!=ControlTerms.GaugeMirrored;
+            gauge.Mode.style.left=left?new StyleLength(0f):StyleKeyword.Auto;
+            gauge.Mode.style.right=left?StyleKeyword.Auto:new StyleLength(0f);
             gauge.Mode.style.display = active && !string.IsNullOrEmpty(label) ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
@@ -181,6 +200,9 @@ namespace Rostok.UI
 
         public void Refresh(ProcessedSignal s, ChannelSettings st)
         {
+            bool mirror=ControlTerms.GaugeMirrored;
+            _g1.Root.style.left=mirror?StyleKeyword.Auto:new StyleLength(20f);_g1.Root.style.right=mirror?new StyleLength(20f):StyleKeyword.Auto;
+            _g2.Root.style.left=mirror?new StyleLength(20f):StyleKeyword.Auto;_g2.Root.style.right=mirror?StyleKeyword.Auto:new StyleLength(20f);
             _g1.Word.text = ControlTerms.Current.GaugeUp;
             _g2.Word.text = ControlTerms.Current.GaugeDown;
             Set(_g1, _debugPreviewLevel ?? (_precisionMode ? s.Intensity1 : s.Smoothed1), _debugPreviewLevel.HasValue || s.Active1, st.Threshold1, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);

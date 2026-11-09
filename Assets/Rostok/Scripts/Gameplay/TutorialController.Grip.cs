@@ -107,7 +107,7 @@ namespace Rostok.Gameplay
             Vector3 from = Robot.transform.position, to = _receiverSocket.position;
             for (int i = 0; i < count; i++)
             {
-                items[i] = GameObject.CreatePrimitive(PrimitiveType.Sphere); items[i].name = "Семя в приёмник";
+                items[i] = GameObject.CreatePrimitive(PrimitiveType.Sphere); items[i].name = "Доставь семя в приёмник";
                 items[i].transform.position = from; items[i].transform.localScale = Vector3.one * .16f;
                 items[i].GetComponent<Renderer>().sharedMaterial = material;
                 Destroy(items[i].GetComponent<Collider>());

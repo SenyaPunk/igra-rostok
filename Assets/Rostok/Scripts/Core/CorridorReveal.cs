@@ -21,23 +21,12 @@ namespace Rostok.Core
         public static float EdgeTarget(FlightRoute route, float sampleX, float robotX, float robotY,
             float tolerance, float forwardSpeed, DifficultyLevel mode, bool alwaysVisible)
         {
-            if (alwaysVisible || mode == DifficultyLevel.Gentle) return VisibleAlpha;
-            if (!(tolerance > 0f)) return VisibleAlpha;
-            float distance = sampleX - robotX;
-            float speed = Math.Max(.01f, forwardSpeed);
-            float nearby = 1f - SmoothStep(speed * .35f, speed * .8f, Math.Abs(distance));
-            float proximity = ProximityAlpha((robotY - route.CenterAt(robotX)) / tolerance, mode);
-            float alpha = QuietAlpha + (proximity - QuietAlpha) * nearby;
-            // At unchanged height this section will block forward flight within one second.
-            // The per-section filter smooths entry into the one-second horizon.
-            if (distance >= 0f && distance <= speed)
-            {
-                float risk = SmoothStep(.9f, 1f, Math.Abs(robotY - route.CenterAt(sampleX)) / tolerance);
-                alpha = Math.Max(alpha, QuietAlpha + (VisibleAlpha - QuietAlpha) * risk);
-            }
-            float ahead = 1f - SmoothStep(speed * TrailSeconds(mode), speed * TrailSeconds(mode) + .5f, distance);
-            float behind = SmoothStep(-.8f, -.15f, distance);
-            return alpha * ahead * behind;
+            float alpha=alwaysVisible?.55f:mode==DifficultyLevel.Gentle?.44f:.38f;
+            if(!(tolerance>0))return alpha;
+            float distance=sampleX-robotX;
+            if(Math.Abs(distance)<Math.Max(.5f,forwardSpeed))alpha=Math.Max(alpha,ProximityAlpha((robotY-route.CenterAt(robotX))/tolerance,mode));
+            if(distance>=0&&distance<=forwardSpeed*2f && Math.Abs(route.CenterAt(sampleX)-route.CenterAt(robotX))>.25f)alpha=Math.Max(alpha,.78f);
+            return alpha;
         }
 
         public static float TrailAlpha(float sampleX, float robotX, float speed, DifficultyLevel mode)

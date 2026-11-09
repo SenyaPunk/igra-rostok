@@ -1,0 +1,2440 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19100, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: pause.svg.vector
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.VectorImage
+  version: 0
+  atlas: {fileID: 0}
+  vertices:
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.0000001, y: 0.00047418472, z: -9999.9, w: -9999.9}
+  - position: {x: 200.26999, y: 138.55995, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.9214005, y: 0.38937843, z: -9999.9, w: -9999.9}
+  - position: {x: 202.65588, y: 139.04216, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.0297989, y: 0.4112866, z: -9999.9, w: -9999.9}
+  - position: {x: 204.3859, y: 130.48221, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.1083984, y: 0.02238235, z: -9999.9, w: -9999.9}
+  - position: {x: 200.26999, y: 138.55995, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.9214005, y: 0.38937843, z: -9999.9, w: -9999.9}
+  - position: {x: 195.5533, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7071071, y: 0.7071071, z: -9999.9, w: -9999.9}
+  - position: {x: 197.5468, y: 146.89781, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7976778, y: 0.7681924, z: -9999.9, w: -9999.9}
+  - position: {x: 202.26349, y: 139.90446, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.0119712, y: 0.45046368, z: -9999.9, w: -9999.9}
+  - position: {x: 195.5533, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 200.26999, y: 138.55995, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 118, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 116, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 116, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 195.5533, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 154, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 154, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 195.5533, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7071071, y: 0.7071071, z: -9999.9, w: -9999.9}
+  - position: {x: 188.55995, y: 150.26999, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.38937843, y: 0.9214005, z: -9999.9, w: -9999.9}
+  - position: {x: 189.90446, y: 152.26349, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.45046368, y: 1.0119712, z: -9999.9, w: -9999.9}
+  - position: {x: 196.89781, y: 147.5468, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7681924, y: 0.7976778, z: -9999.9, w: -9999.9}
+  - position: {x: 188.55995, y: 150.26999, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.38937843, y: 0.9214005, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.00047418472, y: 1.0000001, z: -9999.9, w: -9999.9}
+  - position: {x: 180.48221, y: 154.3859, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.02238235, y: 1.1083984, z: -9999.9, w: -9999.9}
+  - position: {x: 189.04216, y: 152.65588, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.4112866, y: 1.0297989, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 195.5533, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 188.55995, y: 150.26999, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 204, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 204, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 195.5533, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7071066, y: -0.70710695, z: -9999.9, w: -9999.9}
+  - position: {x: 200.26999, y: 61.44004, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.92139995, y: -0.38937852, z: -9999.9, w: -9999.9}
+  - position: {x: 202.26349, y: 60.095512, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.0119706, y: -0.45046446, z: -9999.9, w: -9999.9}
+  - position: {x: 197.5468, y: 53.102173, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7976773, y: -0.7681929, z: -9999.9, w: -9999.9}
+  - position: {x: 200.26999, y: 61.44004, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.92139995, y: -0.38937852, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.9999996, y: -0.00047383815, z: -9999.9, w: -9999.9}
+  - position: {x: 204.3859, y: 69.5178, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.108398, y: -0.022381661, z: -9999.9, w: -9999.9}
+  - position: {x: 202.65588, y: 60.957836, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.0297984, y: -0.4112865, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 195.5533, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 200.26999, y: 61.44004, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.00047349153, y: -0.99999994, z: -9999.9, w: -9999.9}
+  - position: {x: 188.55995, y: 49.73001, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.3893778, y: -0.9214003, z: -9999.9, w: -9999.9}
+  - position: {x: 189.04216, y: 47.344112, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.41128597, y: -1.0297989, z: -9999.9, w: -9999.9}
+  - position: {x: 180.48221, y: 45.6141, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.022381661, y: -1.1083984, z: -9999.9, w: -9999.9}
+  - position: {x: 188.55995, y: 49.73001, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.3893778, y: -0.9214003, z: -9999.9, w: -9999.9}
+  - position: {x: 195.5533, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7071066, y: -0.70710695, z: -9999.9, w: -9999.9}
+  - position: {x: 196.89783, y: 52.453194, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7681925, y: -0.79767793, z: -9999.9, w: -9999.9}
+  - position: {x: 189.90448, y: 47.736504, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.45046377, y: -1.0119714, z: -9999.9, w: -9999.9}
+  - position: {x: 195.5533, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 188.55995, y: 49.73001, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 202, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.00047349164, y: 0.9999998, z: -9999.9, w: -9999.9}
+  - position: {x: 131.44003, y: 150.26999, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.3893786, y: 0.9214002, z: -9999.9, w: -9999.9}
+  - position: {x: 130.95782, y: 152.65588, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.41128677, y: 1.0297986, z: -9999.9, w: -9999.9}
+  - position: {x: 139.51779, y: 154.3859, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.022381667, y: 1.1083982, z: -9999.9, w: -9999.9}
+  - position: {x: 131.44003, y: 150.26999, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.3893786, y: 0.9214002, z: -9999.9, w: -9999.9}
+  - position: {x: 124.4467, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.70710677, y: 0.70710677, z: -9999.9, w: -9999.9}
+  - position: {x: 123.10217, y: 147.5468, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.7681927, y: 0.79767746, z: -9999.9, w: -9999.9}
+  - position: {x: 130.0955, y: 152.26349, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.45046458, y: 1.0119709, z: -9999.9, w: -9999.9}
+  - position: {x: 124.4467, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 131.44003, y: 150.26999, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 195.5533, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 152, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 124.4467, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 202, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 46, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 180, y: 46, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1, y: 2, z: -9999.9, w: -9999.9}
+  - position: {x: 124.4467, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.70710677, y: 0.70710677, z: -9999.9, w: -9999.9}
+  - position: {x: 119.73001, y: 138.55995, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.9214002, y: 0.3893779, z: -9999.9, w: -9999.9}
+  - position: {x: 117.7365, y: 139.90448, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.0119712, y: 0.45046386, z: -9999.9, w: -9999.9}
+  - position: {x: 122.45319, y: 146.89783, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.7976778, y: 0.7681927, z: -9999.9, w: -9999.9}
+  - position: {x: 119.73001, y: 138.55995, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.9214002, y: 0.3893779, z: -9999.9, w: -9999.9}
+  - position: {x: 118, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.9999998, y: 0.00047349164, z: -9999.9, w: -9999.9}
+  - position: {x: 115.6141, y: 130.48221, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.1083986, y: 0.022381667, z: -9999.9, w: -9999.9}
+  - position: {x: 117.34411, y: 139.04216, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.029799, y: 0.4112861, z: -9999.9, w: -9999.9}
+  - position: {x: 118, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 124.4467, y: 145.5533, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 119.73001, y: 138.55995, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 124.4467, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 124.4467, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.70710677, y: -0.70710677, z: -9999.9, w: -9999.9}
+  - position: {x: 131.44003, y: 49.73001, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.3893786, y: -0.9214002, z: -9999.9, w: -9999.9}
+  - position: {x: 130.0955, y: 47.736507, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.45046458, y: -1.0119711, z: -9999.9, w: -9999.9}
+  - position: {x: 123.10217, y: 52.453197, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.7681927, y: -0.79767764, z: -9999.9, w: -9999.9}
+  - position: {x: 131.44003, y: 49.73001, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.3893786, y: -0.9214002, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.00047349164, y: -0.9999998, z: -9999.9, w: -9999.9}
+  - position: {x: 139.51779, y: 45.6141, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.022381667, y: -1.1083984, z: -9999.9, w: -9999.9}
+  - position: {x: 130.95782, y: 47.344112, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.41128677, y: -1.0297987, z: -9999.9, w: -9999.9}
+  - position: {x: 140, y: 48, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 124.4467, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 131.44003, y: 49.73001, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.9999998, y: -0.00047349164, z: -9999.9, w: -9999.9}
+  - position: {x: 119.73001, y: 61.44004, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.9214002, y: -0.38937825, z: -9999.9, w: -9999.9}
+  - position: {x: 117.34412, y: 60.95784, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.0297986, y: -0.4112861, z: -9999.9, w: -9999.9}
+  - position: {x: 115.614105, y: 69.5178, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.1083982, y: -0.022381319, z: -9999.9, w: -9999.9}
+  - position: {x: 119.73001, y: 61.44004, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.9214002, y: -0.38937825, z: -9999.9, w: -9999.9}
+  - position: {x: 124.4467, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.70710677, y: -0.70710677, z: -9999.9, w: -9999.9}
+  - position: {x: 122.45319, y: 53.102173, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.7976778, y: -0.7681927, z: -9999.9, w: -9999.9}
+  - position: {x: 117.7365, y: 60.095512, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.0119712, y: -0.45046422, z: -9999.9, w: -9999.9}
+  - position: {x: 124.4467, y: 54.4467, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 118, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 119.73001, y: 61.44004, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4292539117
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 0
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 114, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 0, z: -4, w: 0}
+  - position: {x: 114, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 0, z: -4, w: 0}
+  - position: {x: 122, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 122, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 114, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.083297, y: -0.00043413058, z: -1.2998435, w: -0.0005209115}
+  - position: {x: 116.046394, y: 59.880886, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.99806756, y: -0.42188084, z: -1.1975771, w: -0.50621307}
+  - position: {x: 123.41363, y: 62.999195, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.6912328, y: -0.2920077, z: -0.82940733, w: -0.35037884}
+  - position: {x: 122, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.7501085, y: -0.00043413058, z: -0.900052, w: -0.0005209115}
+  - position: {x: 116.046394, y: 59.880886, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.99806756, y: -0.42188084, z: -1.1975771, w: -0.50621307}
+  - position: {x: 121.61827, y: 51.618275, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.76600677, y: -0.76600677, z: -0.91912836, w: -0.91912836}
+  - position: {x: 127.27513, y: 57.27513, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.53040683, y: -0.53040683, z: -0.63643295, w: -0.63643295}
+  - position: {x: 123.41363, y: 62.999195, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.6912328, y: -0.2920077, z: -0.82940733, w: -0.35037884}
+  - position: {x: 121.61827, y: 51.618275, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.76600677, y: -0.76600677, z: -0.91912836, w: -0.91912836}
+  - position: {x: 129.88089, y: 46.046394, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.42188087, y: -0.99806756, z: -0.50621307, w: -1.1975771}
+  - position: {x: 132.99919, y: 53.41363, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.29200774, y: -0.6912328, z: -0.35037887, w: -0.82940733}
+  - position: {x: 127.27513, y: 57.27513, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.53040683, y: -0.53040683, z: -0.63643295, w: -0.63643295}
+  - position: {x: 129.88089, y: 46.046394, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.42188087, y: -0.99806756, z: -0.50621307, w: -1.1975771}
+  - position: {x: 140, y: 44, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.00043413058, y: -1.083297, z: -0.0005209115, w: -1.2998435}
+  - position: {x: 140, y: 52, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.00043413058, y: -0.7501085, z: -0.0005209115, w: -0.900052}
+  - position: {x: 132.99919, y: 53.41363, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.29200774, y: -0.6912328, z: -0.35037887, w: -0.82940733}
+  - position: {x: 140, y: 44, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: -1.3333334, z: 0, w: -4}
+  - position: {x: 180, y: 44, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: -1.3333334, z: 0, w: -4}
+  - position: {x: 180, y: 52, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 52, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 44, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.00043419164, y: -1.0832969, z: 0.0005209847, w: -1.2998434}
+  - position: {x: 190.11911, y: 46.046394, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.4218807, y: -0.99806744, z: 0.50621283, w: -1.1975769}
+  - position: {x: 187.00081, y: 53.41363, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.2920076, y: -0.6912328, z: 0.3503787, w: -0.8294073}
+  - position: {x: 180, y: 52, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.00043419164, y: -0.7501084, z: 0.0005209847, w: -0.90005195}
+  - position: {x: 190.11911, y: 46.046394, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.4218807, y: -0.99806744, z: 0.50621283, w: -1.1975769}
+  - position: {x: 198.38171, y: 51.618275, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.76600647, y: -0.7660068, z: 0.91912794, w: -0.91912836}
+  - position: {x: 192.72487, y: 57.275127, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.5304067, y: -0.5304069, z: 0.63643277, w: -0.636433}
+  - position: {x: 187.00081, y: 53.41363, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.2920076, y: -0.6912328, z: 0.3503787, w: -0.8294073}
+  - position: {x: 198.38171, y: 51.618275, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.76600647, y: -0.7660068, z: 0.91912794, w: -0.91912836}
+  - position: {x: 203.9536, y: 59.880882, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.9980673, y: -0.42188093, z: 1.1975768, w: -0.5062131}
+  - position: {x: 196.58636, y: 62.99919, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.6912326, y: -0.29200783, z: 0.8294071, w: -0.35037896}
+  - position: {x: 192.72487, y: 57.275127, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.5304067, y: -0.5304069, z: 0.63643277, w: -0.636433}
+  - position: {x: 203.9536, y: 59.880882, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.9980673, y: -0.42188093, z: 1.1975768, w: -0.5062131}
+  - position: {x: 206, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.0832969, y: -0.00043428934, z: 1.2998433, w: -0.00052110193}
+  - position: {x: 198, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.75010836, y: -0.00043428934, z: 0.90005183, w: -0.00052110193}
+  - position: {x: 196.58636, y: 62.99919, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.6912326, y: -0.29200783, z: 0.8294071, w: -0.35037896}
+  - position: {x: 206, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 0, z: 4, w: 0}
+  - position: {x: 206, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 0, z: 4, w: 0}
+  - position: {x: 198, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 198, y: 70, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 206, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.083297, y: 0.00043455343, z: 1.2998435, w: 0.00052141875}
+  - position: {x: 203.9536, y: 140.11911, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.99806756, y: 0.42188105, z: 1.197577, w: 0.50621325}
+  - position: {x: 196.58636, y: 137.00081, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.69123286, y: 0.29200786, z: 0.8294074, w: 0.350379}
+  - position: {x: 198, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.7501086, y: 0.00043455343, z: 0.9000521, w: 0.00052141875}
+  - position: {x: 203.9536, y: 140.11911, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.99806756, y: 0.42188105, z: 1.197577, w: 0.50621325}
+  - position: {x: 198.38171, y: 148.38171, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.76600677, y: 0.76600677, z: 0.9191282, w: 0.9191282}
+  - position: {x: 192.72487, y: 142.72487, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.53040695, y: 0.53040695, z: 0.63643306, w: 0.63643306}
+  - position: {x: 196.58636, y: 137.00081, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.69123286, y: 0.29200786, z: 0.8294074, w: 0.350379}
+  - position: {x: 198.38171, y: 148.38171, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.76600677, y: 0.76600677, z: 0.9191282, w: 0.9191282}
+  - position: {x: 190.11911, y: 153.9536, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.42188105, y: 0.99806756, z: 0.50621325, w: 1.197577}
+  - position: {x: 187.00081, y: 146.58636, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.29200786, y: 0.69123286, z: 0.350379, w: 0.8294074}
+  - position: {x: 192.72487, y: 142.72487, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.53040695, y: 0.53040695, z: 0.63643306, w: 0.63643306}
+  - position: {x: 190.11911, y: 153.9536, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.42188105, y: 0.99806756, z: 0.50621325, w: 1.197577}
+  - position: {x: 180, y: 156, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.00043455343, y: 1.083297, z: 0.00052141875, w: 1.2998435}
+  - position: {x: 180, y: 148, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.00043455343, y: 0.7501086, z: 0.00052141875, w: 0.9000521}
+  - position: {x: 187.00081, y: 146.58636, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0.29200786, y: 0.69123286, z: 0.350379, w: 0.8294074}
+  - position: {x: 180, y: 156, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1.3333334, z: 0, w: 4}
+  - position: {x: 140, y: 156, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 1.3333334, z: 0, w: 4}
+  - position: {x: 140, y: 148, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 180, y: 148, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 140, y: 156, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.00043413058, y: 1.083297, z: -0.0005209115, w: 1.2998435}
+  - position: {x: 129.88089, y: 153.9536, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.42188096, y: 0.9980675, z: -0.5062132, w: 1.197577}
+  - position: {x: 132.99919, y: 146.58636, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.29200783, y: 0.69123274, z: -0.35037896, w: 0.8294073}
+  - position: {x: 140, y: 148, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.00043413058, y: 0.7501085, z: -0.0005209115, w: 0.900052}
+  - position: {x: 129.88089, y: 153.9536, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.42188096, y: 0.9980675, z: -0.5062132, w: 1.197577}
+  - position: {x: 121.61827, y: 148.38171, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.76600695, y: 0.76600665, z: -0.91912854, w: 0.9191281}
+  - position: {x: 127.27513, y: 142.72487, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.53040695, y: 0.5304068, z: -0.63643306, w: 0.6364329}
+  - position: {x: 132.99919, y: 146.58636, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.29200783, y: 0.69123274, z: -0.35037896, w: 0.8294073}
+  - position: {x: 121.61827, y: 148.38171, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.76600695, y: 0.76600665, z: -0.91912854, w: 0.9191281}
+  - position: {x: 116.046394, y: 140.11911, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.99806774, y: 0.4218807, z: -1.1975772, w: 0.50621283}
+  - position: {x: 123.41363, y: 137.00081, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.6912328, y: 0.29200763, z: -0.82940733, w: 0.35037872}
+  - position: {x: 127.27513, y: 142.72487, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.53040695, y: 0.5304068, z: -0.63643306, w: 0.6364329}
+  - position: {x: 116.046394, y: 140.11911, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.99806774, y: 0.4218807, z: -1.1975772, w: 0.50621283}
+  - position: {x: 114, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.083297, y: 0.00043414088, z: -1.2998435, w: 0.0005209238}
+  - position: {x: 122, y: 130, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.7501085, y: 0.00043414088, z: -0.900052, w: 0.0005209238}
+  - position: {x: 123.41363, y: 137.00081, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -0.6912328, y: 0.29200763, z: -0.82940733, w: 0.35037872}
+  - position: {x: 151, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.1428572, y: 0, z: 8, w: 0}
+  - position: {x: 151, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.1428572, y: 0, z: 8, w: 0}
+  - position: {x: 135, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 135, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 143, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 151, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 151, y: 68, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: -1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 135, y: 68, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: -1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 135, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 143, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 135, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 135, y: 132, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 151, y: 132, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 151, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 185, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.1428572, y: 0, z: 8, w: 0}
+  - position: {x: 185, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.1428572, y: 0, z: 8, w: 0}
+  - position: {x: 169, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 169, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: 0, w: 0}
+  - position: {x: 177, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 185, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 185, y: 68, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: -1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 169, y: 68, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: -1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 169, y: 76, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 177, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 0, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 169, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  - position: {x: 169, y: 132, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: -1.3333334, y: 1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 185, y: 132, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 1.3333334, z: -9999.9, w: -9999.9}
+  - position: {x: 185, y: 124, z: 0}
+    tint:
+      serializedVersion: 2
+      rgba: 4282141475
+    uv: {x: 0, y: 0}
+    settingIndex: 0
+    flags:
+      serializedVersion: 2
+      rgba: 65536
+    circle: {x: 1.3333334, y: 0, z: -9999.9, w: -9999.9}
+  indices: 000002000100020000000300040006000500060004000700080009000a000b000c000d000e0010000f000f001000110012001300140015001600170018001a00190019001a001b001c001e001d001e001c001f002000220021002200200023002400250026002700280029002a002c002b002b002c002d002e0030002f0030002e00310032003400330034003200350036003700380039003b003a003b0039003c003d003f003e003f003d0040004100420043004400450046004700480049004a004c004b004c004a004d004e0050004f0050004e005100520053005400550056005700580059005a005b005c005d005e0060005f005f00600061006200640063006400620065006600680067006800660069006a006b006c006d006e006f00700072007100720070007300740076007500760074007700780079007a007b007d007c007d007b007e007f008100800081007f0082008300840085008600870088008600880089008a008b008c008a008c008d008e008f0090008e00900091009200930094009200940095009600970098009600980099009a009b009c009a009c009d009e009f00a0009e00a000a100a200a300a400a200a400a500a600a700a800a600a800a900aa00ab00ac00aa00ac00ad00ae00af00b000ae00b000b100b200b300b400b200b400b500b600b700b800b600b800b900ba00bb00bc00ba00bc00bd00be00bf00c000be00c000c100c200c300c400c200c400c500c600c700c800c600c800c900ca00cb00cc00ca00cc00cd00ce00cf00d000ce00d000d100d200d300d400d200d400d500d600d700d800d600d800d900da00dc00db00da00dd00dc00da00de00dd00df00e100e000df00e200e100df00e300e200e400e500e600e400e600e700e800ea00e900e800eb00ea00e800ec00eb00ed00ef00ee00ed00f000ef00ed00f100f000
+  settings: []
+  size: {x: 320, y: 200}

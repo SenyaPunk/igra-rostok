@@ -26,14 +26,16 @@ namespace Rostok.Gameplay.Levels
         {
             public Transform Pivot;
             public float Angle, Delay, Length, Depth, Tip;
+            public bool Inner;
         }
         readonly List<FinalePetal> _finalePetals=new List<FinalePetal>();
         readonly List<Renderer> _finaleLamps=new List<Renderer>();
-        Transform _finaleCrown;
+        Transform _finaleCrown, _finaleStem;
+        readonly List<Transform> _finaleLeaves=new List<Transform>();
         WorldHintIcon _finaleHint;
         Mesh _pollenMesh;
         Material _finaleLightOff,_finaleLightOn,_finaleLanternGlass,_pollenMaterial;
-        float _finaleBloom;
+        float _finaleBloom,_finaleLighting;
         public float FinaleVisibleProgress=>_finaleBloom;
 
         void ArtAuthoredPlantPlinth(Transform root,float height,float width)
@@ -85,6 +87,13 @@ namespace Rostok.Gameplay.Levels
             var waterTarget=new GameObject("Капли на передний край раскрывающегося цветка").transform;waterTarget.SetParent(root,false);
             Bounds interaction=art.InteractionBounds;
             waterTarget.position=new Vector3(interaction.center.x,Mathf.Lerp(interaction.min.y,interaction.max.y,.62f),interaction.min.z-.14f);
+            float desired=Point(x,y-.78f).y;
+            float current=waterTarget.position.y;
+            float delta=desired-current;
+            if(delta<0f)root.localScale=new Vector3(1,Mathf.Max(.35f,(desired-Point(0,0).y)/Mathf.Max(.1f,current-Point(0,0).y)),1);
+            else root.localPosition+=Vector3.up*delta;
+            if(delta>.02f)Shape(PrimitiveType.Cylinder,"Опора цветка до пола",new Vector3(0,-delta*.5f,0),new Vector3(.3f,delta*.5f,.3f),_brass,root);
+            interaction.center+=Vector3.up*(waterTarget.position.y-current);art.InteractionBounds=interaction;
             art.Bud=waterTarget;
             var hint=root.gameObject.AddComponent<WorldHintIcon>();hint.Target=waterTarget;hint.Icon=HintIcons.Water;hint.Offset=new Vector3(.92f,.42f,-.2f);hint.Size=56;art.Hint=hint;
             _flowers.Add(root);_flowerArt.Add(art);ArtApplyFlowerBloom(art,0f);
@@ -205,13 +214,26 @@ namespace Rostok.Gameplay.Levels
             // Its roots, pot and the actual floor remain one connected assembly.
             ArtAuthoredPlantPlinth(root,1.01f,2.6f);
             var pot=Model("22-planter-round",true,root,new Vector3(0,1.01f,0),1f);if(pot)ArtFitModel(pot,.68f,1.9f);
-            var foliage=Model("11-shrub-flowering",true,root,new Vector3(0,1.4f,.8f),1f);if(foliage){ArtFitModel(foliage,2.15f,2.35f);CombinePlantCrown(foliage.transform);}
-            foreach(float side in new[]{-1f,1f})
+            // One botanical stem, without crossed secondary roots or a competing flower crown.
+            _finaleStem=new GameObject("Один плавно изогнутый стебель").transform;_finaleStem.SetParent(root,false);
+            _finaleStem.localPosition=new Vector3(0,1.48f,.08f);
+            var stemPath=new List<Vector3>();
+            for(int i=0;i<=24;i++)
             {
-                var fern=Model("12-fern-rosette",true,root,new Vector3(side*.9f,1.38f,-.05f),1f);if(fern)ArtFitModel(fern,1.05f,1.25f);
-                ArtTube("Корень из чаши в стебель",root,new List<Vector3>{new Vector3(side*.72f,1.51f,.05f),new Vector3(side*.24f,2.1f,.12f),new Vector3(0,3.4f,-.1f)},.09f,_sage);
+                float t=i/24f;
+                stemPath.Add(new Vector3(-.20f*Mathf.Sin(t*Mathf.PI),t*2.32f,-.36f*t*t));
             }
-            ArtTube("Главный живой стебель",root,new List<Vector3>{new Vector3(0,1.45f,.1f),new Vector3(-.14f,2.35f,.05f),new Vector3(.12f,3.15f,0),new Vector3(0,3.8f,-.28f)},.095f,_sage);
+            ArtTube("Плавный стебель из кадки",_finaleStem,stemPath,.145f,_sage);
+            var leafMesh=ArtPetalMesh("Крупный лист с центральным сгибом",1.05f,.28f);
+            for(int i=0;i<3;i++)
+            {
+                float t=.23f+i*.23f,side=i%2==0?-1:1;
+                var leaf=new GameObject("Лист стебля "+i,typeof(MeshFilter),typeof(MeshRenderer));leaf.transform.SetParent(_finaleStem,false);
+                leaf.transform.localPosition=new Vector3(-.20f*Mathf.Sin(t*Mathf.PI),t*2.32f,-.36f*t*t);
+                leaf.transform.localRotation=Quaternion.Euler(-18f,0,side*58f);
+                leaf.GetComponent<MeshFilter>().sharedMesh=leafMesh;leaf.GetComponent<MeshRenderer>().sharedMaterial=_sage;
+                leaf.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;_finaleLeaves.Add(leaf.transform);
+            }
             // The crown is in world-local coordinates, so the water jet can target its centre.
             _finaleCrown=new GameObject("Сердце: раскрывающаяся корона").transform;_finaleCrown.SetParent(root,false);
             _finaleCrown.localPosition=new Vector3(0,3.8f,-.28f);
@@ -235,7 +257,7 @@ namespace Rostok.Gameplay.Levels
                     face.AddComponent<MeshFilter>().sharedMesh=petalMesh;var renderer=face.AddComponent<MeshRenderer>();renderer.sharedMaterial=ring==0?petalOuter:petalInner;renderer.shadowCastingMode=ShadowCastingMode.Off;
                     var vein=new GameObject("Прожилка раскрывающегося лепестка");vein.transform.SetParent(face.transform,false);vein.AddComponent<MeshFilter>().sharedMesh=veinMesh;
                     var veinRenderer=vein.AddComponent<MeshRenderer>();veinRenderer.sharedMaterial=veinMaterial;veinRenderer.shadowCastingMode=ShadowCastingMode.Off;
-                    _finalePetals.Add(new FinalePetal{Pivot=pivot,Angle=a,Delay=ring==0?.06f:0,Length=.95f+Mathf.Sin(p*2.19f+ring)*.07f,Depth=ring==0?.065f:-.11f,Tip=Mathf.Sin(p*1.7f+ring)*5f});
+                    _finalePetals.Add(new FinalePetal{Pivot=pivot,Angle=a,Delay=(ring==0?.14f:.44f)+p*.013f,Inner=ring==1,Length=.95f+Mathf.Sin(p*2.19f+ring)*.07f,Depth=ring==0?.065f:-.11f,Tip=Mathf.Sin(p*1.7f+ring)*5f});
                 }
             }
             var calyx=Model("13-hosta-rosette",true,_finaleCrown,new Vector3(0,-.4f,.17f),1f);
@@ -256,7 +278,7 @@ namespace Rostok.Gameplay.Levels
             for(int side=-1;side<=1;side+=2)
             {
                 var stringRoot=new GameObject("Гирлянда сердца на потолочной балке").transform;stringRoot.SetParent(_mechanics,false);stringRoot.localPosition=new Vector3(x+side*2.75f,0,2.4f);
-                float half=2.5f,top=6.6f;
+                float half=2.5f,top=7.55f;
                 Box("Поперечина гирлянды",new Vector3(0,top,0),new Vector3(5.2f,.13f,.16f),_brass,stringRoot);
                 ArtCeilingSuspension(stringRoot,0,top+.07f,0,half);
                 var cable=ArtLine("Провод с провисом",stringRoot,_dark,.026f,25);
@@ -273,8 +295,8 @@ namespace Rostok.Gameplay.Levels
             _finaleLanternGlass.SetColor("_EmissionColor",Color.black);
             for(int side=-1;side<=1;side+=2)
             {
-                var lanternRoot=new GameObject("Финальный фонарь на цепи "+side).transform;lanternRoot.SetParent(_mechanics,false);lanternRoot.localPosition=new Vector3(x+side*2.45f,0,1.45f);
-                const float baseY=4.18f,lampHeight=.92f,barY=6.02f;
+                var lanternRoot=new GameObject("Финальный фонарь на цепи "+side).transform;lanternRoot.SetParent(_mechanics,false);lanternRoot.localPosition=new Vector3(x+side*3.5f,0,1.45f);
+                const float baseY=5.6f,lampHeight=.92f,barY=7.2f;
                 var authoredLamp=Model("29-lamp-hanging",false,lanternRoot,new Vector3(0,baseY,0),1f);
                 if(authoredLamp)
                 {
@@ -327,15 +349,34 @@ namespace Rostok.Gameplay.Levels
             var mesh=new Mesh{name=name};mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateBounds();_ownedMeshes.Add(mesh);return mesh;
         }
 
+        // Each authored petal keeps its final size. Only the hinge and its lateral curl
+        // change: swelling precedes an outer-to-inner wave, with a small elastic settle.
         void ArtApplyFinalePetals(float progress,float time)
         {
+            float swell=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.22f,progress));
+            float straighten=Mathf.SmoothStep(0,1,progress);
+            float sway=progress>.97f?Mathf.Sin(time*.85f)*.8f:0f;
+            if(_finaleStem)_finaleStem.localRotation=Quaternion.Euler(0,0,Mathf.Lerp(-4f,0f,straighten)+sway*.35f);
+            if(_finaleCrown)
+            {
+                Vector3 tip=new Vector3(0,2.32f,-.36f);
+                _finaleCrown.position=_finaleStem.TransformPoint(tip);
+                _finaleCrown.localRotation=Quaternion.Euler(Mathf.Lerp(12f,0,straighten),Mathf.Lerp(-12f,0,straighten),sway);
+            }
             foreach(var petal in _finalePetals)
             {
-                float p=Mathf.SmoothStep(0,1,Mathf.Clamp01((progress-petal.Delay)/(.92f-petal.Delay)));
+                float t=Mathf.Clamp01((progress-petal.Delay)/(1f-petal.Delay));
+                float p=t*t*(3-2*t);
+                // Zero at both ends; a gentle late overshoot, followed by a return.
+                float overshoot=Mathf.Sin(t*Mathf.PI)*Mathf.Exp(-Mathf.Pow((t-.8f)*5f,2))*.055f;
                 float a=petal.Angle*Mathf.Deg2Rad;
-                petal.Pivot.localPosition=new Vector3(-Mathf.Sin(a),Mathf.Cos(a),0)*Mathf.Lerp(.025f,.22f,p)+Vector3.forward*petal.Depth;
-                petal.Pivot.localRotation=Quaternion.Euler(0,0,petal.Angle)*Quaternion.Euler(Mathf.Lerp(82f,petal.Tip,p)+Mathf.Sin(time*1.4f+a)*p*1.7f,0,0);
-                petal.Pivot.localScale=Vector3.one*(Mathf.Lerp(.62f,1f,p)*petal.Length);
+                Vector3 radial=new Vector3(-Mathf.Sin(a),Mathf.Cos(a),0);
+                var closed=new Vector3(Mathf.Cos(a)*(.075f+swell*.045f),0,Mathf.Sin(a)*(.075f+swell*.045f));
+                petal.Pivot.localPosition=Vector3.Lerp(closed,radial*.22f+Vector3.forward*petal.Depth,p);
+                var bud=Quaternion.Euler(-4f,petal.Angle,Mathf.Sin(a)*5f);
+                var open=Quaternion.Euler(0,0,petal.Angle)*Quaternion.Euler(petal.Tip,0,0);
+                petal.Pivot.localRotation=Quaternion.SlerpUnclamped(bud,open,p+overshoot);
+                petal.Pivot.localScale=new Vector3(Mathf.Lerp(.36f+swell*.10f,1f,p),1,1)*petal.Length;
             }
         }
 
@@ -352,9 +393,10 @@ namespace Rostok.Gameplay.Levels
             // Keep decorative motion alive while the finished simulation waits for its celebration.
             ArtApplyFinalePetals(_finaleBloom,_robotReactionClock);
             if(_finaleHint)_finaleHint.Visible=target<.999f;
-            float lanternGlow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.68f,.91f,_finaleBloom));
+            _finaleLighting=Mathf.MoveTowards(_finaleLighting,_finaleBloom>=.985f?1f:0f,Mathf.Max(0,dt)/.85f);
+            float lanternGlow=Mathf.SmoothStep(0,1,_finaleLighting);
             if(_finaleLanternGlass){_finaleLanternGlass.SetColor("_BaseColor",Color.Lerp(new Color(.22f,.28f,.17f),new Color(1f,.85f,.45f),lanternGlow));_finaleLanternGlass.SetColor("_EmissionColor",new Color(1f,.72f,.2f)*lanternGlow*.8f);}
-            for(int i=0;i<_finaleLamps.Count;i++)_finaleLamps[i].sharedMaterial=_finaleBloom>(i+.5f)/_finaleLamps.Count*.85f?_finaleLightOn:_finaleLightOff;
+            for(int i=0;i<_finaleLamps.Count;i++)_finaleLamps[i].sharedMaterial=_finaleLighting>(i+.5f)/_finaleLamps.Count*.95f?_finaleLightOn:_finaleLightOff;
             ArtBeginMesh();
             if(_finaleBloom>.05f)
                 for(int p=0;p<70;p++)
@@ -370,7 +412,7 @@ namespace Rostok.Gameplay.Levels
 
         void ArtClearFinale()
         {
-            _finalePetals.Clear();_finaleLamps.Clear();_finaleCrown=null;_finaleHint=null;_pollenMesh=null;_finaleBloom=0;
+            _finalePetals.Clear();_finaleLamps.Clear();_finaleLeaves.Clear();_finaleStem=null;_finaleCrown=null;_finaleHint=null;_pollenMesh=null;_finaleBloom=_finaleLighting=0;
             _finaleLightOff=_finaleLightOn=_finaleLanternGlass=_pollenMaterial=null;
         }
     }

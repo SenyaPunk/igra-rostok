@@ -72,9 +72,10 @@ namespace Rostok.UI
             Section = "contents";
             var data = RostokApp.Instance.Meta.Progress;
             Page("Блокнот", $"Всего очков: {data.TotalScore}   ·   Ранг: {data.PlayerLevel}", "Назад в меню", _onClose);
-            List.Add("Задания", "Задания на сегодня и их прогресс", ShowMissions);
+            List.Add("Задания", null, ShowMissions);
             List.Add("Достижения", $"Открыто {data.UnlockedAchievementIds.Count} из {AchievementCatalog.All.Count}", ShowAchievements);
-            List.Add("Об игре", "Команда, назначение тренажёра и лицензии", _onAbout);
+            List.Add("Об игре", null, _onAbout);
+            List.Add("Результаты комнат", null, ShowRoomHistory);
             List.SelectFirstContent();
         }
 
@@ -89,7 +90,7 @@ namespace Rostok.UI
                 foreach (var progress in app.Meta.ActiveMissions)
                 {
                     var definition = MissionCatalog.All.First(x => x.Id == progress.Mission.Id);
-                    string value = progress.Completed ? "Выполнено" : $"{Mathf.Min(progress.Value, definition.Target):0.#} / {definition.Target:0.#}";
+                    string value = progress.Completed ? "Выполнено" : $"{Mathf.Min(progress.Value, definition.Target):0.#} / {definition.Target.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"))}";
                     string place = MissionPlace(progress.Mission);
                     List.Add(definition.Text, value + "   ·   " + place);
                 }
@@ -120,6 +121,22 @@ namespace Rostok.UI
             Page("Достижения", $"Открыто {unlocked.Count} из {AchievementCatalog.All.Count}. Награды сохраняются на устройстве.", "Назад к разделам", ShowContents);
             foreach (var achievement in AchievementCatalog.All)
                 List.Add(achievement.Title, (unlocked.Contains(achievement.Id) ? "Открыто. " : "Ещё не открыто. ") + achievement.Description);
+            List.SelectFirstContent();
+        }
+
+        public void ShowRoomHistory()
+        {
+            Section="history";
+            Page("Результаты комнат", "Семена и цветы считаются отдельно", "Назад к разделам", ShowContents);
+            var records=RostokApp.Instance.Meta.Progress.Sessions;
+            int shown=0;
+            for(int i=records.Count-1;i>=0 && shown<12;i--) {
+                var record=records[i]; if(!record.Completed || string.IsNullOrEmpty(record.LevelId)) continue;
+                string room=record.LevelId=="seed-hall"?"Семенной зал":record.LevelId=="water-channels"?"Водяные каналы":record.LevelId=="greenhouse-heart"?"Сердце оранжереи":null;
+                if(room==null) continue;
+                List.Add(room, $"Семян собрано: {record.SeedsCollected} · Цветов полито: {record.FlowersWatered}"); shown++;
+            }
+            if(shown==0) List.Add("Здесь появятся результаты пройденных комнат");
             List.SelectFirstContent();
         }
 

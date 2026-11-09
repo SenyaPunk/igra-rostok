@@ -269,17 +269,17 @@ namespace Rostok.Core
         GesturePacket MakePacket(long ts)
         {
             var p = new GesturePacket { TimestampMs = ts };
-            float ext = 0.02f + 0.9f * _intentUp, flex = 0.02f + 0.9f * _intentDown;
-            float rest = Math.Max(0.05f, 1f - Math.Max(ext, flex));
+            float ext = 0.005f + 0.99f * _intentUp, flex = 0.005f + 0.99f * _intentDown;
+            float rest = Math.Max(0.005f, 1f - Math.Max(ext, flex));
             p.Neutral = rest; p.Extension = ext; p.Flexion = flex;
-            p.Pronation = 0.03f; p.Supination = 0.03f; p.Adduction = 0.02f; p.Abduction = 0.02f;
+            p.Pronation = p.Supination = p.Adduction = p.Abduction = .005f;
             // W+S или касание обеих колб выражает один распознаваемый жест — супинацию.
             if (_intentUp > 0f && _intentDown > 0f)
             {
-                float turn = 0.02f + 0.9f * Math.Min(_intentUp, _intentDown);
-                p.Extension = p.Flexion = 0.02f;
+                float turn = 0.005f + 0.99f * Math.Min(_intentUp, _intentDown);
+                p.Extension = p.Flexion = 0.005f;
                 p.Supination = turn;
-                p.Neutral = Math.Max(0.05f, 1f - turn);
+                p.Neutral = Math.Max(0.005f, 1f - turn);
             }
             if (_rng.NextDouble() < MisclassProbability)
             {

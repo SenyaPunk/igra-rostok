@@ -22,9 +22,9 @@ namespace Rostok.Gameplay.Levels
                 settings.IsPattern ? Rostok.Core.CoContractionMode.Stand : settings.CoContraction);
         }
         public static float Channel1Seconds, Channel2Seconds;
-        public static bool SessionFinished;
+        public static bool SessionFinished, WallReminderShown;
         public static void ResetSessionChannels()
-        { Channel1Seconds = Channel2Seconds = 0f; SessionFinished = false; LevelIntroCard.BeginSession(); }
+        { Channel1Seconds = Channel2Seconds = 0f; SessionFinished = WallReminderShown = false; LevelIntroCard.BeginSession(); }
         public static void BeginIfFinished()
         {
             if (SessionFinished) ResetSessionChannels();

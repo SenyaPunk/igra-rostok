@@ -83,8 +83,7 @@ namespace Rostok.Gameplay
                     }
                     else yield return RcEnterItemMode(controller, RostokMode.Grip);
                 }
-                else if (flower < spec.Flowers.Count &&
-                    Math.Abs(sim.Flight.X - spec.Flowers[flower].X) <= 1f && Math.Abs(sim.Flight.Y - spec.Flowers[flower].Y) < .65f)
+                else if (flower < spec.Flowers.Count && sim.NearbyFlowerIndex == flower)
                 {
                     if (flower == spec.FinalFlowerIndex && captured.Add("final-ready"))
                     {
@@ -131,6 +130,15 @@ namespace Rostok.Gameplay
                 yield return Capture(prefix + "_09d_vector_finale");
                 yield return new WaitForSecondsRealtime(4.7f);
                 if (controller.PhaseName == "Finale") yield return Capture(prefix + "_09e_vector_finale_caption");
+            }
+            else
+            {
+                yield return Until(() => controller.World.ReceiverDeliveryAge >= .08f, 3f, "seed delivery begins");
+                Require(controller.IsPlaying && controller.World.ReceiverDeliveryAge < .5f, "Room results covered the falling seed");
+                yield return Capture(prefix + "_08a_seed_drop");
+                yield return Until(() => controller.World.ReceiverDeliveryAge >= 1.4f, 3f, "receiver sprout grows");
+                Require(controller.IsPlaying, "Room results covered the receiver sprout");
+                yield return Capture(prefix + "_08b_receiver_sprout");
             }
             yield return Until(() => controller.PhaseName == "Results", 18f, "room results after presentation");
             float presentationSeconds = Time.realtimeSinceStartup - presentationStarted;

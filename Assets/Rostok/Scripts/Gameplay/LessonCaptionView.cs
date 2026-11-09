@@ -98,8 +98,14 @@ namespace Rostok.UI
         {
             switch (id)
             {
-                case "explore": case "up": case "rest": case "down": case "band": case "deliver": return "lesson_" + id;
-                case "both": case "grip": case "mode": case "hook": return hover ? "intro_seed_hall_hover" : "lesson_both";
+                case "explore_left": return "lesson_explore_left";
+                case "explore": return "lesson_explore_right";
+                case "deliver": return "lesson_corridor";
+                case "water": return "intro_heart";
+                case "grip": return "lesson_deliver";
+                case "up": case "rest": case "down": case "band": return "lesson_" + id;
+                case "both": return "lesson_both";
+                case "mode": case "hook": return "lesson_deliver";
                 default: return null;
             }
         }
@@ -110,7 +116,7 @@ namespace Rostok.UI
             string scene = SceneForLesson(id, app && app.Settings != null && app.Settings.HoverHooks);
             bool visible = scene != null;
             if (visible && scene != _sceneId) { visible = Diagram.Load(scene); _sceneId = visible ? scene : null; }
-            if (visible) Diagram.Play(); else { Diagram.Pause(); _sceneId = null; }
+            if (visible) { Diagram.ConfigureGaugeSide(1,Rostok.Core.ControlTerms.GaugeMirrored); Diagram.Seek(0); Diagram.Loop=true; Diagram.Play(); } else { Diagram.Pause(); _sceneId = null; }
             Diagram.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
             EnableInClassList("caption--schema", visible);
             if (!visible) style.width = StyleKeyword.Null;

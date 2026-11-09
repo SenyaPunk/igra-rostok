@@ -32,7 +32,7 @@ namespace Rostok.Tests
                 follow.Snap(point);var bounds=world.RobotCameraBounds;
                 var bottom=camera.WorldToScreenPoint(bounds.center-Vector3.up*bounds.extents.y);
                 var top=camera.WorldToScreenPoint(bounds.center+Vector3.up*bounds.extents.y);
-                Assert.That(top.y-bottom.y,Is.GreaterThanOrEqualTo(90f));
+                Assert.That(top.y-bottom.y,Is.GreaterThanOrEqualTo(110f));
                 var right=camera.ScreenToWorldPoint(new Vector3(width,height*.5f,camera.WorldToScreenPoint(point).z));
                 Assert.That((right.x-point.x)/spec.Profile.ForwardSpeed,Is.GreaterThanOrEqualTo(3f));
                 Assert.That(camera.WorldToViewportPoint(bounds.min).x,Is.GreaterThan(0));
@@ -41,7 +41,7 @@ namespace Rostok.Tests
         }
 
         [Test]
-        public void StationCameraArrivesAndReturnsSmoothlyWithinSevenTenths()
+        public void StationCameraArrivesInSevenTenthsAndReturnsInNineTenths()
         {
             var root=new GameObject("camera transition");var camera=root.AddComponent<FollowCamera>();
             try
@@ -51,7 +51,7 @@ namespace Rostok.Tests
                 Assert.That(Vector3.Distance(flight,root.transform.position),Is.LessThan(.05f),"No jump on mode entry");
                 camera.Advance(.34f);Assert.That(camera.InteractionBlend,Is.InRange(.49f,.51f));
                 camera.Advance(.35f);Assert.That(Vector3.Distance(root.transform.position,new Vector3(1,1,-3f)),Is.LessThan(.0001f));
-                camera.SetInteraction(false,Vector3.zero,1);camera.Advance(.7f);
+                camera.SetInteraction(false,Vector3.zero,1);camera.Advance(.9f);
                 Assert.That(Vector3.Distance(root.transform.position,flight),Is.LessThan(.0001f));
             }
             finally {Object.DestroyImmediate(root);}

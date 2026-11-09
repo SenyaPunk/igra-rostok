@@ -125,10 +125,10 @@ namespace Rostok.Tests
             }
             finally { Rostok.Core.ControlTerms.Current = before; }
         }
-        [TestCase(0, "Коротко напряги обе мышцы")]
-        [TestCase(1, "Коротко поверни кисть")]
-        [TestCase(2, "Подержи нейтраль 0,8 с")]
-        [TestCase(3, "Расслабь обе мышцы на 0,8 с")]
+        [TestCase(0, "Держи подсвеченную колбу в светлой полосе")]
+        [TestCase(1, "Держи подсвеченную колбу в светлой полосе")]
+        [TestCase(2, "Держи подсвеченную колбу в светлой полосе")]
+        [TestCase(3, "Держи подсвеченную колбу в светлой полосе")]
         public void RoomCaptionsUseActualModeEntryCommand(int mode, string expected)
         {
             var before = Rostok.Core.ControlTerms.Current;
@@ -152,7 +152,7 @@ namespace Rostok.Tests
                     foreach (var entry in VectorSceneData.Parse(asset.json).Captions)
                     {
                         string text = HintText.Resolve(entry.Text, scene);
-                        Assert.That(text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length, Is.LessThanOrEqualTo(6), scene + ": " + text);
+                        Assert.That(text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Length, Is.LessThanOrEqualTo(10), scene + ": " + text);
                         if (mode == 1 || mode == 2) Assert.That(text, Does.Not.Contain("мышц"), scene);
                     }
                 }

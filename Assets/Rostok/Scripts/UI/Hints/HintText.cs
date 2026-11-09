@@ -7,6 +7,7 @@ namespace Rostok.UI.Hints
         public static string Resolve(string text, string sceneId = null)
         {
             var terms = ControlTerms.Current;
+            if(sceneId=="lesson_both")return terms.PauseHint;
             // The same switch enters grip or watering. Its command depends on the
             // control mode, while the illustration's source text names only EMG.
             if (sceneId == "intro_seed_hall" || sceneId == "intro_seed_hall_hover" || sceneId == "intro_heart")

@@ -25,7 +25,7 @@ namespace Rostok.Gameplay
             Require(!a.ShowCorridor, "New standard settings use proximity reveal.");
             yield return SelectNotebook(menu, "Крупный текст"); yield return Confirm();
             Require(a.ShowCorridor, "Large text defaults to a visible corridor.");
-            yield return SelectNotebook(menu, "Всегда показывать коридор");
+            yield return SelectNotebook(menu, "Яркий коридор");
             yield return CaptureNotebook("01_comfort_large_default", menu);
             yield return Confirm();
             Require(!a.ShowCorridor && a.CorridorVisibilityChosen, "Signals can explicitly disable the accessibility default.");
@@ -36,7 +36,7 @@ namespace Rostok.Gameplay
             yield return SelectNotebook(menu, "Крупный текст"); yield return Confirm();
             yield return SelectNotebook(menu, "Высокая контрастность"); yield return Confirm();
             Require(!a.ShowCorridor, "Later contrast change preserves the explicit choice.");
-            yield return SelectNotebook(menu, "Всегда показывать коридор"); yield return Confirm();
+            yield return SelectNotebook(menu, "Яркий коридор"); yield return Confirm();
             Require(a.ShowCorridor, "Signals can enable the corridor.");
             yield return CaptureNotebook("03_comfort_contrast_on", menu);
             a.HighContrast = a.LargeText = false; a.SetAlwaysShowCorridor(false);

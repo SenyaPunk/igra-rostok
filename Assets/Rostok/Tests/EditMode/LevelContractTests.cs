@@ -24,17 +24,12 @@ namespace Rostok.Tests
         [TestCase(CoContractionMode.First, ControlState.Rest, true)]
         [TestCase(CoContractionMode.Latest, ControlState.Up, false)]
         [TestCase(CoContractionMode.Latest, ControlState.Down, true)]
-        public void MovementPolicyKeepsBothAsPhysicalMetric(CoContractionMode mode, ControlState preceding, bool rises)
+        public void BothOnlyStopsAndMeasuresThePauseGesture(CoContractionMode mode, ControlState preceding, bool rises)
         {
-            var simulation = new LevelSimulation(Spec(mode));
-            Feed(simulation, preceding, .1f);
-            float before = simulation.Flight.Y;
-            Feed(simulation, ControlState.Both, .3f);
-            Assert.That(simulation.Flight.X, Is.GreaterThan(.2f));
-            Assert.That(simulation.Flight.Y, rises ? Is.GreaterThan(before) : Is.LessThan(before));
-            Assert.That(simulation.Result.BothSeconds, Is.EqualTo(.3f).Within(.001f));
-            Assert.That(simulation.Result.Channel1Seconds, Is.EqualTo(preceding == ControlState.Up ? .1f : 0f).Within(.001f));
-            Assert.That(simulation.Result.AccidentalCoActivations, Is.Zero);
+            var simulation=new LevelSimulation(Spec(mode));Feed(simulation,preceding,.1f);
+            float x=simulation.Flight.X,y=simulation.Flight.Y;Feed(simulation,ControlState.Both,.3f);
+            Assert.That(simulation.Flight.X,Is.EqualTo(x));Assert.That(simulation.Flight.Y,Is.EqualTo(y));
+            Assert.That(simulation.Result.BothSeconds,Is.EqualTo(.3f).Within(.001f));
         }
 
         [TestCase(CoContractionMode.First)]
@@ -44,7 +39,7 @@ namespace Rostok.Tests
             var simulation = new LevelSimulation(Spec(mode));
             Feed(simulation, ControlState.Both, 2.2f);
             Assert.That(simulation.IsPaused, Is.True);
-            Assert.That(simulation.Flight.X, Is.GreaterThan(0f));
+            Assert.That(simulation.Flight.X, Is.Zero);
         }
 
         [TestCase(false, CoContractionMode.Stand)]

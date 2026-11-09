@@ -27,7 +27,7 @@ namespace Rostok.Core.Meta
             Define("seeds_100", "Сто семян", "Собери 100 семян."),
             Define("gates_10", "Открытый путь", "Открой 10 шлюзов."),
             Define("flowers_20", "Цветущий сад", "Полей 20 цветов."),
-            Define("precise_level", "Точный полёт", "Пройди уровень в режиме «Точный»."),
+            Define("precise_level", "Точный полёт", "Пройди комнату в режиме «Точный»."),
             Define("clean_level", "Чистое управление", ControlTerms.Current.CleanAchievementText),
             Define("three_stars", "Три звезды", "Получи 3 звезды за уровень."),
             Define("all_stars", "Весь маршрут", "Пройди все три комнаты на 3 звезды.")

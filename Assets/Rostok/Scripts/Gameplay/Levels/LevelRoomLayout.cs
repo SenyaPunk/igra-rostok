@@ -19,7 +19,7 @@ namespace Rostok.Gameplay.Levels
             float layoutCenter = -margin + fullSpan * .5f;
             MakeSceneArt(water, heart);
             var floor = Box("Каменный пол: опора комнаты", new Vector3(layoutCenter, -.16f, 1.7f),
-                new Vector3(fullSpan, .32f, 11f), _cream, _scenery);
+                new Vector3(fullSpan, .32f, 20f), _cream, _scenery);
             RegisterArtSupportRoot(floor.transform);
             // This rail is also the real attachment point used by the mechanic suspension rigs.
             var ceiling = Box("Несущая потолочная балка", new Vector3(layoutCenter, 8.5f, 4f),
@@ -31,7 +31,7 @@ namespace Rostok.Gameplay.Levels
             // Large, quiet slabs retain the reference's limestone floor without a noisy checkerboard.
             for (float x = -margin; x <= -margin + fullSpan; x += 2f)
             {
-                var seam = Box("Шов каменной плиты", new Vector3(x, .008f, 1.5f), new Vector3(.018f, .012f, 9.5f), _modelPalette[6], _scenery);
+                var seam = Box("Шов каменной плиты", new Vector3(x, .008f, 1.5f), new Vector3(.018f, .012f, 18.5f), _modelPalette[6], _scenery);
                 RegisterArtSupport(seam.transform);
             }
             int bays = Mathf.CeilToInt((length + margin * 2f) / bayWidth);
@@ -44,8 +44,8 @@ namespace Rostok.Gameplay.Levels
                 if (water) RoomWaterBay(bay, x, i, quiet);
                 else if (heart) RoomHeartBay(bay, x, i, quiet);
                 else RoomSeedBay(bay, x, i, quiet);
-                if (!quiet) RoomHangingLamp(x - 2.8f, 4.6f, heart ? 1.15f : .95f);
-                if (heart || i % 2 == 0) RoomHangingPlant(x + 2.6f, heart ? "20-hanging-pot-flowers" : "19-hanging-pot-ivy", heart ? 2f : 1.6f);
+                if (!quiet && i%2==0) RoomHangingLamp(x - 2.8f, 6.35f, .95f);
+                if (!quiet && i % 3 == 0) RoomHangingPlant(x + 2.6f, heart ? "20-hanging-pot-flowers" : "19-hanging-pot-ivy", heart ? 2f : 1.6f);
                 // Front plan stays below the route and is sparse enough to preserve the robot silhouette.
                 if (i % 2 == 0 && !NearRoomMechanic(spec, x - 1.3f, 3.5f))
                 {
@@ -53,6 +53,7 @@ namespace Rostok.Gameplay.Levels
                     RoomPlanter(front, x - 1.3f, -2f, heart ? "11-shrub-flowering" : water ? "13-hosta-rosette" : "12-fern-rosette", heart ? 1.15f : .8f, .42f);
                 }
             }
+            RoomModel("12-column-tall",false,_scenery,new Vector3(-margin+fullSpan,0,4f),8.5f,.52f,.52f);
             // Landmarks follow the mechanic coordinates even when N1 shortens a room.
             foreach (var gate in spec.Sluices)
             {
@@ -76,12 +77,14 @@ namespace Rostok.Gameplay.Levels
                 var plinth=Model("11-column-short",false,receiverAssembly,new Vector3(deckX,baseY,.1f),1f);
                 if(plinth)
                 {
-                    ArtFitModel(plinth,deckTop-baseY,1.3f);
+                    ArtFitModel(plinth,deckTop-baseY,.76f);
                     var bounds=ArtFixtureGeometry.Bounds(plinth.transform);var scale=plinth.transform.localScale;
-                    scale.z*=1.3f/Mathf.Max(.001f,bounds.size.z);plinth.transform.localScale=scale;
+                    scale.z*=.76f/Mathf.Max(.001f,bounds.size.z);plinth.transform.localScale=scale;
                     RegisterArtSupport(plinth.transform);
                 }
-                var receiver = RoomModel("23-seed-receiver", false, receiverAssembly, new Vector3(deckX, deckTop, .1f), .65f);
+                if(plinth)foreach(var r in plinth.GetComponentsInChildren<MeshRenderer>()){var mats=r.sharedMaterials;for(int m=0;m<mats.Length;m++)mats[m]=_brass;r.sharedMaterials=mats;}
+                RoomModel("21-dock-start",false,receiverAssembly,new Vector3(deckX,baseY,.1f),.16f,1.25f,1.25f);
+                var receiver = MakeSoilReceiver(receiverAssembly,new Vector3(deckX,deckTop,.1f));
                 if (receiver && plinth) ArtFixtureGeometry.SeatReceiver(receiver.transform, plinth.transform);
             }
             RoomModel("19-stone-portal", false, finish, new Vector3(spec.FinishX + 2.2f, 0f, 5.3f), 6.9f, 6.7f);
@@ -101,9 +104,9 @@ namespace Rostok.Gameplay.Levels
             RoomModel("14-greenhouse-arch", false, root, new Vector3(x, 0, 5.3f), 7.8f, width - .15f);
             var column = RoomModel("12-column-tall", false, root, new Vector3(x - width * .5f, 0, 4f), 8.5f, .52f, .52f);
             if (column) column.transform.Rotate(0,180,0); // Plain shaft face receives the lamp; ornamental insets face the wall.
-            var lintel = RoomModel("13-beam-horizontal", false, root, new Vector3(x, 6.85f, 5.65f), .25f, width + .1f, .36f);
+            var lintel = RoomModel("13-beam-horizontal", false, root, new Vector3(x, 8.35f, 4f), .25f, width + .1f, .36f);
             // Column lanterns carry their wall bracket, and the bracket touches the column.
-            var lantern = RoomModel("30-lamp-wall", false, root, new Vector3(x - width * .5f, 4.25f, 3.7f), 1.35f, 0f, 0f, false);
+            var lantern = RoomModel("30-lamp-wall", false, root, new Vector3(x - width * .5f, 6.35f, 3.7f), 1.35f, 0f, 0f, false);
             if (lantern && column)
             {
                 var chainSource=Model("29-lamp-hanging",false,null,Vector3.zero,1f);
@@ -116,33 +119,45 @@ namespace Rostok.Gameplay.Levels
             if (heart)
             {
                 var fixture = new GameObject("Гирлянда на подвесах к перемычке").transform; fixture.SetParent(root, false);
-                var garland = RoomModel("42-vine-garland", false, fixture, new Vector3(x, 5.35f, 5.05f), 1.3f, width - .6f, 0f, false);
-                if (garland) RoomGarlandHangers(garland.transform, fixture, 6.92f);
+                var garland = RoomModel("42-vine-garland", false, fixture, new Vector3(x, 7.0f, 4f), 1.3f, width - .6f, 0f, false);
+                if (garland) RoomGarlandHangers(garland.transform, fixture, 8.5f);
                 RegisterArtSupport(fixture, true, "Гирлянда с двумя видимыми подвесами");
             }
         }
 
         void RoomSeedBay(Transform root, float x, int index, bool quiet)
         {
-            float direction = index % 2 == 0 ? 1f : -1f;
-            if (!quiet)
+            // Alternating grounded modules every four metres; proximity in X alone
+            // must never erase furniture below the flight corridor.
+            RoomSeedModule(root,x-2f,index*2);
+            RoomSeedModule(root,x+2f,index*2+1);
+            RoomPlanter(root,x-3.2f,-2.9f,"12-fern-rosette",.38f,.24f);
+        }
+
+        void RoomSeedModule(Transform root,float x,int index)
+        {
+            float ceiling=_spec.Route.CenterAt(x)-_spec.Profile.CorridorHalfHeight*2f-.12f;
+            int variant=index%4;
+            if(variant==0)
             {
-                float shelfHeight = index % 3 == 1 ? 2.7f : 3.3f;
-                RoomSeedFurniture("32-seed-shelf", root, new Vector3(x - direction * 1.7f, 0, 3.55f), shelfHeight, shelfHeight < 3f ? 2.15f : 2.65f);
-                if (index % 3 != 2)
-                    RoomSeedFurniture("20-seed-bank-niche", root, new Vector3(x + direction * 1.9f, 0, 4.8f), 4.15f, 2.6f);
-                else RoomPlanter(root, x + direction * 2.3f, 4.3f, "11-shrub-flowering", 2.1f, .56f);
+                float height=Mathf.Min(2.6f,ceiling);
+                if(height>.8f)RoomSeedFurniture("32-seed-shelf",root,new Vector3(x,0,4.7f),height,2.65f);
             }
-            else RoomSeedFurniture("32-seed-shelf", root, new Vector3(x + 2.5f, 0, 4.2f), 2.7f, 2.15f);
-            float benchX = x + direction * .55f;
-            var bench = RoomModel("31-planting-bench", false, root, new Vector3(benchX, 0, 3.05f), 1.25f, 2.7f);
-            float top = bench ? RoomBounds(bench.transform).max.y - transform.position.y : 1.25f;
-            RoomModel("28-seed-jar", false, root, new Vector3(benchX - .8f, top, 2.95f), .52f);
-            RoomModel("27-seed-pod", false, root, new Vector3(benchX + .15f, top, 3f), .57f);
-            RoomModel("22-planter-round", true, root, new Vector3(benchX + .75f, top, 3.05f), .34f);
-            RoomModel(index % 2 == 0 ? "01-seedling-two" : "02-seedling-four", true, root, new Vector3(benchX + .75f, top + .27f, 3.05f), .4f);
-            RoomModel("33-seed-crate", false, root, new Vector3(x - 3f, 0, 3.2f), .95f);
-            if (index % 2 == 0) RoomModel("33-seed-crate", false, root, new Vector3(x - 2.55f, .93f, 3.45f), .66f);
+            else if(variant==1)
+            {
+                var bench=RoomModel("31-planting-bench",false,root,new Vector3(x,0,4.8f),1.15f,2.9f);
+                float top=bench?RoomBounds(bench.transform).max.y-transform.position.y:1.15f;
+                RoomModel("22-planter-round",true,root,new Vector3(x-.7f,top,4.8f),.36f);
+                RoomModel("02-seedling-four",true,root,new Vector3(x-.7f,top+.29f,4.8f),.48f);
+                RoomModel("28-seed-jar",false,root,new Vector3(x+.9f,top,4.8f),.48f);
+            }
+            else if(variant==2)
+            {
+                RoomModel("33-seed-crate",false,root,new Vector3(x-.7f,0,4.7f),.95f);
+                RoomModel("33-seed-crate",false,root,new Vector3(x-.4f,.94f,4.7f),.66f);
+                RoomPlanter(root,x+1.2f,4.8f,"24-lavender-cluster",.8f,.5f);
+            }
+            else RoomPlanter(root,x,4.8f,"10-shrub-wide",Mathf.Clamp(ceiling-.62f,.35f,2.0f),.62f);
         }
 
         void RoomSeedFurniture(string id, Transform parent, Vector3 at, float height, float width)
@@ -168,30 +183,31 @@ namespace Rostok.Gameplay.Levels
 
         void RoomWaterBay(Transform root, float x, int index, bool quiet)
         {
-            if (index % 3 != 2)
-                RoomModel("35-water-tank", false, root, new Vector3(x + (quiet || index % 3 == 1 ? 2.55f : -1.8f), 0, 4.2f), quiet || index % 3 == 1 ? 2.45f : 3.7f);
-            else RoomPlanter(root, x - 2.15f, 4.3f, "12-fern-rosette", 1.3f, .6f);
-            // The plumbing sits on brackets fixed to the window mullions, with a continuous inlet/outlet.
-            float pipeY = index % 2 == 0 ? 2.8f : 4.3f;
-            for (int segment = 0; segment < 4; segment++)
+            var circuit=new GameObject("Водяной контур: бак — нижняя магистраль — канал").transform;circuit.SetParent(root,false);
+            var tank=RoomModel("35-water-tank",false,circuit,new Vector3(x-2.9f,0,4.7f),quiet?2.1f:2.8f,1.8f,1.5f,false);
+            const float y=.67f,z=4.7f;
+            // Feed from the real tank, then two flanged kit sections and an outlet into the canal.
+            ArtTube("Выход из бака в магистраль",circuit,new List<Vector3>{new Vector3(x-2.9f,1.65f,z),new Vector3(x-1.95f,1.65f,z),new Vector3(x-1.95f,y,z)},.16f,_brass);
+            for(int section=0;section<2;section++)
             {
-                float px = x - 3f + segment * 1.55f;
-                var plumbing = new GameObject("Стеклянная труба на опоре").transform; plumbing.SetParent(root, false);
-                RoomModel("36-pipe-straight", false, plumbing, new Vector3(px, pipeY, 4.6f), .52f, 1.6f, 0f, false);
-                Box("Хомут стеклянной трубы на стене", new Vector3(px, pipeY + .28f, 5.2f), new Vector3(.13f, .8f, 1.05f), _brass, plumbing);
-                Box("Кронштейн трубы на цоколе", new Vector3(px, (pipeY + .3f) * .5f, 5.58f), new Vector3(.1f, pipeY + .3f, .12f), _sage, plumbing);
-                RegisterArtSupport(plumbing, false, "Стеклянная труба и её опорный кронштейн");
+                float start=x-1.95f+section*2.3f,end=start+2.3f;
+                RoomModel("36-pipe-straight",false,circuit,new Vector3((start+end)*.5f,y-.25f,z),.5f,2.32f,.5f,false);
+                foreach(float px in new[]{start,end})
+                {
+                    // Broad stone saddles cradle the flanges; each support reaches the floor.
+                    RoomModel("11-column-short",false,circuit,new Vector3(px,0,z),y-.25f,.32f,.65f,false);
+                    Shape(PrimitiveType.Cylinder,"Хомут трубы на стойке",new Vector3(px,y,z),new Vector3(.31f,.055f,.31f),_brass,circuit).transform.localRotation=Quaternion.Euler(0,0,90);
+                }
             }
-            var elbow = RoomModel("37-pipe-elbow", false, root, new Vector3(x + 3f, pipeY, 4.6f), .9f, 0f, 0f, false);
-            if (elbow) RoomPipeFittingSupport(elbow.transform, root, x+3f, pipeY);
-            var tee = RoomModel("38-pipe-tee", false, root, new Vector3(x - .8f, pipeY, 4.6f), .9f, 0f, 0f, false);
-            if (tee) RoomPipeFittingSupport(tee.transform, root, x-.8f, pipeY);
-            if (index % 2 == 0)
+            ArtTube("Выпуск магистрали в канал",circuit,new List<Vector3>{new Vector3(x+2.65f,y,z),new Vector3(x+2.9f,y,z),new Vector3(x+3.1f,y,4.45f),new Vector3(x+3.1f,y,1.9f),new Vector3(x+3.1f,.02f,1.9f)},.16f,_brass);
+            RoomModel("11-column-short",false,circuit,new Vector3(x+3.1f,0,3f),y-.15f,.35f,.5f,false);
+            RegisterArtSupport(circuit,false,"Нижняя магистраль с баком, стойками каждые 2.3 м и выпуском в канал");
+            if(index%2==0)
             {
-                var bridge = RoomModel("08-bridge-arch", false, root, new Vector3(x + .6f, 0f, 2.5f), 1.35f, 3.5f, 1.1f);
-                RoomModel("18-railing", false, root, new Vector3(x + .6f, 1.34f, 2.8f), .65f, 3.5f);
+                RoomModel("08-bridge-arch",false,root,new Vector3(x+.6f,0,2.5f),1.35f,3.5f,1.1f);
+                RoomModel("18-railing",false,root,new Vector3(x+.6f,1.34f,2.8f),.65f,3.5f);
             }
-            RoomPlanter(root, x + 2.6f, 3f, "13-hosta-rosette", .85f, .45f);
+            RoomPlanter(root,x-2.6f,3f,"13-hosta-rosette",.85f,.45f);
         }
 
         void RoomPipeFittingSupport(Transform fitting, Transform root, float x, float y)
@@ -207,14 +223,17 @@ namespace Rostok.Gameplay.Levels
             RoomPlanter(root, x - 2.4f, 3.8f, "11-shrub-flowering", quiet ? 1.5f : 2.35f, .68f);
             RoomPlanter(root, x + 1.4f, 4.25f, index % 2 == 0 ? "10-shrub-wide" : "11-shrub-flowering", quiet ? 1.6f : 2.65f, .72f);
             RoomPlanter(root, x + 3.2f, 3.25f, "24-lavender-cluster", 1.4f, .5f);
-            RoomModel("39-root-straight", false, root, new Vector3(x - .75f, 0, 3.4f), .64f, 3.6f);
-            RoomModel("40-root-curve", false, root, new Vector3(x + 1.7f, 0, 3.9f), .95f, 3.25f);
-            if (index % 2 == 0) RoomModel("41-root-fork", false, root, new Vector3(x - 2.45f, 0, 4.9f), 2.35f, 2.5f);
             RoomModel("15-moss-patch", true, root, new Vector3(x + .4f, .015f, 3.1f), .23f, 1.9f);
         }
 
         void RoomPlanter(Transform root, float x, float z, string plant, float plantHeight, float potHeight)
         {
+            if(z>2.5f)
+            {
+                float clearBelow=_spec.Route.CenterAt(x)-_spec.Profile.CorridorHalfHeight*2f-.12f;
+                // Trim only actual vertical intrusion, retaining low pots and foliage.
+                plantHeight=Mathf.Min(plantHeight,Mathf.Max(.25f,clearBelow-potHeight*.82f));
+            }
             var planter = new GameObject("Растение в горшке на полу").transform; planter.SetParent(root, false);
             RoomModel("22-planter-round", true, planter, new Vector3(x, 0, z), potHeight, 0f, 0f, false);
             RoomModel(plant, true, planter, new Vector3(x, potHeight * .82f, z), plantHeight, 0f, 0f, false);
@@ -233,8 +252,8 @@ namespace Rostok.Gameplay.Levels
         void RoomHangingPlant(float x, string id, float height)
         {
             var root = new GameObject("Кашпо с цепью к потолочной балке").transform; root.SetParent(_scenery, false);
-            var pot = RoomModel(id, true, root, new Vector3(x, 4.65f, 3.6f), height, 0f, 0f, false);
-            float top = pot ? RoomBounds(pot.transform).max.y - transform.position.y : 4.65f + height;
+            var pot = RoomModel(id, true, root, new Vector3(x, 6.35f, 3.6f), height, 0f, 0f, false);
+            float top = pot ? RoomBounds(pot.transform).max.y - transform.position.y : 6.35f + height;
             RoomSuspension(root, new Vector3(x, top, 3.6f), new Vector3(x, 8.5f, 4f));
             RegisterArtSupport(root, true, "Кашпо подвешено к несущей балке");
         }
@@ -251,11 +270,22 @@ namespace Rostok.Gameplay.Levels
 
         void RoomSuspension(Transform parent, Vector3 bottom, Vector3 top)
         {
-            Vector3 delta = top - bottom;
-            var rod = Shape(PrimitiveType.Cylinder, "Видимая латунная подвеска", (top + bottom) * .5f,
-                new Vector3(.035f, delta.magnitude * .5f, .035f), _brass, parent);
-            rod.transform.localRotation = Quaternion.FromToRotation(Vector3.up, delta);
-            Box("Крепление подвеса к балке", top, new Vector3(.14f, .12f, .24f), _brass, parent);
+            // A short local crossbeam connects back to the continuous structural rail.
+            top=new Vector3(bottom.x,Mathf.Max(bottom.y+.12f,8.39f),bottom.z);
+            float z=(bottom.z+4f)*.5f;
+            Box("Поперечная балка подвеса",new Vector3(bottom.x,8.5f,z),new Vector3(.18f,.22f,Mathf.Abs(bottom.z-4f)+.34f),_sage,parent);
+            var link=Model("29-lamp-hanging",false,null,Vector3.zero,1f);
+            var chain=link?ArtFixtureGeometry.Named(link.transform,"_Chain"):null;
+            if(chain)
+            {
+                var go=new GameObject("Вертикальная цепь от балки",typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(parent,false);
+                go.GetComponent<MeshFilter>().sharedMesh=chain.GetComponent<MeshFilter>().sharedMesh;go.GetComponent<MeshRenderer>().sharedMaterials=chain.sharedMaterials;
+                var bounds=RoomBounds(go.transform);var scale=go.transform.localScale;
+                float length=Mathf.Max(.04f,top.y-bottom.y);scale.x*=.085f/bounds.size.x;scale.z*=.085f/bounds.size.z;scale.y*=length/bounds.size.y;go.transform.localScale=scale;
+                bounds=RoomBounds(go.transform);go.transform.position+=transform.TransformPoint(new Vector3(bottom.x,bottom.y,bottom.z))-new Vector3(bounds.center.x,bounds.min.y,bounds.center.z);
+            }
+            if(link)Destroy(link);
+            Box("Крепление цепи к балке",top,new Vector3(.14f,.12f,.24f),_brass,parent);
         }
 
         bool NearRoomMechanic(LevelSpec spec, float x, float radius)
