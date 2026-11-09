@@ -1,93 +1,108 @@
-# template-57119863
+# Росток
 
-Template for task: Репозиторий для хранения кода проекта
+Мы делаем «Росток» для людей, которые учатся управлять бионическим протезом: в игре нужно разделять команды двух каналов и держать силу сигнала. Робот-садовник летает по оранжерее, собирает семена и поливает растения; семь уроков знакомят с управлением перед тремя игровыми комнатами. Поддерживаем ЭМГ и распознанные жесты СПППР через интерфейсы источников, а без устройства можно играть с экранными колбами, клавиатурой или геймпадом.
 
-## Getting started
+## Игра на экране
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+Главное меню: выбираем табличку короткими сигналами, подтверждаем удержанием.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+![Меню оранжереи](Docs/img/01_menu.webp)
 
-## Add your files
+На уроке силы держим уровень в светлой полосе колбы. Коридор задаёт маршрут полёта.
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+![Урок силы сигнала](Docs/img/08_lesson_band.webp)
 
+В комнатах используем освоенные команды: собираем семена, открываем шлюзы и поливаем цветы.
+
+![Росток в семенном зале](Docs/img/13_seed_hall.webp)
+
+## Как скачать
+
+Сначала установите Git LFS и включите его **до клонирования**: модели и текстуры лежат в LFS. Затем скопируйте адрес этого репозитория через кнопку **Code / Clone** в GitLab и подставьте его вместо `<URL_репозитория>`:
+
+```bash
+git lfs install
+git clone <URL_репозитория> rostok
+cd rostok
+git lfs pull
 ```
-cd existing_repo
-git remote add origin https://git.codenrock.com/codenrock/motorika-kod-dvizheniya/template-57119863.git
-git branch -M main
-git push -uf origin main
+
+Откройте папку в **Unity 6.3 LTS 6000.3.28f1** и дождитесь импорта. Стартовая сцена: `Assets/Rostok/Scenes/MainMenu.unity`. Запуск с неё доступен кнопкой Play.
+
+## Как собрать APK и iOS-проект
+
+В Unity Hub установите Android Build Support с SDK/NDK и OpenJDK, а для iOS — iOS Build Support. Команды ниже выполняются из корня проекта при закрытом редакторе. В `ROSTOK_UNITY` укажите путь к установленной Unity.
+
+```bash
+ROSTOK_UNITY="$HOME/Unity/Hub/Editor/6000.3.28f1/Editor/Unity"
+mkdir -p Logs
+"$ROSTOK_UNITY" -batchmode -nographics -quit \
+  -projectPath "$PWD" -buildTarget Android \
+  -executeMethod Rostok.Editor.RostokBuild.BuildAndroid \
+  -logFile "$PWD/Logs/android-build.log"
 ```
 
-## Integrate with your tools
+APK появится в `Builds/Android/Rostok-0.1.0.apk`: пакет `com.goida.rostok`, ARM64/IL2CPP, Android API 26+. Проверьте `result: "Succeeded"` в соседнем `build-report.json`. APK можно установить на Android-устройство.
 
-- [ ] [Set up project integrations](https://git.codenrock.com/codenrock/motorika-kod-dvizheniya/template-57119863/-/settings/integrations)
+Для экспорта iOS:
 
-## Collaborate with your team
+```bash
+"$ROSTOK_UNITY" -batchmode -nographics -quit \
+  -projectPath "$PWD" -buildTarget iOS \
+  -executeMethod Rostok.Editor.RostokBuild.BuildIOS \
+  -logFile "$PWD/Logs/ios-build.log"
+```
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+Результат — Xcode-проект в `Builds/iOS/`. Для подписи и запуска на iPhone нужен Mac: откройте `Unity-iPhone.xcodeproj`, выберите Team и выполните Run или Archive. Минимальная версия — iOS 15.0. Подробные команды, тесты и BuildAll описаны в [сборке и проверке](Docs/BUILD.md).
 
-## Test and Deploy
+## Как играть
 
-Use the built-in continuous integration in GitLab.
+Начните с «Обучения»: для ЭМГ перед ним можно измерить покой и силу мышц или продолжить без замера. После семи уроков выберите режим «Мягкий», «Обычный» или «Точный» и пройдите комнаты: «Семенной зал» → «Водяные каналы» → «Сердце оранжереи». По итогам показываем очки и звёзды, задания и достижения доступны в «Блокноте». Прогресс сохраняем на устройстве.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+| Действие | ЭМГ | СПППР | Эмулятор |
+| --- | --- | --- | --- |
+| Подъём | Первая мышца | Разгибание кисти | `W` / `↑`, левый триггер, первая колба |
+| Спуск | Вторая мышца | Сгибание кисти | `S` / `↓`, правый триггер, вторая колба |
+| Действие 3 | Обе мышцы сразу | Поворот кисти | Обе команды вместе |
+| Покой | Расслабленная рука | Нейтраль | Отпустить ввод |
 
-***
+Короткое действие 3 на 0,15–1 с с отпусканием включает хват у капсулы или полив у цветка. В хвате второй канал держит силу в полосе, в поливе — первый. После успеха Росток сам продолжает полёт. При СПППР на двух жестах и ЭМГ с движением от совместного сокращения вход в режим требует 0,8 с покоя у предмета. У закрытого шлюза Росток пристыковывается автоматически; нужный канал подсвечен. Пауза и возврат при двух жестах доступны экранными кнопками и системным «Назад». Число жестов и здоровая рука выбираются в настройках.
 
-# Editing this README
+В меню короткий сигнал первого канала выбирает строку выше, второго — ниже. Подержите один канал, чтобы подтвердить выбор, затем вернитесь в покой. Действие 3 на 2 секунды возвращает назад или открывает паузу. Касания пунктов меню включаются в настройках; экранные колбы дают сигналы без датчиков. Подробности — в [руководстве игрока](Docs/USAGE.md).
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Без команды хоста игра запускается с эмулятором. Android/iOS-мост принимает ЭМГ 0–255 или жесты СПППР, пороги и сторону здоровой руки, а при выходе возвращает результат занятия. Физическое подключение протеза требует отдельного BLE/USB-драйвера. Форматы и пример приложения-хоста описаны в [HOST_CONTRACT](Docs/HOST_CONTRACT.md), интерфейсы собственного драйвера — в [INTEGRATION](Docs/INTEGRATION.md). Опрос и экспорт истории реализованы в Core, но отдельных экранов для них пока нет.
 
-## Suggestions for a good README
+## Структура репозитория
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+| Папка | Что внутри |
+| --- | --- |
+| `Assets/Rostok/Scripts/Core/` | Сигналы, обучение, симуляция комнат и мета-системы без UnityEngine |
+| `Assets/Rostok/Scripts/Runtime/` | Источники ввода, сохранение, звук и графика |
+| `Assets/Rostok/Scripts/UI/`, `Gameplay/` | Интерфейс, таблички, робот и отображение игры |
+| `Assets/Rostok/Editor/` | Генерация сцен и сборщики; генератор уровней также находится в редакторной секции `Scripts/Gameplay/Levels/LevelWorldView.cs` |
+| `Assets/Rostok/Tests/`, `Tools/` | Тесты и инструменты проверки |
+| `Assets/Rostok/Credits/`, `Docs/` | Происхождение ресурсов и документация |
 
-## Name
-Choose a self-explaining name for your project.
+## Документация
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+| Документ | Содержание |
+| --- | --- |
+| [USAGE](Docs/USAGE.md) | Управление, обучение, комнаты, блокнот и настройки |
+| [BUILD](Docs/BUILD.md) | Среда, сборки, EditMode-тесты и кадры |
+| [ARCHITECTURE](Docs/ARCHITECTURE.md) | Слои, сцены, поток данных и сохранение |
+| [SIGNALS](Docs/SIGNALS.md) | Обработка ЭМГ и СПППР, параметры и ограничения |
+| [META](Docs/META.md) | Очки, звёзды, задания, достижения и события |
+| [PERFORMANCE](Docs/PERFORMANCE.md) | Профили графики и условия измерений |
+| [INTEGRATION](Docs/INTEGRATION.md) | Интерфейсы подключения источника |
+| [HOST_CONTRACT](Docs/HOST_CONTRACT.md) | Команда и результат Android/iOS, два жеста и обрыв данных |
+| [FEEDBACK](Docs/FEEDBACK.md) | История, опрос, экспорт и проверка с игроками |
+| [AI_REPORT](Docs/AI_REPORT.md) | Где мы использовали ИИ и как проверяли результат |
+| [LICENSES](Docs/LICENSES.md) | Источники и лицензии ресурсов |
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Команда
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+**Арсений Кубинский**, капитан: Android-сборка, проверка на телефонах и Android-часть встраивания в приложение протеза. Придумал концепцию и визуальный стиль, сделал 3D-модели Ростка, клешни, оранжереи и табличек меню.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+**Данил Минниханов**: Unity-разработка, обработка сигналов, обучение, уровни, интерфейс и сохранение прогресса. Отвечает за звуки и музыку, геймдизайн уроков, баланс и тесты на устройствах.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+При разработке и редактуре мы использовали ИИ. Его вклад в критичные модули и ограничения проверок описаны в [отчёте об ИИ](Docs/AI_REPORT.md).
