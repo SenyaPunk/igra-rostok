@@ -10,6 +10,18 @@ namespace Rostok.Core
     public enum CoContractionMode { Stand = 0, First = 1, Latest = 2 }
     public enum HealthyHand { Right = 0, Left = 1 }
 
+    public static class ForceBand
+    {
+        public const float MinimumWidth = .12f;
+        public static void Widen(ref float min, ref float max)
+        {
+            float width = Math.Min(1f, Math.Max(MinimumWidth, max-min));
+            float center = (min+max)*.5f;
+            min = Math.Max(0f, Math.Min(1f-width, center-width*.5f));
+            max = min+width;
+        }
+    }
+
     /// <summary>Параметры трассы, зависящие от сложности. Единицы — метры игрового мира.</summary>
     public readonly struct DifficultyProfile
     {
@@ -30,6 +42,7 @@ namespace Rostok.Core
         public DifficultyProfile(string title, string description, float corridor, float forward, float vertical, float bandMin, float bandMax, float deliverRest)
         {
             Title = title; Description = description; CorridorHalfHeight = corridor; ForwardSpeed = forward;
+            ForceBand.Widen(ref bandMin,ref bandMax);
             VerticalSpeed = vertical; BandMin = bandMin; BandMax = bandMax; DeliverRestSeconds = deliverRest;
         }
 

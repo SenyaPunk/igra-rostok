@@ -21,7 +21,7 @@ namespace Rostok.UI
         public void SetStrengthDirections(bool enabled)
         {
             _strengthDirections = enabled;
-            _g1.Band.WideBand = _g2.Band.WideBand = enabled;
+            _g1.Band.WideBand = _g2.Band.WideBand = true;
             if(enabled) { _gesture?.RemoveFromHierarchy(); _gesture=null; }
         }
         float? _debugPreviewLevel;

@@ -61,9 +61,10 @@ namespace Rostok.Tests
             Assert.That(empty.width, Is.EqualTo(empty.height));
             Assert.That(CapsuleGaugeVisual.LiquidBounds(size, 1f).yMin, Is.EqualTo(0f));
             var band = CapsuleGaugeVisual.BandBounds(size, .45f, .60f);
-            Assert.That(band.height, Is.GreaterThanOrEqualTo(band.width));
-            Assert.That(band.yMin, Is.EqualTo(CapsuleGaugeVisual.LiquidBounds(size, .60f).yMin).Within(.001f));
-            Assert.That(band.yMax, Is.EqualTo(CapsuleGaugeVisual.LiquidBounds(size, .45f).yMin).Within(.001f));
+            Assert.That(band.width,Is.GreaterThan(band.height));
+            Assert.That(band.height-2.2f,Is.GreaterThanOrEqualTo(size.y*.12f-.00001f));
+            float center=(CapsuleGaugeVisual.LiquidBounds(size,.60f).yMin+CapsuleGaugeVisual.LiquidBounds(size,.45f).yMin)*.5f;
+            Assert.That(band.center.y,Is.EqualTo(center).Within(.001f));
         }
 
         [Test]
@@ -71,9 +72,21 @@ namespace Rostok.Tests
         {
             var zone=CapsuleGaugeVisual.BandBounds(new Vector2(132f,500f),.505f,.595f,true);
             Assert.That(zone.width,Is.EqualTo(120f));
-            Assert.That(zone.width,Is.GreaterThan(zone.height*3f));
+            Assert.That(zone.width,Is.GreaterThan(zone.height));
+            Assert.That(zone.height-2.2f,Is.GreaterThanOrEqualTo(60f-.00001f));
             var view=new ChannelGaugesView();view.SetStrengthDirections(true);
             foreach(var band in view.Query<CapsuleGaugeVisual>(className:"gauge__band").ToList()) Assert.That(band.WideBand,Is.True);
+        }
+        [TestCase(.495f,.505f)] [TestCase(0f,.01f)] [TestCase(.99f,1f)]
+        public void NarrowZonesKeepVisibleEdgesAcrossTubeSizes(float min,float max)
+        {
+            foreach(float width in new[]{64f,132f}) foreach(float height in new[]{300f,500f})
+            {
+                var zone=CapsuleGaugeVisual.BandBounds(new Vector2(width,height),min,max);
+                Assert.That(zone.height-2.2f,Is.GreaterThanOrEqualTo(height*.12f-.00001f));
+                Assert.That(zone.width,Is.EqualTo(width-12f));
+                Assert.That(zone.yMin,Is.GreaterThanOrEqualTo(0));Assert.That(zone.yMax,Is.LessThanOrEqualTo(height+.00001f));
+            }
         }
         [Test]
         public void ForceModeHighlightsOnlyItsChannelAndCanBeCleared()

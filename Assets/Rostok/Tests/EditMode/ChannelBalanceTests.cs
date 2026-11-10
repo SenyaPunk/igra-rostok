@@ -91,6 +91,28 @@ namespace Rostok.Tests
             Assert.That(System.Math.Abs(f.Height-y),Is.LessThanOrEqualTo(1.2f*dt+.00001f));
             Assert.That(f.Distance,Is.GreaterThanOrEqualTo(TutorialBandFlight.RingSpacing));
         }
+        [TestCase(DifficultyLevel.Gentle)] [TestCase(DifficultyLevel.Normal)] [TestCase(DifficultyLevel.Precise)]
+        public void EveryProfileAndRoomIncludingGoldenSeedHasReadableForceZone(DifficultyLevel mode)
+        {
+            const float minimum=ForceBand.MinimumWidth-.00001f;
+            var p=DifficultyProfile.For(mode);Assert.That(p.BandMax-p.BandMin,Is.GreaterThanOrEqualTo(minimum));
+            for(int adapt=0;adapt<=10;adapt++)
+            {
+                var adjusted=new Rostok.Core.Meta.AdaptiveDifficulty(adapt/10f).Apply(p);
+                Assert.That(adjusted.BandMax-adjusted.BandMin,Is.GreaterThanOrEqualTo(minimum));
+                foreach(string id in Rostok.Core.Levels.LevelCatalog.Ids)
+                {
+                    var spec=Rostok.Core.Levels.LevelCatalog.Create(id,mode,adapt/10f);
+                    foreach(var v in spec.GripSpots)Assert.That(v.Max-v.Min,Is.GreaterThanOrEqualTo(minimum),id+" seed/golden");
+                    foreach(var v in spec.Flowers)Assert.That(v.Max-v.Min,Is.GreaterThanOrEqualTo(minimum),id+" flower");
+                    foreach(var v in spec.Sluices)Assert.That(v.Max-v.Min,Is.GreaterThanOrEqualTo(minimum),id+" sluice");
+                }
+            }
+            var lesson=new TutorialBandFlight(ControlState.Down);
+            Assert.That(lesson.BandMax-lesson.BandMin,Is.GreaterThanOrEqualTo(minimum));
+            var grip=new SeedGripMechanic(.49f,.51f);
+            Assert.That(grip.BandMax-grip.BandMin,Is.GreaterThanOrEqualTo(minimum));
+        }
         [Test] public void ChannelSharesIncludeCoactivationAndExcludeRest()
         {
             var m = new TrainingMetrics();

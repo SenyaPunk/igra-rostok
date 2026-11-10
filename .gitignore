@@ -24,6 +24,7 @@ sysinfo.txt
 crashlytics-build.properties
 .DS_Store
 *.apk
+!/release/Rostok.apk
 *.aab
 
 # Generated Unity Performance Testing build metadata

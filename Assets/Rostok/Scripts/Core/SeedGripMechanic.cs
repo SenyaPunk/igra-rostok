@@ -20,6 +20,7 @@ namespace Rostok.Core
 
         public SeedGripMechanic(float min = .4f, float max = .65f)
         {
+            ForceBand.Widen(ref min,ref max);
             BandMin = MathUtil.Clamp01(min); BandMax = Math.Max(BandMin, MathUtil.Clamp01(max));
         }
         public void Reset()

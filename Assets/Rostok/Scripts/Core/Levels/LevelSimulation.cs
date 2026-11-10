@@ -264,6 +264,7 @@ namespace Rostok.Core.Levels
             } else if(CurrentMode==RostokMode.Gate) _stationChannel=Spec.Sluices[index].Channel==ControlState.Up?1:2;
             else _stationChannel=Spec.Flowers[index].Channel==ControlState.Up?1:2;
             _leaveArmed=_leaveReleased=false;LastStationBonus=0;LastStationCompletedBed=false;
+            ForceBand.Widen(ref min,ref max);
             _stationMin=min;_stationMax=max;_stationHold=hold;_stationClean=true;_stationAttempted=false;
             if(FinaleStarted) ConfigureFinaleStage();
         }

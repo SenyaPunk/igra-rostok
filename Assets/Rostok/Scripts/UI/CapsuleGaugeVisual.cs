@@ -10,7 +10,7 @@ namespace Rostok.UI
         public float BandMin { get; private set; }
         public float BandMax { get; private set; }
         public bool IsBand { get; }
-        public bool WideBand { get; set; }
+        public bool WideBand { get; set; } = true;
         Color _color = Color.white;
         float _highlight;
         public void SetHighlight(float value) { _highlight=Mathf.Clamp01(value);MarkDirtyRepaint(); }
@@ -33,10 +33,11 @@ namespace Rostok.UI
             float height = width + Mathf.Clamp01(level) * Mathf.Max(0f, size.y - width);
             return new Rect((size.x - width) * .5f, size.y - height, width, height);
         }
-        public static Rect BandBounds(Vector2 size, float min, float max, bool wide = false)
+        public static Rect BandBounds(Vector2 size, float min, float max, bool wide = true)
         {
             float top = LiquidBounds(size, max).yMin, bottom = LiquidBounds(size, min).yMin;
-            float height = Mathf.Max(3f, bottom - top);
+            float height = Mathf.Max(size.y*.12f+2.2f, Mathf.Max(3f, bottom - top));
+            top = Mathf.Clamp((top+bottom-height)*.5f,0f,Mathf.Max(0f,size.y-height));
             float width = Mathf.Max(0f, wide ? size.x - 12f : Mathf.Min(size.x - 12f, height));
             return new Rect((size.x - width) * .5f, top, width, height);
         }

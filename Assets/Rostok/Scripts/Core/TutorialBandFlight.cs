@@ -6,7 +6,7 @@ namespace Rostok.Core
     {
         public const int RingCount = 4;
         public const float RingSpacing = 2.3f, RingSeconds = 1.7f;
-        public const float StartHeight = -1.1f, TargetTolerance = .28f;
+        public const float StartHeight = -1.1f, TargetTolerance = FlightModel.RobotRadius;
         readonly ControlState _riseChannel;
         float _retryElapsed, _retryDuration, _missHeight;
         public static float RingHeight(int ring) => ring % 2 == 0 ? 1.1f : -1.1f;
@@ -15,8 +15,8 @@ namespace Rostok.Core
         public bool Rising => RingIndex % 2 == 0;
         public ControlState Channel => Rising ? _riseChannel : Opposite(_riseChannel);
         public float BandCenter => .55f;
-        public float BandMin => BandCenter - .045f;
-        public float BandMax => BandCenter + .045f;
+        public float BandMin => BandCenter - ForceBand.MinimumWidth*.5f;
+        public float BandMax => BandCenter + ForceBand.MinimumWidth*.5f;
         public float Height { get; private set; } = StartHeight;
         public float VerticalVelocity { get; private set; }
         public float RingProgress { get; private set; }

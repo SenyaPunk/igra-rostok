@@ -43,6 +43,7 @@ namespace Rostok.Core.Levels
                 var golden = spec.GripSpots[spec.GripSpots.Count-1]; golden.Golden = true;
                 float mid = (golden.Min+golden.Max)*.5f, half=(golden.Max-golden.Min)*.375f;
                 golden.Min=mid-half; golden.Max=mid+half;
+                ForceBand.Widen(ref golden.Min,ref golden.Max);
             }
             if (id == "greenhouse-heart") {
                 spec.FlowerBedCount=3;
@@ -74,6 +75,7 @@ namespace Rostok.Core.Levels
             float width=s.Difficulty==DifficultyLevel.Gentle?.34f:s.Difficulty==DifficultyLevel.Precise?.17f:.25f;
             width*=new[]{1f,.85f,1.1f,.95f}[ordinal%4];
             min=midpoint-width*.5f;max=midpoint+width*.5f;
+            ForceBand.Widen(ref min,ref max);
         }
         static void ArrangeRoomRhythm(LevelSpec s)
         {
