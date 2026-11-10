@@ -165,6 +165,7 @@ namespace Rostok.Core
         public static ControlState StrengthRiseChannel => GaugeMirrored ? ControlState.Up : ControlState.Down;
         public static string StrengthInstruction(int channel, bool rising) => "Держи " + GaugeSide(channel) +
             " колбу в полосе — Росток " + (rising ? "поднимется" : "опустится") + " к кольцу";
+        public static string StrengthRetryHint => "Держи уровень в светлой зоне ровно";
         public static string ReleaseHand => "Отпусти руку";
         public static ControlTerms Current { get {
             if(!GaugeMirrored)return _current;

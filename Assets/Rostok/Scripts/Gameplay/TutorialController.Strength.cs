@@ -53,11 +53,12 @@ namespace Rostok.Gameplay
             l.Instruction=ControlTerms.StrengthInstruction(band.Channel==ControlState.Up?1:2,band.Rising);
             _caption.UpdateAction($"Сила · кольцо {band.RingIndex+1} из {TutorialBandFlight.RingCount}",l.Instruction,band.Channel==ControlState.Up?1:2);
             _ui.Gauges.SetBand(band.Channel,band.BandMin,band.BandMax);
-            _ui.Gauges.ShowTouchSlide(band.Channel);
+
         }
         void MoveStrengthFlight(float dt)
         {
             var band=_tutorial.StrengthFlight;
+            if(band.Retrying) _caption.ShowHint(ControlTerms.StrengthRetryHint);
             _flight.Teleport(_strengthStartX+band.Distance,StationY+band.Height);
             for(int i=0;i<_strengthRings.Count;i++) if(i<band.RingsPassed&&_strengthRings[i]) _strengthRings[i].SetActive(false);
         }

@@ -18,7 +18,12 @@ namespace Rostok.UI
         bool _touch, _precisionMode;
         int _forceChannel;
         bool _strengthDirections;
-        public void SetStrengthDirections(bool enabled) => _strengthDirections = enabled;
+        public void SetStrengthDirections(bool enabled)
+        {
+            _strengthDirections = enabled;
+            _g1.Band.WideBand = _g2.Band.WideBand = enabled;
+            if(enabled) { _gesture?.RemoveFromHierarchy(); _gesture=null; }
+        }
         float? _debugPreviewLevel;
         VisualElement _gesture;
         float _gestureStart;

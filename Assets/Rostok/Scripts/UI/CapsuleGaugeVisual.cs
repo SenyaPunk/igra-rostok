@@ -10,6 +10,7 @@ namespace Rostok.UI
         public float BandMin { get; private set; }
         public float BandMax { get; private set; }
         public bool IsBand { get; }
+        public bool WideBand { get; set; }
         Color _color = Color.white;
         float _highlight;
         public void SetHighlight(float value) { _highlight=Mathf.Clamp01(value);MarkDirtyRepaint(); }
@@ -32,11 +33,11 @@ namespace Rostok.UI
             float height = width + Mathf.Clamp01(level) * Mathf.Max(0f, size.y - width);
             return new Rect((size.x - width) * .5f, size.y - height, width, height);
         }
-        public static Rect BandBounds(Vector2 size, float min, float max)
+        public static Rect BandBounds(Vector2 size, float min, float max, bool wide = false)
         {
             float top = LiquidBounds(size, max).yMin, bottom = LiquidBounds(size, min).yMin;
             float height = Mathf.Max(3f, bottom - top);
-            float width = Mathf.Max(0f, Mathf.Min(size.x - 12f, height));
+            float width = Mathf.Max(0f, wide ? size.x - 12f : Mathf.Min(size.x - 12f, height));
             return new Rect((size.x - width) * .5f, top, width, height);
         }
         public static float LevelAtY(Vector2 size, float y)
@@ -47,11 +48,23 @@ namespace Rostok.UI
 
         void Draw(MeshGenerationContext context)
         {
-            var rect = IsBand ? BandBounds(contentRect.size, BandMin, BandMax) : LiquidBounds(contentRect.size, Level);
+            var rect = IsBand ? BandBounds(contentRect.size, BandMin, BandMax, WideBand) : LiquidBounds(contentRect.size, Level);
             if (rect.width < .1f || rect.height < .1f) return;
             var painter = context.painter2D;
             // Inset the band stroke so neither its circular caps nor its outline are clipped.
             if (IsBand) { rect.x += 1.1f; rect.y += 1.1f; rect.width -= 2.2f; rect.height -= 2.2f; }
+            if (IsBand && WideBand)
+            {
+                painter.BeginPath();
+                painter.MoveTo(new Vector2(rect.xMin,rect.yMin));
+                painter.LineTo(new Vector2(rect.xMax,rect.yMin));
+                painter.LineTo(new Vector2(rect.xMax,rect.yMax));
+                painter.LineTo(new Vector2(rect.xMin,rect.yMax));
+                painter.ClosePath();
+                painter.fillColor=new Color(1f,1f,.9f,.40f+_highlight*.22f);painter.Fill();
+                painter.strokeColor=new Color(1f,.99f,.92f,.96f);painter.lineWidth=2f;painter.Stroke();
+                return;
+            }
             float r = Mathf.Min(rect.width, rect.height) * .5f;
             float cx = rect.center.x, top = rect.yMin + r, bottom = rect.yMax - r;
             const int halfSteps = 40;

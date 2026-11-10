@@ -8,7 +8,7 @@ namespace Rostok.Core
         public const float RingSpacing = 2.3f, RingSeconds = 1.7f;
         public const float StartHeight = -1.1f, TargetTolerance = .28f;
         readonly ControlState _riseChannel;
-        float _retryElapsed, _missHeight;
+        float _retryElapsed, _retryDuration, _missHeight;
         public static float RingHeight(int ring) => ring % 2 == 0 ? 1.1f : -1.1f;
         public int RingsPassed { get; private set; }
         public int RingIndex => Math.Min(RingCount - 1, RingsPassed);
@@ -37,14 +37,23 @@ namespace Rostok.Core
             if (Finished || !(dt > 0f) || float.IsInfinity(dt)) return false;
             if (Retrying)
             {
-                // Briefly show the miss, then return along the same leg for another attempt.
+                // A gentle local turn approaches this ring again; never reset to the leg start.
                 _retryElapsed += dt;
-                float t = MathUtil.Clamp01((_retryElapsed - .45f) / .65f);
-                RingProgress = 1f - t;
-                float start = RingIndex == 0 ? StartHeight : RingHeight(RingIndex - 1);
-                Height = _missHeight + (start - _missHeight) * t;
-                if (t >= 1f) Retrying = false;
-                return false;
+                float t = MathUtil.Clamp01(_retryElapsed / _retryDuration);
+                float eased = t * t * (3f - 2f * t);
+                float target = RingHeight(RingIndex);
+                float arc = (float)Math.Sin(Math.PI * t);
+                RingProgress = 1f + .20f / RingSpacing * arc * arc;
+                Height = _missHeight + (target - _missHeight) * eased;
+                VerticalVelocity = (target - _missHeight) * 6f * t * (1f - t) / _retryDuration;
+                float held = Channel == ControlState.Up ? signal.Intensity1 : signal.Intensity2;
+                if (t >= 1f && signal.State == Channel && held >= BandMin && held <= BandMax)
+                {
+                    RingsPassed++;
+                    RingProgress = 0f;
+                    Retrying = false;
+                }
+                return true;
             }
             if (signal.State != Channel) return false;
             float force = Channel == ControlState.Up ? signal.Intensity1 : signal.Intensity2;
@@ -67,6 +76,7 @@ namespace Rostok.Core
                     Retrying = true;
                     _retryElapsed = 0f;
                     _missHeight = Height;
+                    _retryDuration = Math.Max(1.8f, Math.Abs(RingHeight(RingIndex) - Height) * 1.5f / 1.2f);
                 }
             }
             return true;

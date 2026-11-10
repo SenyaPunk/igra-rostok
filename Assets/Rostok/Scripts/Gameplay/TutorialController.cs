@@ -220,6 +220,14 @@ namespace Rostok.Gameplay
 
         void StartDelivery()
         {
+            // The transverse closing wall must not block the view beyond the receiver.
+            var scenery=GameObject.Find("Conservatory corridor");
+            if(scenery) foreach(Transform part in scenery.transform)
+            {
+                bool closingModule=part.name=="16-wall-base"||part.name=="15-window-wall"||part.name=="14-greenhouse-arch";
+                if(closingModule && Mathf.Abs(part.localPosition.x-37f)<.3f && Mathf.Abs(Mathf.DeltaAngle(part.localEulerAngles.y,90f))<1f)
+                    part.gameObject.SetActive(false);
+            }
             float startX=_flight.X;
             _flight = new FlightModel(DeliveryRoute(_flight.Y,startX), _profile) { FinishTolerance = 0.6f };
             _flight.Teleport(startX, _flight.Route.CenterAt(startX));

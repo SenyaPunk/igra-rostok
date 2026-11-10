@@ -67,6 +67,15 @@ namespace Rostok.Tests
         }
 
         [Test]
+        public void StrengthZoneSpansTheTubeInsteadOfDrawingATargetDot()
+        {
+            var zone=CapsuleGaugeVisual.BandBounds(new Vector2(132f,500f),.505f,.595f,true);
+            Assert.That(zone.width,Is.EqualTo(120f));
+            Assert.That(zone.width,Is.GreaterThan(zone.height*3f));
+            var view=new ChannelGaugesView();view.SetStrengthDirections(true);
+            foreach(var band in view.Query<CapsuleGaugeVisual>(className:"gauge__band").ToList()) Assert.That(band.WideBand,Is.True);
+        }
+        [Test]
         public void ForceModeHighlightsOnlyItsChannelAndCanBeCleared()
         {
             var view = new ChannelGaugesView();
