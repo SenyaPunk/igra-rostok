@@ -159,6 +159,51 @@ namespace Rostok.Tests
             }
             finally { Rostok.Core.ControlTerms.Current = before; }
         }
+        [TestCase("lesson_band", "g1_fill", 260f)]
+        [TestCase("lesson_both", "g1_fill", 260f)]
+        [TestCase("intro_heart", "g1_fill", 552f)]
+        [TestCase("lesson_deliver", "g_fill", -252f)]
+        [TestCase("intro_seed_hall", "g_fill", -500f)]
+        public void MirroringKeepsGaugeAtAuthoredOppositeMargin(string scene, string layer, float shift)
+        {
+            Assert.That(_player.Load(scene), Is.True);
+            _player.ConfigureGaugeSide(1);
+            float original = _player.Layer(layer).style.translate.value.x.value;
+            _player.ConfigureGaugeSide(1, true);
+            Assert.That(_player.Layer(layer).style.translate.value.x.value, Is.EqualTo(original + shift).Within(.001));
+            _player.ConfigureGaugeSide(1);
+            Assert.That(_player.Layer(layer).style.translate.value.x.value, Is.EqualTo(original).Within(.001));
+        }
+        [TestCase(1, "g1_fill", "g2_fill")]
+        [TestCase(2, "g2_fill", "g1_fill")]
+        public void StrengthSchemaRepeatsOnlyTheWorkingChannel(int channel, string active, string inactive)
+        {
+            var caption = new Rostok.UI.LessonCaptionView();
+            caption.Show(2, 5, "Сила", "Держи в полосе", "band");
+            caption.UpdateAction("Кольцо", "Держи в полосе", channel);
+            caption.Diagram.Advance(.8f);
+            Assert.That(caption.Diagram.Value(active, "sy"), Is.GreaterThan(.45f));
+            Assert.That(caption.Diagram.Value(inactive, "sy"), Is.LessThan(.05f));
+            caption.Diagram.Advance(channel == 1 ? 2.5f : 2.4f);
+            Assert.That(caption.Diagram.Value(active, "sy"), Is.GreaterThan(.45f));
+            Assert.That(caption.Diagram.Value(inactive, "sy"), Is.LessThan(.05f));
+            caption.Diagram.Pause();
+        }
+        [Test] public void StrengthChannelChangeDoesNotExchangeGaugeNumbers()
+        {
+            var before = Rostok.Core.ControlTerms.GaugeMirrored;
+            try
+            {
+                Rostok.Core.ControlTerms.GaugeMirrored = false;
+                var caption = new Rostok.UI.LessonCaptionView();
+                caption.Show(2, 5, "Сила", "Держи в полосе", "band");
+                caption.UpdateAction("Кольцо 3", "Держи в полосе", 2);
+                Assert.That(caption.Diagram.Layer("g1_front").style.translate.value.x.value, Is.Zero);
+                Assert.That(caption.Diagram.Layer("g2_front").style.translate.value.x.value, Is.Zero);
+                caption.Diagram.Pause();
+            }
+            finally { Rostok.Core.ControlTerms.GaugeMirrored = before; }
+        }
         [Test] public void SyncedAssetsLoadWithVectorDrawingsAndAllParameters()
         {
             var assets = Resources.LoadAll<VectorSceneAsset>("Hints/Scenes"); Assert.That(assets, Is.Not.Empty);

@@ -18,7 +18,8 @@ namespace Rostok.Core
         /// <summary>Пролететь участок маршрута и доставить семя (свободный полёт с движением вперёд).</summary>
         Deliver,
         HoverHook,
-        Grip
+        Grip,
+        StrengthFlight
     }
 
     public sealed class Lesson
@@ -78,6 +79,8 @@ namespace Rostok.Core
         public bool HintVisible { get; private set; }
         public bool BandSecondHalf { get; private set; }
         float _bandProgress;
+        public TutorialBandFlight StrengthFlight { get; private set; }
+        public void ConfigureStrengthFlight(ControlState first) { if(Current?.Kind == LessonKind.StrengthFlight) { StrengthFlight = new TutorialBandFlight(first); Current.Channel = first; Current.Instruction = ControlTerms.HoldBand(first == ControlState.Up ? 1 : 2); } }
         readonly Action3Gesture _modeGesture = new Action3Gesture();
         SeedGripMechanic _grip;
         float _hoverEntry, _capsuleRegrow, _gripForce;
@@ -141,6 +144,7 @@ namespace Rostok.Core
             _modeGesture.Reset(); _grip = new SeedGripMechanic(GripBandMin, GripBandMax);
             GripActive = Current?.Kind == LessonKind.Grip; _hoverEntry = _capsuleRegrow = _gripForce = 0f; CapsulesCracked = 0;
             var l = Current;
+            StrengthFlight = l?.Kind == LessonKind.StrengthFlight ? new TutorialBandFlight(l.Channel) : null;
             if (l != null && l.Kind == LessonKind.ReachHeight)
             {
                 float offset = Math.Sign(l.TargetOffset) * Math.Max(MinimumTargetSeparation, Math.Abs(l.TargetOffset));
@@ -198,6 +202,15 @@ namespace Rostok.Core
                     }
                     break;
                 }
+
+                case LessonKind.StrengthFlight:
+                    movingRight = StrengthFlight.Step(s, dt);
+                    Progress = StrengthFlight.Progress;
+                    l.Channel = StrengthFlight.Channel;
+                    BandSecondHalf = StrengthFlight.RingsPassed >= 2;
+                    TrackIdle(movingRight, dt, s);
+                    if (StrengthFlight.Finished) return Complete();
+                    return _hintJustShown ? HintShownOnce() : TutorialEvent.LessonProgress;
 
                 case LessonKind.Grip:
                     return StepGrip(s, dt);

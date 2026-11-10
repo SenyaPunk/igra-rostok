@@ -86,6 +86,7 @@ namespace Rostok.Core.Levels
         /// <summary>Индекс финального цветка; −1 у комнат без финальной сцены.</summary>
         public int FinalFlowerIndex = -1;
         public float FinaleHoldSeconds = 2.4f;
+        public ControlState FinaleFirstChannel = ControlState.Down;
         /// <summary>Доступность третьего сигнала, в том числе для вызова паузы.</summary>
         public bool Action3Available = true;
         public bool HoverHooks;

@@ -18,6 +18,7 @@ namespace Rostok.Gameplay.Levels
             public Material SeedMaterial;
             public CapsuleVisualState State;
             public Vector3 CapsuleHome, AbsorbFrom;
+            public Quaternion LidClosedRotation;
             public float Age,Force,ProgressValue,JarHeight;
         }
         readonly List<CapsuleStationArt> _capsuleStations=new List<CapsuleStationArt>();
@@ -90,7 +91,7 @@ namespace Rostok.Gameplay.Levels
                 var empty=Instantiate(jar,root);empty.name="Пустой стакан с открывающейся крышкой";empty.transform.position=jar.transform.position;
                 foreach(var r in empty.GetComponentsInChildren<Renderer>())if(r.name.Contains("Contents")||r.name.Contains("Emblem"))r.gameObject.SetActive(false);
                 var lid=MakeCapsuleLid(empty.transform);empty.SetActive(false);
-                _capsuleStations.Add(new CapsuleStationArt{EmptyJar=empty.transform,Lid=lid,Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
+                _capsuleStations.Add(new CapsuleStationArt{EmptyJar=empty.transform,Lid=lid,LidClosedRotation=lid?lid.localRotation:Quaternion.identity,Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
                 // Match the visible jar to the Core ring; a pedestal still reaches the real floor.
                 float lift=Point(spot.X,spot.Y+LevelSimulation.GripHoverOffset).y-.7f-target.position.y;
                 root.localPosition+=Vector3.up*Mathf.Max(0f,lift);
@@ -111,14 +112,41 @@ namespace Rostok.Gameplay.Levels
                 float y=(caps.transform.TransformPoint(vertices[indices[i]]).y+caps.transform.TransformPoint(vertices[indices[i+1]]).y+caps.transform.TransformPoint(vertices[indices[i+2]]).y)/3f;
                 var list=y>split?top:bottom;list.Add(indices[i]);list.Add(indices[i+1]);list.Add(indices[i+2]);
             }
-            var lower=Instantiate(source);lower.name="Латунное основание банки";lower.triangles=bottom.ToArray();lower.RecalculateBounds();filter.sharedMesh=lower;_ownedMeshes.Add(lower);
-            var upper=Instantiate(source);upper.name="Латунная крышка банки";upper.triangles=top.ToArray();upper.RecalculateBounds();_ownedMeshes.Add(upper);
-            var pivot=new GameObject("Шарнир крышки банки").transform;pivot.SetParent(jar,false);
-            pivot.position=new Vector3(capBounds.center.x,capBounds.max.y,capBounds.max.z);
+            // Compact both halves. Keeping unused bottom-cap vertices in the top mesh
+            // made its bounds span the entire jar, hiding the bad hinge placement.
+            var lower=CapsuleMeshPart(source,bottom,"Латунное основание банки");filter.sharedMesh=lower;
+            var upper=CapsuleMeshPart(source,top,"Латунная крышка банки");
+            Bounds lidBounds=new Bounds();bool first=true;
+            foreach(var vertex in upper.vertices)
+            {var point=caps.transform.TransformPoint(vertex);if(first){lidBounds=new Bounds(point,Vector3.zero);first=false;}else lidBounds.Encapsulate(point);}
+            var pivot=new GameObject("Шарнир крышки на заднем ободе банки").transform;pivot.SetParent(jar,false);
+            pivot.position=new Vector3(lidBounds.center.x,lidBounds.min.y+.012f,lidBounds.max.z-.012f);
+            pivot.rotation=Quaternion.identity;
             var lid=new GameObject("Крышка из той же банки",typeof(MeshFilter),typeof(MeshRenderer));lid.transform.SetParent(caps.transform.parent,false);
             lid.transform.localPosition=caps.transform.localPosition;lid.transform.localRotation=caps.transform.localRotation;lid.transform.localScale=caps.transform.localScale;
             lid.GetComponent<MeshFilter>().sharedMesh=upper;lid.GetComponent<MeshRenderer>().sharedMaterials=caps.sharedMaterials;lid.transform.SetParent(pivot,true);
+            float width=lidBounds.size.x*.28f,radius=Mathf.Max(.012f,lidBounds.size.x*.035f);
+            var hingePath=new List<Vector3>{jar.InverseTransformPoint(pivot.position-Vector3.right*width),jar.InverseTransformPoint(pivot.position+Vector3.right*width)};
+            ArtTube("Латунная петля на ободе: крышка не отрывается",jar,hingePath,radius/Mathf.Max(.001f,jar.lossyScale.x),caps.sharedMaterial);
+            var rimPath=new List<Vector3>();
+            for(int i=0;i<=32;i++)
+            {float angle=i*Mathf.PI*2/32;var point=new Vector3(lidBounds.center.x+Mathf.Cos(angle)*lidBounds.size.x*.47f,lidBounds.min.y,lidBounds.center.z+Mathf.Sin(angle)*lidBounds.size.z*.47f);rimPath.Add(jar.InverseTransformPoint(point));}
+            ArtTube("Неподвижный латунный обод открытой банки",jar,rimPath,radius*.65f/Mathf.Max(.001f,jar.lossyScale.x),caps.sharedMaterial);
             return pivot;
+        }
+        Mesh CapsuleMeshPart(Mesh source,List<int> indices,string name)
+        {
+            var map=new Dictionary<int,int>();var vertices=new List<Vector3>();var normals=new List<Vector3>();var uv=new List<Vector2>();var triangles=new List<int>();
+            var sourceVertices=source.vertices;var sourceNormals=source.normals;var sourceUv=source.uv;
+            foreach(int index in indices)
+            {
+                if(!map.TryGetValue(index,out int next))
+                {next=vertices.Count;map.Add(index,next);vertices.Add(sourceVertices[index]);if(sourceNormals.Length>index)normals.Add(sourceNormals[index]);if(sourceUv.Length>index)uv.Add(sourceUv[index]);}
+                triangles.Add(next);
+            }
+            var mesh=new Mesh{name=name};mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);
+            if(normals.Count==vertices.Count)mesh.SetNormals(normals);else mesh.RecalculateNormals();
+            if(uv.Count==vertices.Count)mesh.SetUVs(0,uv);mesh.RecalculateBounds();_ownedMeshes.Add(mesh);return mesh;
         }
 
         float CapsuleRobotHeight()
@@ -154,6 +182,8 @@ namespace Rostok.Gameplay.Levels
         {
             if(index<0||index>=_capsuleStations.Count)return;var art=_capsuleStations[index];
             if(art.State==CapsuleVisualState.Absorbing||art.State==CapsuleVisualState.Taken)return;
+            foreach(var renderer in art.Capsule.GetComponentsInChildren<Renderer>())renderer.enabled=false;
+            if(art.EmptyJar)art.EmptyJar.gameObject.SetActive(true);
             art.AbsorbFrom=art.Capsule.position;art.Age=0;art.State=CapsuleVisualState.Absorbing;art.Cracks.gameObject.SetActive(false);art.Hint.Visible=false;
             NotifyRobotSeedGripped(index);
         }
@@ -207,9 +237,9 @@ namespace Rostok.Gameplay.Levels
             }
             if(art.EmptyJar)
             {
-                bool empty=art.State==CapsuleVisualState.Taken||(art.State==CapsuleVisualState.Absorbing&&art.Age>.12f);
+                bool empty=art.State==CapsuleVisualState.Taken||(art.State==CapsuleVisualState.Absorbing);
                 art.EmptyJar.gameObject.SetActive(empty);
-                if(art.Lid)art.Lid.localRotation=Quaternion.AngleAxis(Mathf.SmoothStep(0,112f,Mathf.Clamp01(art.Age/.35f)),Vector3.right);
+                if(art.Lid)art.Lid.localRotation=art.LidClosedRotation*Quaternion.AngleAxis(Mathf.SmoothStep(0,112f,Mathf.Clamp01(art.Age/.35f)),Vector3.right);
             }
             if(art.State==CapsuleVisualState.Ready)
             {

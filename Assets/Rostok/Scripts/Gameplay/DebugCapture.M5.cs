@@ -27,6 +27,7 @@ namespace Rostok.Gameplay {
    app.Settings.HealthyHand=Array.IndexOf(args,"-rostokM5Left")>=0?HealthyHand.Left:HealthyHand.Right;app.Settings.CoContraction=CoContractionMode.Stand;app.Settings.Channels=new ChannelSettings();app.SaveSettings();
    _m5RealChannels=!pattern&&!_m5Touch;_selectedSourceMode=true;
    app.Signals.UseSource(pattern?(ISignalSource)app.Signals.PatternStream:app.Signals.Emulator);
+   if(Array.IndexOf(args,"-rostokM5Final")>=0){yield return RunM5Final();yield break;}
    if(Array.IndexOf(args,"-rostokM5Tutorial")>=0){yield return M5Tutorial();yield break;}
    foreach(string id in LevelCatalog.Ids){
     if(Array.IndexOf(args,"-rostokM5Heart")>=0&&id!="greenhouse-heart")continue;
@@ -119,6 +120,7 @@ namespace Rostok.Gameplay {
    float velocity=slope*spec.Profile.ForwardSpeed*sim.ForwardSpeedScale+(desired-sim.Flight.Y)*4f;
    M5SetSignal(Mathf.Abs(velocity)<.06f?ControlState.Rest:velocity>0?ControlState.Up:ControlState.Down,Mathf.Min(1,Mathf.Abs(velocity)/spec.Profile.VerticalSpeed));
   }
+  float _tutorialBandCenter(TutorialRunner runner)=>runner.StrengthFlight.BandCenter;
   IEnumerator M5Tutorial(){
    SceneManager.LoadScene("Tutorial");yield return Until(()=>FindFirstObjectByType<TutorialController>(),10,"M5 tutorial");yield return new WaitForSecondsRealtime(.5f);AttachSource();yield return Capture("tutorial_intro");RcSetSignal(ControlState.Up,.7f);yield return new WaitForSecondsRealtime(.25f);RcSetSignal(ControlState.Rest,0);yield return new WaitForSecondsRealtime(.3f);
    var controller=FindFirstObjectByType<TutorialController>();var runner=Read<TutorialRunner>(controller,"_tutorial");var seen=new HashSet<string>();
@@ -129,8 +131,11 @@ namespace Rostok.Gameplay {
     if(phase=="Paused"){SetIntent(0,0);yield return new WaitForSecondsRealtime(.4f);yield return M5ATapRow(Read<TagList>(controller,"_pauseList"),"Продолжить");yield return new WaitForSecondsRealtime(.2f);continue;}
     if(phase=="Lesson" && Read<bool>(controller,"_startRelease")){RcSetSignal(ControlState.Rest,0);yield return null;continue;}
     if(phase=="Lesson"){
-     var l=runner.Current;if(seen.Add(l.Id)){yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_"+runner.Index+"_"+l.Id);}
+     var l=runner.Current;
+     if(l.Kind==LessonKind.StrengthFlight && seen.Add("ring-"+runner.StrengthFlight.RingIndex)) {yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_strength_ring_"+(runner.StrengthFlight.RingIndex+1));}
+     if(seen.Add(l.Id)){yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_"+runner.Index+"_"+l.Id);}
      switch(l.Kind){case LessonKind.Explore:RcSetSignal(l.Channel,.65f);break;case LessonKind.ReachHeight:if(Read<bool>(controller,"_heightReached"))RcSetSignal(ControlState.Rest,0);else SteerTo(flight,runner.TargetY,1.2f);break;case LessonKind.HoldRest:SetIntent(0,0);if(l.Id=="both"&&runner.PresentationElapsed>=runner.MinimumPresentationSeconds)SubmitPauseButton();break;
+      case LessonKind.StrengthFlight:RcSetSignal(l.Channel,_tutorialBandCenter(runner));break;
       case LessonKind.HoldBand:RcSetSignal(l.Channel,(Read<DifficultyProfile>(controller,"_profile").BandMin+Read<DifficultyProfile>(controller,"_profile").BandMax)*.5f);break;
       case LessonKind.Grip:RcSetSignal(ControlState.Down,.525f);break;
       case LessonKind.CoActivationDemo:RcSetSignal(runner.Progress>=.5f?ControlState.Rest:ControlState.Both,.7f);break;

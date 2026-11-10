@@ -656,11 +656,14 @@ namespace Rostok.Gameplay
         void SetIntent(float up, float down)
         {
             _intentUp = up; _intentDown = down;
-            ApplyIntent();
+            // Native packets are queued once by Update, after the previous input update.
+            // Queuing an Ended and a new Began in one update can hide the release from UI Toolkit.
+            if (!_m5NativeFlow) ApplyIntent();
         }
 
         void ApplyIntent()
         {
+            if(_m5NativeFlow){M5NativeAmplitudes(_intentUp,_intentDown);return;}
             var hub = RostokApp.Instance.Signals;
             if (_selectedSourceMode && (hub.Source is PatternStreamSource || _m5RealChannels && hub.Source == hub.Emulator))
             {

@@ -25,7 +25,7 @@ namespace Rostok.Gameplay.Levels
                 for(int i=0;i<80;i++)
                 {
                     float x=_spec.Route.Length*(i+.5f)/80;
-                    ResetForegroundFlightAt(x);for(int n=0;n<12;n++)Pose(.04f);
+                    ResetForegroundFlightAt(x);for(int n=0;n<30;n++){Pose(.04f);yield return null;}
                     framing.Refresh(1);yield return null;
                     peak=Mathf.Max(peak,framing.VisibleCount);
                     if(framing.VisibleCount>0){visibleFrames++;float area=framing.VisibleCoverage;if(area>bestArea&&x<_spec.FinishX-8){bestArea=area;first=x;}}else{emptyFrames++;if(gap<0)gap=x;}
@@ -59,7 +59,13 @@ namespace Rostok.Gameplay.Levels
                     continue;
                 }
                 framing.Suppressed=true;framing.Refresh(1);yield return ShotFile(id+"_01_before","same moment / framing off");
-                framing.Suppressed=false;framing.Refresh(1);yield return ShotFile(id+"_02_after","same moment / blurred foreground; selected maximum safe coverage="+bestArea);
+                framing.Suppressed=false;framing.Refresh(1);yield return null;framing.Refresh(1);Debug.Log("[N3ForegroundVisible] "+id+": count="+framing.VisibleCount+", area="+framing.VisibleCoverage+", opacity="+framing.Opacity);Verify(id+" selected after frame visibly framed",framing.VisibleCount>0,"visible="+framing.VisibleCount+", area="+framing.VisibleCoverage);yield return ShotFile(id+"_02_after","same moment / blurred foreground; selected maximum safe coverage="+bestArea);
+                for(int frame=0;frame<6;frame++)
+                {
+                    ResetForegroundFlightAt(first+(frame-2)*1.45f);yield return Settle();framing.Refresh(1);
+                    yield return ShotFile(id+"_v2_"+(frame+1).ToString("00"),"foreground passage, live bounds protected");
+                }
+                ResetForegroundFlightAt(first);yield return Settle();framing.Refresh(1);
                 float screenA=ForegroundAnchorScreenX(framing.RoutePoints[0]);float backgroundA=_world.SceneCamera.WorldToViewportPoint(_world.Point(framing.RoutePoints[0],0)).x;float cameraA=_world.SceneCamera.transform.position.x;
                 _sim.Flight.Teleport(first+.55f,_spec.Route.CenterAt(first+.55f));_world.FollowCamera.Snap(_world.Point(first+.55f,_spec.Route.CenterAt(first+.55f)));yield return Settle();
                 float screenB=ForegroundAnchorScreenX(framing.RoutePoints[0]);float backgroundB=_world.SceneCamera.WorldToViewportPoint(_world.Point(framing.RoutePoints[0],0)).x;float cameraB=_world.SceneCamera.transform.position.x;

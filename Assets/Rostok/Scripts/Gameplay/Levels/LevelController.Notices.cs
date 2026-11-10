@@ -7,7 +7,8 @@ namespace Rostok.Gameplay.Levels
 {
     public sealed partial class LevelController
     {
-        Label _goalSeeds, _goalFlowers, _goalGates;
+        Label _goalSeeds, _goalFlowers;
+        bool _goalsBuilt;
         int _liveNotice;
         bool _receiverNotice, _helpNotice;
         static string StationIcon(LevelSimulation sim) => sim.CurrentMode==RostokMode.Grip ? HintIcons.Grip : sim.CurrentMode==RostokMode.Gate ? HintIcons.GateBand : HintIcons.Water;
@@ -40,17 +41,14 @@ namespace Rostok.Gameplay.Levels
         }
         void UpdateRoomGoals()
         {
-            if(_goalFlowers==null) {
+            if(!_goalsBuilt) {
                 _seedHud.Clear(); _seedHud.style.paddingTop=_seedHud.style.paddingBottom=4;
-                if(_spec.Id!="greenhouse-heart") {
-                    _goalSeeds=AddGoal(HintIcons.Grip,"goal-seeds");
-                    if(_spec.Sluices.Count>0) _goalGates=AddGoal(HintIcons.GateBand,"goal-gates");
-                }
-                _goalFlowers=AddGoal(HintIcons.Water,"goal-flowers");
+                if(_simulation.Result.SeedsTotal>0) _goalSeeds=AddGoal(HintIcons.Grip,"goal-seeds");
+                if(_simulation.Result.FlowersTotal>0) _goalFlowers=AddGoal(HintIcons.Water,"goal-flowers");
+                _goalsBuilt=true;
             }
             if(_goalSeeds!=null) _goalSeeds.text=$"{_simulation.Result.SeedsCollected}/{_simulation.Result.SeedsTotal}";
-            if(_goalGates!=null) _goalGates.text=$"{_simulation.Result.GatesOpened}/{_spec.Sluices.Count}";
-            _goalFlowers.text=$"{_simulation.Result.FlowersWatered}/{_simulation.Result.FlowersTotal}";
+            if(_goalFlowers!=null) _goalFlowers.text=$"{_simulation.Result.FlowersWatered}/{_simulation.Result.FlowersTotal}";
         }
     }
 }

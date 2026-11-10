@@ -92,7 +92,7 @@ namespace Rostok.Tests
         }
         [Test] public void FlowerDocksAndWatersWithoutCommand()
         {
-            var sim=new LevelSimulation(FlowerSpec());Feed(sim,ControlState.Up,.8f);Assert.That(sim.FlowerWatered[0],Is.True);
+            var sim=new LevelSimulation(FlowerSpec());Feed(sim,ControlState.Up,1.3f);Assert.That(sim.FlowerWatered[0],Is.True);
             Assert.That(sim.CurrentMode,Is.EqualTo(RostokMode.Flight));
         }
         [Test] public void Flower_WateringNeedsRequiredForce()
@@ -107,7 +107,7 @@ namespace Rostok.Tests
         {
             var sim=new LevelSimulation(FlowerSpec());Feed(sim,ControlState.Rest,wait);
             if(wait>=20){Assert.That(sim.ActiveForceChannel,Is.GreaterThan(0));Feed(sim,ControlState.Down,.1f,.95f);Feed(sim,ControlState.Rest,.1f);Assert.That(sim.FlowerWatered[0],Is.False);Assert.That(sim.Result.FlowersMissed,Is.EqualTo(1));}
-            else{Feed(sim,ControlState.Rest,.4f);Feed(sim,ControlState.Up,.5f,.45f);Assert.That(sim.FlowerWatered[0],Is.True);}
+            else{Feed(sim,ControlState.Rest,.8f);Feed(sim,ControlState.Up,.5f,.45f);Assert.That(sim.FlowerWatered[0],Is.True);}
         }
         [Test] public void FlowerOutsideRingIsMissedAfterPassing()
         {
@@ -120,9 +120,9 @@ namespace Rostok.Tests
             float x = sim.Flight.X, y = sim.Flight.Y; Feed(sim, ControlState.Up, 0.3f);
             Assert.That(sim.Flight.X, Is.EqualTo(x)); Assert.That(sim.Flight.Y, Is.EqualTo(y));
         }
-        [Test] public void Flower_OutOfVerticalReachCannotBeWatered()
+        [Test] public void FirstFlowerDocksFromAnyHeight()
         {
-            var s = FlowerSpec(); s.Flowers[0].Y = 5f; var sim = new LevelSimulation(s); Switch(sim); Feed(sim, ControlState.Up, 0.8f);
+            var s = FlowerSpec(); s.Flowers[0].Y = 5f; var sim = new LevelSimulation(s); Switch(sim); Feed(sim, ControlState.Up, 1.3f);
             Assert.That(sim.FlowerWatered[0], Is.True);
         }
         [Test] public void Pause_OpensAtTwoSecondsAndSuspendsSimulation()

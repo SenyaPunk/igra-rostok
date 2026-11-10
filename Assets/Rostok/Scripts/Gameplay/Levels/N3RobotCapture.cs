@@ -19,7 +19,7 @@ namespace Rostok.Gameplay.Levels
         [Serializable] sealed class Check { public string name; public bool passed; public string detail; }
         [Serializable] sealed class Manifest
         {
-            public string status="running", error, method="M3 Core + N3 art. Teleports only to set up shots; reactions use simulation signals/events. Runtime interaction camera and unchanged HUD. Not a full playthrough.";
+            public string status="running", error, method="N1 Core snapshot + N3 art. Teleports only to set up shots; reactions use simulation signals/events. Runtime interaction camera and unchanged HUD. Not a full playthrough.";
             public int width,height; public List<Shot> shots=new List<Shot>(); public List<Check> checks=new List<Check>();
             public List<EconomySample> performance=new List<EconomySample>();
         }
@@ -32,20 +32,15 @@ namespace Rostok.Gameplay.Levels
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
         {
-            var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokN3RobotCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3StaticCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3EconomyPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3CrackCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3DepthCapture");if(i<0||i+1>=args.Length)return;
+            var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokN3RobotCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3StaticCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3EconomyPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3CrackCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3ModelsCompareCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3WateringForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3FinalFlowerCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3PlantingCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3AtmosphereCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3PickupCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3LampsCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3DepthCapture");if(i<0||i+1>=args.Length)return;
             UiRoot.ForceTouch=true;LevelSession.ShowSelection=false;LevelSession.SelectedId="seed-hall";
             var go=new GameObject("N3 robot inspection");DontDestroyOnLoad(go);go.AddComponent<N3RobotCapture>()._folder=args[i+1];
         }
         IEnumerator Start()
         {
-            Directory.CreateDirectory(_folder);
-            if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Level")
-                UnityEngine.SceneManagement.SceneManager.LoadScene("Level");
-            yield return new WaitForSecondsRealtime(3);
+            Directory.CreateDirectory(_folder);yield return new WaitForSecondsRealtime(3);
             var controller=FindFirstObjectByType<LevelController>();
             if(!controller){Fail("Level controller missing");yield break;}
-            Rostok.UI.Hints.HintOverlay.Active?.Finish();
-            controller.DebugBeginLevel("seed-hall");
             controller.enabled=false;_controller=controller;_world=controller.World;_ui=controller.GetComponent<UiRoot>();_runtimeFov=_world.SceneCamera.fieldOfView;
             _world.FollowCamera.ManualUpdate=true;
             RostokApp.Instance.Graphics.SetDiagnosticOverride(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3EconomyPerf")>=0?GraphicsQualityLevel.Economy:GraphicsQualityLevel.High);
@@ -65,6 +60,13 @@ namespace Rostok.Gameplay.Levels
         }
         IEnumerator Run()
         {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3ModelsCompareCapture")>=0){_manifest.method="Current final assemblies and kit references, shared studio light and camera; diagnostic only.";yield return Comparisons();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3WateringForegroundCapture")>=0){yield return WateringForegroundInspection();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3FinalFlowerCapture")>=0){yield return FinalFlowerInspection();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3PlantingCapture")>=0){yield return PlantingInspection();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3AtmosphereCapture")>=0){yield return AtmosphereInspection();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3PickupCapture")>=0){yield return PickupInspection();yield break;}
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3LampsCapture")>=0){yield return LampInspection();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3DepthCapture")>=0){yield return DepthInspection();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3ForegroundCapture")>=0||Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3ForegroundPerf")>=0){yield return ForegroundInspection();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3EconomyPerf")>=0){yield return EconomyPerformance();yield break;}
@@ -100,7 +102,8 @@ namespace Rostok.Gameplay.Levels
             Verify("grip returns to flight framing",_world.FollowCamera.InteractionBlend<.02f,"blend="+_world.FollowCamera.InteractionBlend);
             spot=GripPosition(1);ResetAt(spot.x,spot.y+.8f);yield return Settle();
             yield return Episode("crack-regrow",100,frame=>GripSignal(frame,frame<40?.46f:.96f),frame=>frame==90?"06_capsule_regrown":null);
-            Verify("cracked capsule regrows",_sim.IsCapsuleAvailable(1),"N1 availability after 4.16 seconds");
+            var available=typeof(LevelSimulation).GetMethod("IsCapsuleAvailable");
+            Verify("cracked capsule regrows",available!=null&&(bool)available.Invoke(_sim,new object[]{1}),"N1 availability after 4.16 seconds");
 
             Build("water-channels");var gate=_spec.Sluices[0];ResetAt(gate.X-.55f,_spec.Route.CenterAt(gate.X));yield return Settle();
             yield return Episode("gate",132,frame=>frame<20||frame>65?Signal(ControlState.Rest,0):Signal(gate.Channel,(gate.Min+gate.Max)*.5f),frame=>frame==35?"07_gate_docked_pull":frame==52?"08_gate_release_nod":frame==105?"09_gate_open":null);
@@ -112,7 +115,7 @@ namespace Rostok.Gameplay.Levels
             Verify("flower watered from first band",_sim.FlowerWatered[0],"FlowerWatered[0]");
 
             var finalIndex=_spec.FinalFlowerIndex;var finalFlower=_spec.Flowers[finalIndex];ResetAt(finalFlower.X,finalFlower.Y+.7f);yield return Settle();
-            yield return Episode("finale",192,frame=>frame>=14&&frame<20?Signal(ControlState.Both,.5f):frame>=25&&frame<85?Signal(ControlState.Up,(finalFlower.Min+finalFlower.Max)*.5f):Signal(ControlState.Rest,0),frame=>frame==14?"13_finale_bud":frame==60?"14_finale_watering":frame==119?"15_finale_celebrate_big":frame==180?"16_finale_bloom":null);
+            yield return Episode("finale",192,frame=>frame>18&&frame<85?Signal(ControlState.Up,(finalFlower.Min+finalFlower.Max)*.5f):Signal(ControlState.Rest,0),frame=>frame==14?"13_finale_bud":frame==60?"14_finale_watering":frame==119?"15_finale_celebrate_big":frame==180?"16_finale_bloom":null);
             Verify("finale camera stays close",_world.InteractionCameraActive&&_world.FollowCamera.InteractionBlend>.99f,"blend="+_world.FollowCamera.InteractionBlend);
             Verify("finale head <=35 percent",PixelHeight(_world.FinaleInteractionBounds)<=Screen.height*.35f,"head pixels="+PixelHeight(_world.FinaleInteractionBounds));
             Verify("finale reaches one",_sim.FinaleProgress>.999f,"FinaleProgress="+_sim.FinaleProgress);
@@ -268,6 +271,9 @@ namespace Rostok.Gameplay.Levels
             {
                 Build(kind=="capsule"||kind=="receiver"?"seed-hall":kind=="gate"?"water-channels":"greenhouse-heart");
                 ResetAt(0,_spec.Route.CenterAt(0));yield return Settle();
+                if(_world.Foreground)_world.Foreground.Suppressed=true;
+                if(_world.Atmosphere)_world.Atmosphere.gameObject.SetActive(false);
+                _world.DepthFocus.Suppressed=true;_world.DepthFocus.Refresh();
                 Transform subject=null;string[] refs;bool plants=false;float yaw=0;
                 if(kind=="capsule"){subject=_world.GripStationRoot(0);refs=new[]{"28-seed-jar","20-seed-bank-niche","32-seed-shelf"};}
                 else if(kind=="gate"){subject=_world.GateAssemblyRoot(0);refs=new[]{"19-stone-portal","25-gate-emitter","30-lamp-wall"};yaw=-90;}
@@ -322,11 +328,11 @@ namespace Rostok.Gameplay.Levels
         }
         Vector2 GripPosition(int index)
         {
-            var spot=_spec.GripSpots[index];
-            return new Vector2(spot.X,spot.Y);
+            var list=(System.Collections.IList)typeof(LevelSpec).GetField("GripSpots").GetValue(_spec);var spot=list[index];var t=spot.GetType();
+            return new Vector2((float)t.GetField("X").GetValue(spot),(float)t.GetField("Y").GetValue(spot));
         }
-        int GripCount()=>_spec.GripSpots.Count;
-        string Mode()=>_sim.CurrentMode.ToString();
+        int GripCount()=>((System.Collections.IList)typeof(LevelSpec).GetField("GripSpots").GetValue(_spec)).Count;
+        string Mode()=>typeof(LevelSimulation).GetProperty("CurrentMode").GetValue(_sim).ToString();
         IEnumerator ShotFile(string file,string kind)
         {
             yield return new WaitForEndOfFrame();file+=".png";ScreenCapture.CaptureScreenshot(Path.Combine(_folder,file));

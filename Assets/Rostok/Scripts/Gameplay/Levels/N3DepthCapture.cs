@@ -11,13 +11,14 @@ namespace Rostok.Gameplay.Levels
     {
         IEnumerator DepthInspection()
         {
-            _manifest.method="High Gaussian DOF on/off; same current art Core, camera and time. Production 60 FPS cap. No mechanic replacement.";
+            bool uncapped=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-rostokN3DepthUncapped")>=0;
+            _manifest.method=uncapped?"High Gaussian DOF on/off, targetFrameRate=-1 and vSync=0; same scene, camera and time. No Core replacement.":"High Gaussian DOF on/off; same current art Core, camera and time. Production 60 FPS cap. No mechanic replacement.";
             foreach(var id in LevelCatalog.Ids)
             {
                 Build(id);ResetForegroundFlightAt(_spec.Route.Length*.43f);yield return Settle();
                 _world.Foreground.Suppressed=true;
                 RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);
-                Application.targetFrameRate=60;QualitySettings.vSyncCount=0;
+                Application.targetFrameRate=uncapped?-1:60;QualitySettings.vSyncCount=0;
                 foreach(bool on in new[]{false,true})
                 {
                     _world.DepthFocus.Suppressed=!on;_world.DepthFocus.Refresh();

@@ -133,7 +133,7 @@ namespace Rostok.Gameplay
         {
             if (_modeSavedAt >= 0f)
             {
-                if (Time.unscaledTime - _modeSavedAt >= 1.2f) Levels.LevelSession.Open("seed-hall");
+                if (Time.unscaledTime - _modeSavedAt >= .5f) Levels.LevelSession.Open("seed-hall");
                 return;
             }
             var hub = RostokApp.Instance.Signals;
@@ -149,7 +149,7 @@ namespace Rostok.Gameplay
             var profile = DifficultyProfile.For(_focusedMode);
             float blend = Mathf.Clamp01((Time.unscaledTime - _previewChange) / .3f);
             _previewWidth = Mathf.Lerp(_previewFromWidth, profile.CorridorHalfHeight, Mathf.SmoothStep(0, 1, blend));
-            if (Camera) { Camera.SetCelebration(false, Vector3.zero, Vector3.zero); Camera.Follow(new Vector3(26.7f, Camera.BaseY, 0)); }
+            if (Camera) { Camera.SetCelebration(false, Vector3.zero, Vector3.zero); Camera.Follow(new Vector3(_flight.X+.7f, Camera.BaseY, 0)); }
             LayoutDifficultySigns();
             if (_modeCard != null)
             {

@@ -24,7 +24,7 @@ namespace Rostok.Gameplay.Levels
     {
         static readonly Color RobotFlightGlow = new Color(.44f, .83f, .69f);
         static readonly Color RobotGripGlow = new Color(1f, .66f, .18f);
-        static readonly Color RobotWaterGlow = new Color(.25f, .72f, 1f);
+        static readonly Color RobotWaterGlow = new Color(111f/255f, 211f/255f, 176f/255f);
         static readonly Color RobotBothGlow = new Color(.65f, .55f, .82f);
         LevelSimulation _robotReactionSimulation;
         LevelRobotAction _robotAction;
@@ -37,16 +37,18 @@ namespace Rostok.Gameplay.Levels
         bool _receiverRigBound;
         float _receiverBloom, _receiverBloomTarget;
         float _robotReactionRemaining, _robotReactionClock, _lastFinaleProgress;
+        bool _robotFinaleClose;
         int _robotLastGate = -1, _robotWallBumps;
         bool[] _robotGateOpened;
         bool _robotDelivered, _robotFinaleCelebrated;
         bool _robotFixture;
         float _robotDockBlend;
-        Vector3 _robotDockPosition;
+        Vector3 _robotDockPosition, _robotDockStart;
+        bool _robotWasDocking;
 
         public bool OwnsRobotPose => true;
         public float ReceiverDeliveryAge => _receiverDeliveryAge;
-        public bool ReceiverPresentationReady => !Robot || (_robotDelivered && _receiverDeliveryAge >= 1.8f);
+        public bool ReceiverPresentationReady => !Robot || (_robotDelivered && _receiverDeliveryAge >= RobotCargoPresentation.DeliverySeconds);
         public Vector3 RobotVisualPoint => _robotVisualPoint;
         public bool WaterJetActive { get; private set; }
         public Vector3 WaterJetOrigin => Robot && Robot.GripPoint ? Robot.GripPoint.position : _robotVisualPoint + Vector3.down * .24f;
@@ -74,13 +76,13 @@ namespace Rostok.Gameplay.Levels
                 if (sim.SluiceOpen[i] && !_robotGateOpened[i])
                 {
                     _robotLastGate = i; _robotAction = LevelRobotAction.GateRelease;
-                    _robotReactionRemaining = .65f; Robot.Celebrate(false);
+                    _robotReactionRemaining = .65f; Robot.Celebrate(false); Cargo?.ShakeDry(); Atmosphere?.Burst(Robot.transform.position+Vector3.down*.25f,"gate");
                 }
                 _robotGateOpened[i] = sim.SluiceOpen[i];
             }
             float finaleProgress = sim.FinaleProgress;
             bool finaleStarted = sim.FinaleStarted;
-            if (!_robotFinaleCelebrated && finaleStarted && finaleProgress >= .999f && _finaleBloom >= .98f)
+            if (!_robotFinaleCelebrated && finaleStarted && finaleProgress >= .999f && _finaleOpening >= .98f)
             {
                 _robotFinaleCelebrated = true; _robotAction = LevelRobotAction.Finale;
                 _robotReactionRemaining = 2.7f; Robot.Celebrate(true);
@@ -89,7 +91,7 @@ namespace Rostok.Gameplay.Levels
             if (sim.Finished && !finaleStarted && !_robotDelivered)
             {
                 _robotDelivered = true; StartRobotDelivery();
-                _robotAction = LevelRobotAction.Delivery; _robotReactionRemaining = .9f;
+                _robotAction = LevelRobotAction.Delivery; _robotReactionRemaining = RobotCargoPresentation.DeliverySeconds;
             }
             var visual = new LevelRobotVisualState
             {
@@ -100,6 +102,7 @@ namespace Rostok.Gameplay.Levels
             // Keep the robot beside the main bloom throughout watering and the celebration.
             // The simulation retains the centred hover position used by its mechanics.
             if(finaleStarted)visual.Position+=Vector3.left*1.9f;
+            if(_robotDelivered&&sim.Finished&&_deliveryTarget)visual.Position=_deliveryTarget.position+Vector3.up*1.05f+Vector3.left*.12f;
             RostokMode mode = sim.CurrentMode;
             int grip = sim.ActiveGripIndex;
             int near = sim.NearGripIndex, gate = sim.ActiveGateIndex;
@@ -120,7 +123,7 @@ namespace Rostok.Gameplay.Levels
             }
             else if (!quiet && gate >= 0 && gate < sim.SluiceOpen.Length && !sim.SluiceOpen[gate])
             {
-                visual.Action = LevelRobotAction.GateHold; visual.Position = GateDockPoint(gate);
+                visual.Action = LevelRobotAction.GateHold; _robotDockPosition = GateDockPoint(gate);
                 var handle = GateHandleTarget(gate); visual.HasTarget = handle;
                 if (handle) visual.Target = handle.position + new Vector3(-.09f * sim.GateHoldProgress, -.035f * Mathf.Sin(sim.GateHoldProgress * Mathf.PI), 0f);
                 visual.Progress = sim.GateHoldProgress; visual.Channel = sim.Spec.Sluices[gate].Channel;
@@ -151,15 +154,24 @@ namespace Rostok.Gameplay.Levels
                 visual.WaterActive = false;
                 visual.Signal = ControlState.Rest; visual.Intensity = 0f;
             }
-            bool dock = visual.Action == LevelRobotAction.Grip;
+            bool dock = visual.Action == LevelRobotAction.Grip || visual.Action == LevelRobotAction.GateHold;
             if (visual.Action == LevelRobotAction.Water && visual.HasTarget)
             {
                 _robotDockPosition = new Vector3(visual.Target.x - (finaleStarted ? 1.9f : .78f), visual.Target.y + (finaleStarted?1.0f:.78f), 0f);
                 dock = true;
             }
             if ((visual.Action == LevelRobotAction.CapsuleSuccess || visual.Action == LevelRobotAction.CapsuleCrack) && _robotDockBlend > 0f) dock = true;
-            _robotDockBlend = Mathf.MoveTowards(_robotDockBlend, dock ? 1f : 0f, dt / .7f);
-            visual.Position = Vector3.Lerp(visual.Position, _robotDockPosition, Mathf.SmoothStep(0f, 1f, _robotDockBlend));
+            if(!quiet) {
+            if(dock && !_robotWasDocking) _robotDockStart=_robotVisualPoint;
+            if(dock) {
+                _robotDockBlend=1f;
+                visual.Position=Vector3.Lerp(_robotDockStart,_robotDockPosition,Mathf.SmoothStep(0f,1f,sim.CurrentMode==RostokMode.Flight?1f:sim.StationDockProgress));
+            } else {
+                _robotDockBlend=Mathf.MoveTowards(_robotDockBlend,0f,dt/.9f);
+                visual.Position=Vector3.Lerp(visual.Position,_robotDockPosition,Mathf.SmoothStep(0f,1f,_robotDockBlend));
+            }
+            _robotWasDocking=dock;
+            } else visual.Position=_robotVisualPoint;
             ApplyRobotVisualState(visual, dt, quiet);
             UpdateRobotWaterArt(sim);
             UpdateReceiverBloom(dt);
@@ -195,8 +207,9 @@ namespace Rostok.Gameplay.Levels
         public void NotifyRobotSeedGripped(int index)
         {
             if (!Robot) return;
-            Robot.SetArmTarget(null, 0f); Robot.Grip(false); Robot.Celebrate(false);
-            _robotAction = LevelRobotAction.CapsuleSuccess; _robotReactionRemaining = .8f;
+            Robot.SetArmTarget(null, 0f); Robot.Grip(false);
+            var capsule=GripCapsuleTarget(index);Cargo?.Collect(capsule?capsule.position:Robot.transform.position);Atmosphere?.Burst(Robot.transform.position,"seed");
+            _robotAction = LevelRobotAction.CapsuleSuccess; _robotReactionRemaining = RobotCargoPresentation.PickupSeconds;
         }
         public void NotifyRobotCapsuleCracked(int index)
         {
@@ -231,7 +244,12 @@ namespace Rostok.Gameplay.Levels
 
         void ApplyRobotVisualState(LevelRobotVisualState visual, float dt, bool quiet)
         {
+            if(_robotAction!=LevelRobotAction.Water&&visual.Action==LevelRobotAction.Water){Cargo?.WaterSip();Atmosphere?.Burst(visual.Target,"water");}
             _robotAction = visual.Action; _robotVisualPoint = visual.Position;
+            if(_finaleCrown&&(visual.Action==LevelRobotAction.Finale||(visual.Action==LevelRobotAction.Water&&visual.HasTarget&&(visual.Target-FinaleWaterTarget).sqrMagnitude<.5f)))_robotFinaleClose=true;
+            // The final head is intentionally larger than ordinary flowers. Keep the
+            // actor's hand and face legible beside it; this changes only the art rig.
+            Robot.transform.localScale=Vector3.Lerp(Robot.transform.localScale,Vector3.one*(_robotFinaleClose?.95f:.7f),1-Mathf.Exp(-dt*5f));
             WaterJetActive = !quiet && visual.Action == LevelRobotAction.Water && visual.WaterActive;
             WaterJetTarget = visual.Target;
             Color flightGlow = visual.Signal == ControlState.Up ? RobotWaterGlow
@@ -258,7 +276,10 @@ namespace Rostok.Gameplay.Levels
             Robot.SetEffortPose(pitch, quiet ? 0f : effort);
             if(visual.Action != LevelRobotAction.Flight && visual.Action != LevelRobotAction.NearGrip) {visual.Signal=ControlState.Rest;visual.Intensity=0f;visual.VerticalVelocity=0f;}
             Robot.InputFrozen=quiet||visual.Action==LevelRobotAction.Grip||visual.Action==LevelRobotAction.Water||visual.Action==LevelRobotAction.GateHold;
+            Cargo?.Aim();
+
             Robot.Apply(visual.Position, visual.VerticalVelocity, visual.Signal, visual.Intensity, dt);
+            Cargo?.Advance(dt);
         }
 
         GameObject MakeSoilReceiver(Transform parent,Vector3 at)
@@ -275,10 +296,11 @@ namespace Rostok.Gameplay.Levels
                 }
                 ArtFitModel(pot,.52f,1.25f);
             }
-            Shape(PrimitiveType.Cylinder,"Видимая земля для семени",new Vector3(0,.495f,0),new Vector3(.53f,.012f,.53f),_modelPalette[10],root.transform);
+            var soil=Shape(PrimitiveType.Cylinder,"Видимая земля для семени",new Vector3(0,.495f,0),new Vector3(.53f,.012f,.53f),_modelPalette[10],root.transform).GetComponent<Renderer>();
             var target=new GameObject("SOCKET_SeedTarget").transform;target.SetParent(root.transform,false);target.localPosition=new Vector3(0,.5f,0);
             var sprout=new GameObject("Росток из доставленного семени").transform;sprout.SetParent(root.transform,false);sprout.localPosition=new Vector3(0,.47f,0);
-            var plant=Model("02-seedling-four",true,sprout,Vector3.zero,1f);if(plant)ArtFitModel(plant,.65f,.8f);sprout.gameObject.SetActive(false);
+            var plant=Model("01-seedling-two",true,sprout,Vector3.zero,1f);if(plant)ArtFitModel(plant,.65f,.8f);sprout.gameObject.SetActive(false);
+            var planting=root.AddComponent<SeedPlantingPresentation>();planting.Configure(target,soil,sprout.gameObject);
             RegisterArtSupport(root.transform,false,"Кадка-приёмник с землёй на латунной стойке");return root;
         }
 
@@ -292,13 +314,7 @@ namespace Rostok.Gameplay.Levels
                 _deliveryTarget.SetParent(_mechanics, false);
                 _deliveryTarget.position = Point(_spec.FinishX + .8f, _spec.FinishY - .75f);
             }
-            if (SeedPrefab)
-            {
-                var delivered = Instantiate(SeedPrefab);
-                delivered.name = "Семя из накопителя: доставка в чашу";
-                delivered.transform.localScale *= 1.25f;
-                Robot.Carry(delivered); Robot.DropInto(_deliveryTarget);
-            }
+            Cargo?.Deliver(_deliveryTarget,_robotReactionSimulation!=null?_robotReactionSimulation.Result.SeedsCollected:3);
             Robot.SetArmTarget(null, 0f);
         }
 
@@ -325,8 +341,8 @@ namespace Rostok.Gameplay.Levels
             if(_receiverDeliveryAge>=0)
             {
                 float previous=_receiverDeliveryAge;_receiverDeliveryAge+=Mathf.Max(0,dt);
-                if(previous<.58f&&_receiverDeliveryAge>=.58f)Robot.Celebrate(false);
-                if(_receiverSprout){float grow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.55f,1.35f,_receiverDeliveryAge));_receiverSprout.gameObject.SetActive(grow>0);_receiverSprout.localScale=Vector3.one*Mathf.Max(.001f,grow);}
+                if(previous<2.62f&&_receiverDeliveryAge>=2.62f)Robot.Celebrate(false);
+
             }
             _receiverBloom = Mathf.MoveTowards(_receiverBloom, _receiverBloomTarget, Mathf.Max(0f, dt) / .8f);
             float t = _receiverBloom * _receiverBloom * (3f - 2f * _receiverBloom);
@@ -337,14 +353,14 @@ namespace Rostok.Gameplay.Levels
         void ClearRobotReactions()
         {
             _robotReactionSimulation = null; _robotReactionRemaining = 0f; _robotReactionClock = 0f;
-            _lastFinaleProgress = 0f; _robotLastGate = -1; _robotWallBumps = 0;
+            _lastFinaleProgress = 0f;_robotFinaleClose=false; _robotLastGate = -1; _robotWallBumps = 0;
             _robotGateOpened = null; _robotDelivered = _robotFinaleCelebrated = _robotFixture = false;
             for (int i = 0; i < _receiverPetals.Count; i++)
                 if (_receiverPetals[i]) _receiverPetals[i].localRotation = _receiverOpenRotations[i];
             _receiverPetals.Clear(); _receiverOpenRotations.Clear(); _receiverClosedRotations.Clear();
             _receiverRigBound = false; _receiverBloom = _receiverBloomTarget = 0f;
             _robotAction = LevelRobotAction.Flight; _deliveryTarget = null;_receiverSprout=null;_receiverDeliveryAge=-1;
-            _robotDockBlend = 0f; _robotDockPosition = Vector3.zero;
+            _robotDockBlend = 0f; _robotDockPosition = Vector3.zero; _robotDockStart=Vector3.zero; _robotWasDocking=false;
             WaterJetActive = false; WaterJetTarget = Vector3.zero;
             if (Robot) { Robot.SetArmTarget(null, 0f); Robot.Grip(false); Robot.SetEffortPose(0f, 0f); Robot.SetWristPour(0f); Robot.SetStationFacing(null); Robot.SetModeGlow(RobotFlightGlow); }
         }

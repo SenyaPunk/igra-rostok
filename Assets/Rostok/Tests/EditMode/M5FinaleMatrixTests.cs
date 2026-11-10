@@ -24,6 +24,7 @@ namespace Rostok.Tests
             spec.FinaleHoldSeconds = mode == DifficultyLevel.Gentle ? .8f : mode == DifficultyLevel.Precise ? 1.6f : 1.2f;
             spec.Flowers.Add(new Flower(0, 3, .575f, .745f, spec.FinaleHoldSeconds) { Channel = channel });
             spec.FinalFlowerIndex = 0;
+            spec.FinaleFirstChannel = channel;
             var sim = new LevelSimulation(spec) { StationCycleSeconds = 4f };
             var settings = new ChannelSettings();
             var processor = new SignalProcessor(settings) { AllowAction3 = spec.Action3Available, PreserveExclusiveChannels = source >= 2 };
@@ -32,6 +33,7 @@ namespace Rostok.Tests
             float intent = .85f;
             for (int i = 0; i < 1500 && !sim.Finished; i++)
             {
+                channel = sim.ActiveForceChannel==1 ? ControlState.Up : sim.ActiveForceChannel==2 ? ControlState.Down : spec.FinaleFirstChannel;
                 float force = (sim.ForceBandMin + sim.ForceBandMax) * .5f;
                 float off = (channel == ControlState.Up ? settings.Threshold1 : settings.Threshold2) - settings.Hysteresis;
                 float raw = off + force * (1 - off);
@@ -72,7 +74,7 @@ namespace Rostok.Tests
                 M5Signals.Feed(sim, ControlState.Rest, 6.02f);
                 Assert.That(sim.StationReminderVisible, Is.True);
                 Assert.That(sim.Finished, Is.False);
-                M5Signals.Feed(sim, ControlState.Rest, 16.02f);
+                M5Signals.Feed(sim, ControlState.Rest, 20.02f);
                 Assert.That(sim.Finished, Is.True);
                 Assert.That(sim.Result.Stars, Is.EqualTo(1));
             }

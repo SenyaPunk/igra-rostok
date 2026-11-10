@@ -29,7 +29,8 @@ namespace Rostok.Core.Meta
         SeedGripped,           // Value = индекс капсулы, количество учитывает SeedCollected
         CapsuleCracked,        // Value = индекс капсулы; только счётчик, без штрафа
         CapsuleRegrown,        // Value = индекс капсулы
-        CapsuleMissed          // Value = индекс пропущенной капсулы; без штрафа
+        CapsuleMissed,         // Value = индекс пропущенной капсулы; без штрафа
+        FinaleStageCompleted // Value = completed stage, 1..3
     }
 
     public struct GameEvent

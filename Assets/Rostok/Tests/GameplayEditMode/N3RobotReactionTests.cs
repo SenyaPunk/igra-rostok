@@ -115,7 +115,8 @@ namespace Rostok.Tests
                 Color both = settle(new SignalFrame(.35f, .35f));
                 Color rest = settle(SignalFrame.Rest);
 
-                Assert.That(up.b - up.r, Is.GreaterThan(.3f), "First-channel flight needs visibly blue eyes.");
+                Assert.That(up.g - up.r, Is.GreaterThan(.3f), "First-channel eyes must match the mint gauge.");
+                Assert.That(up.g - up.b, Is.GreaterThan(.05f), "The mint channel must not use the blue water-effect tint.");
                 Assert.That(down.r - down.b, Is.GreaterThan(.3f), "Second-channel flight needs visibly amber eyes.");
                 Assert.That(both.b - both.g, Is.GreaterThan(.15f), "The short shared command needs a distinct lilac eye tint.");
                 Assert.That(rest.g - rest.r, Is.GreaterThan(.2f), "Releasing channels must restore the calm green eyes.");

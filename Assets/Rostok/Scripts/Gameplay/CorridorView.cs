@@ -158,18 +158,7 @@ namespace Rostok.Gameplay
 
         void BuildTurnArrows() {
             foreach(var old in _turnArrows)if(old)Destroy(old.gameObject);_turnArrows.Clear();
-            var points=_route.Points;
-            for(int i=1;i<points.Count;i++) {
-                var a=points[i-1];var b=points[i];if(Mathf.Abs(b.y-a.y)<.3f)continue;
-                float x=a.x+.35f,y=_route.CenterAt(x),direction=Mathf.Sign(b.y-a.y);
-                foreach(float side in new[]{-1f,1f}) {
-                    var go=new GameObject("Стрелка поворота");go.transform.SetParent(transform,false);go.transform.position=_origin+new Vector3(x,y+side*_halfHeight,Depth-.04f);
-                    var line=go.AddComponent<LineRenderer>();line.sharedMaterial=_material;line.useWorldSpace=false;line.positionCount=3;line.widthMultiplier=.055f;
-                    line.startColor=line.endColor=new Color(.93f,.94f,.73f,.9f);
-                    line.SetPosition(0,new Vector3(-.20f,-direction*.12f,0));line.SetPosition(1,new Vector3(.12f,direction*.15f,0));line.SetPosition(2,new Vector3(-.20f,direction*.28f,0));
-                    _turnArrows.Add(line);
-                }
-            }
+            // Turns are indicated by brighter edges; no arrows across the route.
         }
 
         public void NotifyTouch(float x, float y)

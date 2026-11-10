@@ -37,6 +37,7 @@ namespace Rostok.UI.Hints
         public event Action<string> CaptionChanged;
         string _caption;
         bool _swapGauges;
+        float _gaugeSpacing, _loopStart, _loopEnd;
         public void ConfigureGaugeSide(int channel,bool mirror=false,int illustratedChannel=1){_swapGauges=(channel!=illustratedChannel)^mirror;Render();}
 
         public VectorScenePlayer()
@@ -93,11 +94,27 @@ namespace Rostok.UI.Hints
             foreach (var layer in data.Layers)
                 (string.IsNullOrEmpty(layer.Parent) ? _canvas : _layers[layer.Parent]).Add(_layers[layer.Id]);
             foreach (var track in data.Tracks) _poses[track.Layer].Tracks[PropertyIndex(track.Prop)] = track;
+            // Each authored canvas has its own gauge margins. Move complete gauges,
+            // including their numbers, without reflecting their drawings.
+            var leftGauge = data.Layers.Find(l => l.Id == "g1_fill");
+            var rightGauge = data.Layers.Find(l => l.Id == "g2_fill");
+            var singleGauge = data.Layers.Find(l => l.Id == "g_fill");
+            _gaugeSpacing = leftGauge != null && rightGauge != null
+                ? rightGauge.Pivot.x - leftGauge.Pivot.x
+                : singleGauge != null ? 2f * singleGauge.Pivot.x - data.Size.x : 0f;
+            _loopStart = 0; _loopEnd = data.Duration;
             Loop = data.Loop; Elapsed = 0; _finished = false; _caption = null;
             Render(); Fit(); Play();
         }
         public VisualElement Layer(string id) => _layers.TryGetValue(id, out var element) ? element : null;
         public void Play() { if (Scene == null) return; Playing = true; ResetClock(); }
+        public void SetLoopRange(float start, float end)
+        {
+            if (Scene == null) return;
+            if (start < 0 || end > Scene.Duration || end <= start) throw new ArgumentOutOfRangeException(nameof(end));
+            _loopStart = start; _loopEnd = end;
+            if (Elapsed < start || Elapsed >= end) { Elapsed = start; Render(); }
+        }
         public void Pause() => Playing = false;
         public void Stop() { Playing = false; Elapsed = 0; _finished = false; }
         public void Seek(float seconds)
@@ -113,7 +130,7 @@ namespace Rostok.UI.Hints
             if (Playing)
             {
                 Elapsed += seconds;
-                if (Loop) Elapsed = Mathf.Repeat(Elapsed, Scene.Duration);
+                if (Loop) Elapsed = _loopStart + Mathf.Repeat(Elapsed - _loopStart, _loopEnd - _loopStart);
                 else if (Elapsed >= Scene.Duration) { Elapsed = Scene.Duration; Playing = false; ended = !_finished; _finished = true; }
             }
             Render();
@@ -157,7 +174,7 @@ namespace Rostok.UI.Hints
             {
                 var element = pose.Element;
                 float shift=0f;
-                if(_swapGauges){if(element.name.StartsWith("g1_"))shift=Scene.Size.x-88f;else if(element.name.StartsWith("g2_")||element.name.StartsWith("g_"))shift=-(Scene.Size.x-88f);}
+                if(_swapGauges){if(element.name.StartsWith("g1_"))shift=_gaugeSpacing;else if(element.name.StartsWith("g2_")||element.name.StartsWith("g_"))shift=-_gaugeSpacing;}
                 element.style.translate = new Translate(PoseValue(pose, 0)+shift, PoseValue(pose, 1));
                 element.style.rotate = new Rotate(Angle.Degrees(PoseValue(pose, 2)));
                 float scale = PoseValue(pose, 3);

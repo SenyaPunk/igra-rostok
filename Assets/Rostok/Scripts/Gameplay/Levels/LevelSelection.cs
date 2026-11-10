@@ -18,8 +18,10 @@ namespace Rostok.Gameplay.Levels
         public static LevelSpec CreateSpec(string id)
         {
             var settings = RostokApp.Instance.Settings;
-            return LevelCatalog.Create(id, settings.Difficulty, Adaptation, settings.HasAction3, settings.HoverHooks,
+            var spec = LevelCatalog.Create(id, settings.Difficulty, Adaptation, settings.HasAction3, settings.HoverHooks,
                 settings.IsPattern ? Rostok.Core.CoContractionMode.Stand : settings.CoContraction);
+            spec.FinaleFirstChannel = Rostok.Core.ControlTerms.GaugeMirrored ? Rostok.Core.ControlState.Up : Rostok.Core.ControlState.Down;
+            return spec;
         }
         public static float Channel1Seconds, Channel2Seconds;
         public static bool SessionFinished, WallReminderShown;

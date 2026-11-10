@@ -13,6 +13,10 @@ namespace Rostok.Gameplay.Levels
     {
         public const float BottomLimit=.18f, SideLimit=.12f, Parallax=1.75f;
         public bool Suppressed { get; set; }
+        public bool WateringForegroundEnabled { get; set; }=true;
+        public int WateringVisibleCount { get; private set; }
+        public float WateringCoverage { get; private set; }
+        Texture _approvedAtlas,_wateringAtlas;
         public int VisibleCount { get; private set; }
         public int VisibleTriangles { get; private set; }
         public int ProtectedRectCount=>_protected.Count;
@@ -38,13 +42,14 @@ namespace Rostok.Gameplay.Levels
             _world=world;_spec=spec;_profile=profile;_camera=world.SceneCamera;
             _controller=FindFirstObjectByType<LevelController>();
             _mechanics=mechanics.GetComponentsInChildren<Renderer>(true);
-            _points.Clear();int count=Mathf.Max(3,Mathf.CeilToInt(spec.Route.Length/23f));
+            _points.Clear();int count=Mathf.Max(3,Mathf.CeilToInt(spec.Route.Length/14f));
             for(int i=0;i<count;i++)_points.Add(spec.Route.Length*(i+.48f)/count);
             if(!_material)
             {
                 var template=Resources.Load<Material>("Foreground/Framing");
                 if(!template){enabled=false;Debug.LogError("Foreground framing material missing");return;}
                 _material=new Material(template){name="Размытый передний план: общий материал"};
+                _approvedAtlas=template.GetTexture("_BaseMap");_wateringAtlas=Resources.Load<Texture2D>("Foreground/WateringAtlas");
                 for(int i=0;i<2;i++)
                 {
                     var go=new GameObject("Редкий размытый силуэт "+i,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(transform,false);
@@ -58,14 +63,17 @@ namespace Rostok.Gameplay.Levels
         public void Refresh(float dt)
         {
             if(!_world||!_camera||!_material)return;
+            bool waterers=WateringForegroundEnabled&&_spec.Id=="water-channels"&&_wateringAtlas;
+            var atlas=waterers?_wateringAtlas:_approvedAtlas;
+            if(_material.GetTexture("_BaseMap")!=atlas)_material.SetTexture("_BaseMap",atlas);
             GatherProtected();
             bool outsideRoom=_controller&&_controller.enabled&&!_controller.IsPlaying;
             bool interaction=_world.InteractionCameraActive||(_world.FollowCamera&&_world.FollowCamera.InteractionBlend>.001f);
             Opacity=Mathf.MoveTowards(Opacity,Suppressed||_modal||interaction||outsideRoom?0f:1f,Mathf.Max(0,dt)/.4f);
             // The interaction request hides the pass immediately; restoration has a long fade.
             bool hidden=Suppressed||interaction||_modal||outsideRoom;
-            _material.SetFloat("_Opacity",hidden?0:Opacity*.88f);
-            VisibleCount=VisibleTriangles=0;VisibleCoverage=0;_visibleTiles.Clear();
+            _material.SetFloat("_Opacity",hidden?0:Opacity*.98f);
+            VisibleCount=VisibleTriangles=WateringVisibleCount=0;VisibleCoverage=WateringCoverage=0;_visibleTiles.Clear();
             float depth=Mathf.Max(1f,_camera.WorldToViewportPoint(_world.Point(0,0)).z);
             float width=2*depth*Mathf.Tan(_camera.fieldOfView*.5f*Mathf.Deg2Rad)*_camera.aspect;
             int slot=0;
@@ -74,28 +82,36 @@ namespace Rostok.Gameplay.Levels
                 float sx=.5f+(_world.Point(_points[i],0).x-_camera.transform.position.x)/width*Parallax;
                 // A narrow post belongs at a side edge. Broad shelf/leaf silhouettes
                 // remain recognisable when only their upper rim enters from below.
-                bool side=i%4==1;
-                int kind=side?(i%8==1?2:3):((i+(_spec.Id=="seed-hall"?0:1))%3==0?0:1);
-                float h=side?.64f:.48f;
-                float w=(side?.19f:.43f)/Mathf.Max(1,_camera.aspect/1.6f);
-                Rect rect=new Rect(sx-w*.5f,side?.03f:-.17f,w,h);
+                bool side=i%3==0;
+                int kind=side?3:(_spec.Id=="water-channels"?1:0);
+                float h=side?.40f:.28f;
+                float w=side?.28f:.38f;
+                Rect rect=new Rect(sx-w*.5f,side?-.055f:-.06f,w,h);
                 if(rect.xMax<0||rect.xMin>1)continue;
                 var renderer=_renderers[slot];var mesh=_meshes[slot];slot++;
                 BuildTiles(rect,_protected,_tiles,_scratch,side);
-                float actorFade=1;
-                foreach(var actor in _actorRects)
+                // Fit the entire baked object inside one free edge rectangle. Mapping a
+                // huge sprite across subtracted holes left only unrecognisable fragments.
+                Rect fit=new Rect();float area=0;float imageAspect=waterers&&kind==1?1.15f:kind==1?2f:1f;
+                foreach(var tile in _tiles)
                 {
-                    // Fade before touching the subject. Geometric subtraction below is an exact safety backstop.
-                    float dx=Mathf.Max(0,Mathf.Max(actor.xMin-rect.xMax,rect.xMin-actor.xMax));
-                    float dy=Mathf.Max(0,Mathf.Max(actor.yMin-rect.yMax,rect.yMin-actor.yMax));
-                    actorFade=Mathf.Min(actorFade,Mathf.SmoothStep(0,1,Mathf.Max(dx,dy)/.045f));
+                    bool bottom=tile.yMin<.0001f;bool edge=bottom||tile.xMin<.0001f||tile.xMax>.9999f;if(!edge)continue;
+                    float fh=Mathf.Min(.18f,Mathf.Min(tile.height,tile.width*_camera.aspect/imageAspect));
+                    float fw=fh*imageAspect/_camera.aspect;
+                    if(fh<.09f||fw<.035f)continue;
+                    if(fw*fh>area){area=fw*fh;fit=new Rect(tile.center.x-fw*.5f,tile.yMin,fw,fh);}
                 }
+                _tiles.Clear();if(area>0)_tiles.Add(fit);rect=fit;
+                // Actual edge tiles are already subtracted from live robot, station,
+                // corridor and HUD bounds. A large offscreen sprite must not fade as a
+                // whole merely because its invisible middle overlaps an actor.
+                float actorFade=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.09f,.14f,fit.height));
                 WriteMesh(mesh,rect,kind,actorFade,depth*.48f);
                 renderer.enabled=!hidden&&Opacity>.001f&&actorFade>.001f&&_indices.Count>0;
                 if(renderer.enabled)
                 {
-                    VisibleCount++;VisibleTriangles+=_indices.Count/3;_visibleTiles.AddRange(_tiles);
-                    foreach(var tile in _tiles)VisibleCoverage+=tile.width*tile.height*actorFade;
+                    VisibleCount++;if(waterers&&kind==1)WateringVisibleCount++;VisibleTriangles+=_indices.Count/3;_visibleTiles.AddRange(_tiles);
+                    foreach(var tile in _tiles){float coverage=tile.width*tile.height*actorFade;VisibleCoverage+=coverage;if(waterers&&kind==1)WateringCoverage+=coverage;}
                 }
             }
             while(slot<2)_renderers[slot++].enabled=false;
@@ -215,9 +231,9 @@ namespace Rostok.Gameplay.Levels
         {
             _vertices.Add(transform.InverseTransformPoint(_camera.ViewportToWorldPoint(new Vector3(x,y,depth))));
             var uv=new Vector2((x-rect.xMin)/rect.width,(y-rect.yMin)/rect.height);
-            _uv.Add(new Vector2((kind%2+uv.x)*.5f,(1-kind/2+uv.y)*.5f));_colors.Add(new Color(1,1,1,alpha));
+            _uv.Add(new Vector2((kind%2+uv.x)*.5f,(1-kind/2+uv.y)*.5f));_colors.Add(new Color(x,y,1,alpha));
         }
-        void OnDisable(){foreach(var r in _renderers)if(r)r.enabled=false;VisibleCount=VisibleTriangles=0;VisibleCoverage=0;_visibleTiles.Clear();}
+        void OnDisable(){foreach(var r in _renderers)if(r)r.enabled=false;VisibleCount=VisibleTriangles=WateringVisibleCount=0;VisibleCoverage=WateringCoverage=0;_visibleTiles.Clear();}
         void OnDestroy(){foreach(var mesh in _meshes)if(mesh)Destroy(mesh);if(_material)Destroy(_material);}
     }
 }

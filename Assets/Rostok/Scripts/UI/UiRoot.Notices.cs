@@ -17,7 +17,8 @@ namespace Rostok.UI
             _toastUntil = Time.unscaledTime + seconds; NotificationProgress = progress;
             if (_noticeIcon == null) {
                 _noticeIcon = new VisualElement { name="notification-icon", pickingMode=PickingMode.Ignore };
-                _noticeIcon.style.position=Position.Absolute; _noticeIcon.style.left=14; _noticeIcon.style.top=14;
+                _noticeIcon.style.position=Position.Absolute; _noticeIcon.style.left=18; _noticeIcon.style.top=18;
+                _noticeIcon.style.width=40; _noticeIcon.style.height=40;
                 _toast.Add(_noticeIcon);
                 _noticeBar = new VisualElement { name="notification-progress", pickingMode=PickingMode.Ignore };
                 _noticeBar.style.position=Position.Absolute; _noticeBar.style.left=12; _noticeBar.style.bottom=4; _noticeBar.style.height=4;
@@ -25,7 +26,7 @@ namespace Rostok.UI
             }
             if (NotificationIcon != icon) { _noticeIcon.Clear(); if (!string.IsNullOrEmpty(icon)) _noticeIcon.Add(HintIcons.Create(icon,40)); }
             NotificationIcon=icon; _noticeIcon.style.display=string.IsNullOrEmpty(icon)?DisplayStyle.None:DisplayStyle.Flex;
-            _toast.style.paddingLeft=string.IsNullOrEmpty(icon)?20:62;
+            _toast.style.paddingLeft=string.IsNullOrEmpty(icon)?24:78;
             _noticeBar.style.display=progress>=0?DisplayStyle.Flex:DisplayStyle.None; _noticeBar.style.width=Length.Percent(Mathf.Clamp01(progress)*95);
             LayoutNotification();
         }
@@ -34,11 +35,13 @@ namespace Rostok.UI
         {
             if (_toast == null || Safe == null) return;
             float available=Safe.resolvedStyle.width; if (!(available>0)) return;
-            float width=Mathf.Min(940f,available-360f);
+            float width=Mathf.Min(940f,Mathf.Max(280f,available-360f));
             _toast.style.left=(available-width)*.5f; _toast.style.right=StyleKeyword.Auto; _toast.style.width=width;
             _toast.style.top=70; _toast.style.bottom=StyleKeyword.Auto; _toast.style.minHeight=70;
             _toast.style.paddingTop=16; _toast.style.paddingBottom=16; _toast.style.paddingRight=18;
-            _toast.style.whiteSpace=WhiteSpace.NoWrap; _toast.style.fontSize=32;
+            _toast.style.whiteSpace=WhiteSpace.Normal; _toast.style.fontSize=30;
+            _toast.style.unityTextAlign=TextAnchor.MiddleLeft;
+            _toast.style.flexShrink=0;
             _toast.style.backgroundColor=new Color(.035f,.095f,.075f,.96f);
             _toast.style.borderTopLeftRadius=_toast.style.borderTopRightRadius=10;
             _toast.style.borderBottomLeftRadius=_toast.style.borderBottomRightRadius=10;

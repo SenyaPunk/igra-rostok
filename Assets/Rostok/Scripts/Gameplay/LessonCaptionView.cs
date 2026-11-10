@@ -76,6 +76,16 @@ namespace Rostok.UI
             _target = 0f; _shown = 0f;
         }
 
+        public void UpdateAction(string title,string text,int channel)
+        {
+            _title.text=title;_text.text=text;
+            // The band lesson already illustrates both numbered channels.
+            // Its working channel must not exchange the physical gauge layout.
+            Diagram.ConfigureGaugeSide(1,Rostok.Core.ControlTerms.GaugeMirrored);
+            if (_sceneId == "lesson_band")
+                Diagram.SetLoopRange(channel == 1 ? 0f : 2.6f, channel == 1 ? 2.5f : 5f);
+        }
+
         public void ShowHint(string hint)
         {
             if (string.IsNullOrEmpty(hint)) return;
@@ -88,6 +98,13 @@ namespace Rostok.UI
             ShowDiagram(null);
             AddToClassList("caption--done");
             _text.text = praise;
+            _hint.style.display = DisplayStyle.None;
+            _target = 1f;
+        }
+
+        public void ShowQuietDone()
+        {
+            _title.text = "✓ " + _title.text;
             _hint.style.display = DisplayStyle.None;
             _target = 1f;
         }

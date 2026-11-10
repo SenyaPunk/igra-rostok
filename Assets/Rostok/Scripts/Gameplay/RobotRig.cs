@@ -51,6 +51,12 @@ namespace Rostok.Gameplay
         Transform _eyePivotL, _eyePivotR, _leafPivot;
         Transform _hookTarget, _gripPoint, _innerTip, _outerTip;
         bool _stationArmTarget;
+        Vector3? _deliveryHover;bool _deferredDeliveryJoy;
+        public void SetDeliveryHover(Vector3? target)
+        {
+            _deliveryHover=target;
+            if(!target.HasValue&&_deferredDeliveryJoy){_deferredDeliveryJoy=false;Celebrate(false);}
+        }
         Quaternion _podL0, _podR0, _shoulder0, _wrist0, _fingerIn0, _fingerOut0, _leaf0, _body0;
         Vector3 _bodyScale0 = Vector3.one;
         Vector3 _armRestLocal, _wristPos0, _wristExtendAxis; // плечо → сокет и ход телескопического предплечья
@@ -239,6 +245,7 @@ namespace Rostok.Gameplay
         /// <summary>Радость. big = победа в конце уровня (прыжок, оборот, взмах клешнёй, искры), иначе — короткий кивок.</summary>
         public void Celebrate(bool big = false)
         {
+            if(big&&_deliveryHover.HasValue){_deferredDeliveryJoy=true;return;}
             _celebrateT = 0f;
             _bigCelebrate = big;
             _joy = 1f;
@@ -270,6 +277,8 @@ namespace Rostok.Gameplay
         }
 
         /// <summary>Разжать клешню над целью: предмет по дуге падает в неё и исчезает (семя ложится в приёмник).</summary>
+        public void CancelPayloadDrop(){if(_dropping)Destroy(_dropping);_dropping=null;_dropT=-1;var item=Release();if(item)Destroy(item);}
+
         public void DropInto(Transform target)
         {
             var c = Release();
@@ -334,6 +343,7 @@ namespace Rostok.Gameplay
         public void Apply(Vector3 worldPos, float verticalVelocity, ControlState state, float intensity, float dt)
         {
             if(InputFrozen){state=ControlState.Rest;intensity=0f;verticalVelocity=0f;_shake=0f;}
+            if(_deliveryHover.HasValue){worldPos=_deliveryHover.Value;verticalVelocity=0;state=ControlState.Rest;intensity=0;}
             if (dt <= 0f) dt = 0.0001f;
             if (!_hasPos) { _pos = worldPos; _hasPos = true; }
             _pos = Vector3.Lerp(_pos, worldPos, 1f - Mathf.Exp(-dt * FollowSharpness));

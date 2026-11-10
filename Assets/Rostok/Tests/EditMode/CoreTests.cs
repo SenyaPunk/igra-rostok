@@ -229,6 +229,7 @@ namespace Rostok.Tests
                     case LessonKind.ReachHeight: raw = System.Math.Abs(tut.TargetY - y) > 0.2f ? (tut.TargetY > y ? new SignalFrame(0.6f, 0) : new SignalFrame(0, 0.6f)) : SignalFrame.Rest; break;
                     case LessonKind.HoldRest: raw = SignalFrame.Rest; break;
                     case LessonKind.CoActivationDemo: raw=lessonClock<2.2f?new SignalFrame(.8f,.8f):SignalFrame.Rest;break;
+                    case LessonKind.StrengthFlight: raw = l.Channel == ControlState.Up ? new SignalFrame(tut.StrengthFlight.BandCenter, 0) : new SignalFrame(0, tut.StrengthFlight.BandCenter); break;
                     case LessonKind.HoldBand: raw = l.Channel == ControlState.Up ? new SignalFrame((profile.BandMin + profile.BandMax) / 2f, 0) : new SignalFrame(0, (profile.BandMin + profile.BandMax) / 2f); break;
                     case LessonKind.Grip:
                         raw = tut.GripActive ? new SignalFrame(0, .58f) : l.UseHoverEntry ? SignalFrame.Rest

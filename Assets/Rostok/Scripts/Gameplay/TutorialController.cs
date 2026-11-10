@@ -63,9 +63,9 @@ namespace Rostok.Gameplay
         bool _bandGestureShown, _startRelease, _heightReached;
         Label _success;
 
-        static FlightRoute DeliveryRoute(float y0) => new FlightRoute(new[]
+        static FlightRoute DeliveryRoute(float y0, float startX=0f) => new FlightRoute(new[]
         {
-            (0f, y0), (3.5f, y0), (7.5f, 3.6f), (11.5f, 3.6f), (15.5f, 1.6f), (19.5f, 1.6f), (23.5f, 2.6f), (26f, 2.6f)
+            (startX, y0), (startX+3.5f, y0), (startX+7.5f, 3.6f), (startX+11.5f, 3.6f), (startX+15.5f, 1.6f), (startX+19.5f, 1.6f), (startX+23.5f, 2.6f), (startX+26f, 2.6f)
         });
 
         void Start()
@@ -185,6 +185,7 @@ namespace Rostok.Gameplay
         {
             var l = _tutorial.Current;
             ClearTrainingGrip();
+            ClearStrengthRings();
             if (l.Kind == LessonKind.Grip)
             {
                 _flight.Teleport(0f, StationY);
@@ -196,7 +197,7 @@ namespace Rostok.Gameplay
             _lessonClock = 0f;
             _caption.Show(_tutorial.Index, _tutorial.Lessons.Count, l.Title + (!string.IsNullOrEmpty(l.SecondInstruction) ? " · 1/2" : ""), l.Instruction, l.Id);
             _tutorial.MinimumPresentationSeconds=0f;
-            _ui.Gauges.SetPrecisionMode(l.Kind == LessonKind.Grip || l.Kind == LessonKind.HoldBand);
+            _ui.Gauges.SetPrecisionMode(l.Kind == LessonKind.Grip || l.Kind == LessonKind.HoldBand || l.Kind == LessonKind.StrengthFlight);
             _ui.Gauges.SetBand(l.Kind == LessonKind.Grip ? ControlState.Down : l.Kind == LessonKind.HoldBand ? l.Channel : ControlState.Rest,
                 l.Kind == LessonKind.Grip ? _tutorial.GripBandMin : _profile.BandMin,
                 l.Kind == LessonKind.Grip ? _tutorial.GripBandMax : _profile.BandMax);
@@ -213,14 +214,16 @@ namespace Rostok.Gameplay
                 _caption.ShowHint(HintFor(l));
                 _ui.Gauges.ShowTouchSlide(l.Channel);
             }
+            if (l.Kind == LessonKind.StrengthFlight) StartStrengthFlight();
             if (l.Kind == LessonKind.Deliver) StartDelivery();
         }
 
         void StartDelivery()
         {
-            _flight = new FlightModel(DeliveryRoute(_flight.Y), _profile) { FinishTolerance = 0.6f };
-            _flight.Teleport(0f, _flight.Route.CenterAt(0f));
-            foreach (var (x, y) in new[] { (6.5f, 3.1f), (11.5f, 3.6f), (17.5f, 1.6f) }) _flight.Seeds.Add(new FlightSeed(x, y));
+            float startX=_flight.X;
+            _flight = new FlightModel(DeliveryRoute(_flight.Y,startX), _profile) { FinishTolerance = 0.6f };
+            _flight.Teleport(startX, _flight.Route.CenterAt(startX));
+            foreach (var (x, y) in new[] { (6.5f, 3.1f), (11.5f, 3.6f), (17.5f, 1.6f) }) _flight.Seeds.Add(new FlightSeed(startX+x, y));
             foreach (var go in _seedObjects) Destroy(go);
             _seedObjects.Clear();
             if (SeedPrefab)
@@ -303,8 +306,10 @@ namespace Rostok.Gameplay
             else
             {
                 bool secondHalf = _tutorial.BandSecondHalf;
+                int ringsBefore=_tutorial.StrengthFlight?.RingsPassed??-1;
                 te = _tutorial.Step(s, _flight.Y, dt, _profile);
-                if (!secondHalf && _tutorial.BandSecondHalf)
+                if(l.Kind==LessonKind.StrengthFlight) { MoveStrengthFlight(dt); if(ringsBefore!=_tutorial.StrengthFlight.RingsPassed && !_tutorial.StrengthFlight.Finished) { app.Audio.Play("seed_chime",.35f); Robot?.CelebrateSparks?.Emit(5); ShowStrengthRing(); } }
+                if (l.Kind==LessonKind.HoldBand && !secondHalf && _tutorial.BandSecondHalf)
                 {
                     _caption.Show(_tutorial.Index, _tutorial.Lessons.Count, l.Title + " · 2/2", l.Instruction, l.Id);
                     _ui.Gauges.SetBand(l.Channel, _profile.BandMin, _profile.BandMax);
@@ -320,7 +325,7 @@ namespace Rostok.Gameplay
                 app.Host.CompleteLesson(l.Id);
                 if (l.Kind == LessonKind.Deliver) app.Host.CompleteLevel("tutorial");
                 if (_tutorial.LastReaction.HasValue) _metrics.AddReaction(_tutorial.LastReaction.Value);
-                app.Audio.Play(l.Kind == LessonKind.Deliver ? "seed_chime" : "lesson_complete");
+                app.Audio.Play(l.Kind == LessonKind.Deliver ? "seed_chime" : "lesson_complete", .45f);
                 if (l.Kind == LessonKind.Deliver)
                 {
                     // Собранные семена сдаются в приёмник; в полёте клешня свободна.
@@ -334,11 +339,8 @@ namespace Rostok.Gameplay
                     if (l.Kind == LessonKind.Grip) TakeTrainingSeed();
                     Robot?.Celebrate(false);
                 }
-                _caption.ShowDone("Получилось!");
-                _success=new Label("Получилось!"){name="tutorial-success",pickingMode=PickingMode.Ignore};
-                _success.style.position=Position.Absolute;_success.style.top=Length.Percent(42);_success.style.left=Length.Percent(30);_success.style.right=Length.Percent(24);
-                _success.style.fontSize=72;_success.style.unityTextAlign=TextAnchor.MiddleCenter;_success.style.color=new Color(.96f,.93f,.72f);
-                _success.style.backgroundColor=new Color(.035f,.095f,.075f,.92f);_success.style.borderTopLeftRadius=_success.style.borderBottomRightRadius=16;_ui.Content.Add(_success);
+                _caption.ShowQuietDone();
+                Robot?.CelebrateSparks?.Emit(12);
                 if (TargetMarker) TargetMarker.gameObject.SetActive(false);
                 _doneTimer = .8f;
                 _phase = Phase.LessonDone;
@@ -378,6 +380,7 @@ namespace Rostok.Gameplay
             int ni = _tutorial.Index + 1;
             if (ni >= _tutorial.Lessons.Count) return false;
             var next = _tutorial.Lessons[ni];
+            if(next.Kind==LessonKind.StrengthFlight) { float y=Mathf.MoveTowards(_flight.Y,StationY,2.2f*dt);_flight.Teleport(_flight.X,y);return Mathf.Abs(y-StationY)>.002f; }
             if (next.Kind != LessonKind.ReachHeight) return false;
             const float margin = 0.35f;
             float home = TutorialRunner.ReachStartY(_flight.Y, next.TargetOffset, StationMinY + margin, StationMaxY - margin);
@@ -502,11 +505,11 @@ namespace Rostok.Gameplay
             if (_phase == Phase.Difficulty) { SyncDifficultyPreview(); return; }
             var s = RostokApp.Instance.Signals.Current;
             bool inGrip = _phase == Phase.Lesson && _tutorial.Current?.Kind == LessonKind.Grip && _tutorial.GripActive;
-            bool inBand=_phase==Phase.Lesson&&_tutorial.Current?.Kind==LessonKind.HoldBand;
+            bool inBand=_phase==Phase.Lesson&&(_tutorial.Current?.Kind==LessonKind.HoldBand || _tutorial.Current?.Kind==LessonKind.StrengthFlight);
             int forceChannel=inGrip?2:inBand?(_tutorial.Current.Channel==ControlState.Up?1:2):0;
             _ui.Gauges.SetForceContext(forceChannel,forceChannel>0?ControlTerms.HoldBand(forceChannel):null);
             bool menuDrivesRobot = false;
-            bool quiet = _phase != Phase.Lesson || (_tutorial.Current?.Kind != LessonKind.ReachHeight && _tutorial.Current?.Kind != LessonKind.Deliver);
+            bool quiet = _phase != Phase.Lesson || (_tutorial.Current?.Kind != LessonKind.ReachHeight && _tutorial.Current?.Kind != LessonKind.Deliver && _tutorial.Current?.Kind != LessonKind.StrengthFlight);
             // Move clear of the planted flower after the victory before displaying results.
             Vector3 hoverTarget = Vector3.zero;
             _resultsHover = Vector3.Lerp(_resultsHover, hoverTarget, 1f - Mathf.Exp(-4f * Time.unscaledDeltaTime));
@@ -516,7 +519,7 @@ namespace Rostok.Gameplay
                 // Match the room palette, with the active grip taking precedence over flight signals.
                 var eyeState=(_phase==Phase.Lesson||_phase==Phase.Intro)?s.State:ControlState.Rest;
                 var glow = eyeState == ControlState.Down ? new Color(1f, .66f, .18f)
-                    : eyeState == ControlState.Up ? new Color(.25f, .72f, 1f)
+                    : eyeState == ControlState.Up ? new Color(111f/255f, 211f/255f, 176f/255f)
                     : eyeState == ControlState.Both ? new Color(.65f, .55f, .82f)
                     : new Color(.44f, .83f, .69f);
                 Robot.SetModeGlow(glow);

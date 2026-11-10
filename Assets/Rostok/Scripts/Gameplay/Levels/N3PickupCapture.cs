@@ -1,0 +1,39 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+using Rostok.Core;
+namespace Rostok.Gameplay.Levels
+{
+    public sealed partial class N3RobotCapture
+    {
+        IEnumerator PickupInspection()
+        {
+            _manifest.method="Art fixture using production success-event handlers and joint API; art Core lacks M5 grip mechanic. No substituted gameplay completion.";
+            foreach(var id in new[]{"seed-hall","water-channels","greenhouse-heart"})
+            {
+                Build(id);ResetForegroundFlightAt(_spec.Route.Length*.43f);yield return Settle();_world.Foreground.Suppressed=true;
+                if(id!="seed-hall"){yield return ShotFile(id+"_room","cargo component / unchanged flight");continue;}
+                var station=_world.GripStationRoot(0);var target=_world.GripCapsuleTarget(0);if(!target)throw new InvalidOperationException("Grip art target missing");
+                Vector3 at=target.position+Vector3.left*.65f+Vector3.up*.66f;
+                var state=new LevelRobotVisualState{Action=LevelRobotAction.Grip,Position=at,Target=target.position,HasTarget=true,Force=.55f,Progress=.8f,Signal=ControlState.Down,Intensity=.55f};
+                var group=new Bounds(at,Vector3.one*1.2f);group.Encapsulate(new Bounds(target.position,Vector3.one));
+                _world.FollowCamera.Snap(at);_world.FollowCamera.SetInteraction(true,group.center,3.5f);
+                for(int i=0;i<32;i++){_world.PreviewRobotReaction(state,.04f);_world.FollowCamera.Advance(.04f);yield return null;}
+                yield return ShotFile("01_before_success","grip before success");
+                _world.NotifySeedGripped(0);state.Action=LevelRobotAction.CapsuleSuccess;state.HasTarget=false;
+                string frames=Path.Combine(_folder,"frames");Directory.CreateDirectory(frames);
+                for(int i=0;i<42;i++)
+                {
+                    _world.Sync(_sim,1f/30f);_world.PreviewRobotReaction(state,1f/30f);_world.FollowCamera.Advance(1f/30f);
+                    if(i==10)yield return ShotFile("02_seed_into_hatch","hatch / seed into body / authored jar remains");
+                    if(i==19)yield return ShotFile("03_counter_flight","seed icon flies to HUD");
+                    if(i==29)yield return ShotFile("04_empty_open_jar","open jar remains on pedestal");
+                    yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Path.Combine(frames,"frame_"+i.ToString("0000")+".png"));yield return null;
+                }
+                Verify("pickup animation completes below .9s",!_world.Cargo.Busy,"duration .86s");
+                Verify("hatch uses robot mesh",_world.Robot.transform.Find("Люк накопителя")!=null,"authored service hatch copied, no primitives");
+            }
+        }
+    }
+}

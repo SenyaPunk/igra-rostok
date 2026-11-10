@@ -54,14 +54,24 @@ namespace Rostok.Gameplay.Levels
         }
         public static Transform MountLamp(Transform lamp, Transform support, Vector3 front)
         {
-            lamp.rotation = Quaternion.FromToRotation(LampFront(lamp), front.normalized) * lamp.rotation;
-            Vector3 rear = RearPoint(lamp);
-            if (!Surface(support, rear + front * 10f, -front, out float distance, out _))
-                throw new InvalidOperationException("No vertical mounting surface for " + lamp.name);
-            lamp.position += rear + front * 10f - front * distance - rear + front*.065f;
-            // A curved kit column needs a saddle: a flat wall plate cannot touch its shaft
-            // across its full width. The rear is sampled against the actual column triangles.
-            return MakeSaddle(lamp,support,front);
+            if(TryMountLamp(lamp,support,front,out var saddle))return saddle;
+            throw new InvalidOperationException("No vertical mounting surface for " + lamp.name);
+        }
+        // Runtime scenery may be statically batched or use a different assembly. A
+        // missing readable face is a failed candidate, never a scene-loading error.
+        public static bool TryMountLamp(Transform lamp, Transform support, Vector3 front, out Transform saddle)
+        {
+            saddle=null;if(!lamp||!support||!Named(lamp,"_WallPlate"))return false;
+            var position=lamp.position;var rotation=lamp.rotation;
+            front=front.normalized;
+            lamp.rotation=Quaternion.FromToRotation(LampFront(lamp),front)*lamp.rotation;
+            Vector3 rear=RearPoint(lamp);
+            if(!Surface(support,rear+front*10f,-front,out float distance,out _))
+            {lamp.SetPositionAndRotation(position,rotation);return false;}
+            lamp.position+=front*(10f-distance+.065f);
+            saddle=MakeSaddle(lamp,support,front);
+            if(saddle)return true;
+            lamp.SetPositionAndRotation(position,rotation);return false;
         }
         static Transform MakeSaddle(Transform lamp,Transform support,Vector3 front)
         {
@@ -77,7 +87,8 @@ namespace Rostok.Gameplay.Levels
                 var point=go.transform.position+side*Mathf.Lerp(-width,width,x/(float)columns)+Vector3.up*Mathf.Lerp(-b.extents.y,b.extents.y,y/(float)rows);
                 if(layer==0)
                 {
-                    if(!Surface(support,point+front*.2f,-front,out float d,out _)) throw new InvalidOperationException("Lamp saddle exceeds its column");
+                    if(!Surface(support,point+front*.2f,-front,out float d,out _))
+                    {if(Application.isPlaying)UnityEngine.Object.Destroy(go);else UnityEngine.Object.DestroyImmediate(go);return null;}
                     point+=front*(.2f-d+.0015f);
                 }
                 vertices.Add(go.transform.InverseTransformPoint(point));

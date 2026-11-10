@@ -44,8 +44,8 @@ namespace Rostok.Gameplay.Levels
                 if (water) RoomWaterBay(bay, x, i, quiet);
                 else if (heart) RoomHeartBay(bay, x, i, quiet);
                 else RoomSeedBay(bay, x, i, quiet);
-                if (!quiet && i%2==0) RoomHangingLamp(x - 2.8f, 6.35f, .95f);
-                if (!quiet && i % 3 == 0) RoomHangingPlant(x + 2.6f, heart ? "20-hanging-pot-flowers" : "19-hanging-pot-ivy", heart ? 2f : 1.6f);
+                if (!quiet && i%8==0) RoomHangingLamp(x - 2.8f, 7.35f, .85f);
+                if (!quiet && i % 8 == 4) RoomHangingPlant(x + 2.6f, heart ? "20-hanging-pot-flowers" : "19-hanging-pot-ivy", 1.05f);
                 // Front plan stays below the route and is sparse enough to preserve the robot silhouette.
                 if (i % 2 == 0 && !NearRoomMechanic(spec, x - 1.3f, 3.5f))
                 {
@@ -106,7 +106,7 @@ namespace Rostok.Gameplay.Levels
             if (column) column.transform.Rotate(0,180,0); // Plain shaft face receives the lamp; ornamental insets face the wall.
             var lintel = RoomModel("13-beam-horizontal", false, root, new Vector3(x, 8.35f, 4f), .25f, width + .1f, .36f);
             // Column lanterns carry their wall bracket, and the bracket touches the column.
-            var lantern = RoomModel("30-lamp-wall", false, root, new Vector3(x - width * .5f, 6.35f, 3.7f), 1.35f, 0f, 0f, false);
+            var lantern = bay%3==0 ? RoomModel("30-lamp-wall", false, root, new Vector3(x - width * .5f, 6.35f, 3.7f), 1.05f, 0f, 0f, false) : null;
             if (lantern && column)
             {
                 var chainSource=Model("29-lamp-hanging",false,null,Vector3.zero,1f);
@@ -116,10 +116,10 @@ namespace Rostok.Gameplay.Levels
                 RegisterArtWallMount(saddle,column.transform);
                 RegisterArtWallMount(lantern.transform, saddle);
             }
-            if (heart)
+            if (heart && bay%2==0)
             {
                 var fixture = new GameObject("Гирлянда на подвесах к перемычке").transform; fixture.SetParent(root, false);
-                var garland = RoomModel("42-vine-garland", false, fixture, new Vector3(x, 7.0f, 4f), 1.3f, width - .6f, 0f, false);
+                var garland = RoomModel("42-vine-garland", false, fixture, new Vector3(x, 7.98f, 4f), .4f, width - .6f, 0f, false);
                 if (garland) RoomGarlandHangers(garland.transform, fixture, 8.5f);
                 RegisterArtSupport(fixture, true, "Гирлянда с двумя видимыми подвесами");
             }
@@ -252,8 +252,8 @@ namespace Rostok.Gameplay.Levels
         void RoomHangingPlant(float x, string id, float height)
         {
             var root = new GameObject("Кашпо с цепью к потолочной балке").transform; root.SetParent(_scenery, false);
-            var pot = RoomModel(id, true, root, new Vector3(x, 6.35f, 3.6f), height, 0f, 0f, false);
-            float top = pot ? RoomBounds(pot.transform).max.y - transform.position.y : 6.35f + height;
+            var pot = RoomModel(id, true, root, new Vector3(x, 7.25f, 3.6f), height, 0f, 0f, false);
+            float top = pot ? RoomBounds(pot.transform).max.y - transform.position.y : 7.25f + height;
             RoomSuspension(root, new Vector3(x, top, 3.6f), new Vector3(x, 8.5f, 4f));
             RegisterArtSupport(root, true, "Кашпо подвешено к несущей балке");
         }

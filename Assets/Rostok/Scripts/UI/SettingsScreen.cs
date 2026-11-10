@@ -169,6 +169,8 @@ namespace Rostok.UI
             Toggle(l, "Высокая контрастность", () => a.HighContrast, v => a.HighContrast = v);
             Toggle(l, "Яркий коридор", () => a.ShowCorridor, a.SetAlwaysShowCorridor,
                 "Сделать края коридора ярче");
+            l.AddValue("Эффекты", () => Rostok.Gameplay.GardenAtmosphere.EffectsEnabled ? "Вкл" : "Выкл", d => Rostok.Gameplay.GardenAtmosphere.EffectsEnabled = !Rostok.Gameplay.GardenAtmosphere.EffectsEnabled, "Декоративные частицы");
+
             Toggle(l, "Меньше движения", () => a.ReduceMotion, v => a.ReduceMotion = v);
             Toggle(l, "Вибрация", () => a.Vibration, v => a.Vibration = v);
             Toggle(l, "Касания пунктов меню", () => a.TouchMenus, v => a.TouchMenus = v, "Выбирай пункты касанием или колбами");

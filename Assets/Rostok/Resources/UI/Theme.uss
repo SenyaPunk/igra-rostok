@@ -449,7 +449,7 @@
 .mode-scale__value { font-size: 25px; color: var(--fern); margin: 0; }
 .mode-card__for { font-size: 25px; color: var(--ink-soft); white-space: normal; margin: 16px 0 0 0; }
 .mode-status { font-size: 29px; color: var(--paper); margin-top: 14px; white-space: normal; }
-.mode-footer { position: absolute; left: 196px; right: 180px; bottom: 20px; }
+.mode-footer { position: absolute; left: 132px; right: auto; width: 760px; bottom: 20px; background-color: rgba(10,28,23,.90); border-radius: 8px; padding: 8px 14px; }
 .mode-footer__line { color: var(--paper); font-size: 22px; margin: 2px 0; white-space: normal; text-shadow: 0 2px 7px rgba(14,38,31,.9); }
 .notebook.calibration { top: 44px; bottom: 48px; width: 1080px; padding: 28px 36px 22px 70px; rotate: 0deg; }
 .calibration .notebook__title { font-size: 52px; }
@@ -497,7 +497,7 @@
 
 /* Leave both gauge edges clear on the mode screen. */
 .has-pads .mode-column { left: 196px; }
-.has-pads .mode-footer { left: 196px; right: 196px; }
+.has-pads .mode-footer { left: 196px; right: auto; width: 760px; }
 
 /* N2 vector hints */
 .hint-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(14,38,31,.72); }
@@ -511,7 +511,7 @@
 .mode-card__recommended { position: absolute; right: 24px; top: 26px; background-color: var(--mint); color: var(--fern); border-radius: 6px; padding: 5px 12px; font-size: 23px; }
 .mode-controls { flex-direction: row; flex-wrap: wrap; }
 .mode-control { flex-direction: row; align-items: center; margin-right: 24px; }
-.mode-control .mode-footer__line { max-width: 420px; font-size: 20px; margin-left: 8px; }
+.mode-control .mode-footer__line { max-width: 420px; font-size: 24px; margin-left: 8px; }
 .difficulty-screen .mode-heading { font-size: 48px; }
 .difficulty-screen .mode-column { top: 26px; width: 700px; }
 .difficulty-screen .mode-subtitle { margin-bottom: 12px; }
@@ -547,3 +547,12 @@
 }
 
 .gauge--force-muted .gauge__fill--idle { opacity: 0.8; }
+
+/* Back remains available without competing with the primary selected action. */
+.row--back, .rows--scroll .row--back, .results .row--back { background-color: rgba(185,144,73,.06); }
+.row--back.row--selected, .rows--scroll .row--back.row--selected, .results .row--back.row--selected { background-color: rgba(185,144,73,.24); }
+
+/* Dim the inactive tube while its direction label remains readable. */
+.gauge__num, .gauge__word { background-color: rgba(14,38,31,.94); border-radius: 6px; padding-left: 9px; padding-right: 9px; }
+.gauge--force-muted { opacity: 1; }
+.gauge--force-muted .gauge__tube { opacity: .55; }

@@ -12,7 +12,7 @@ namespace Rostok.Gameplay.Levels
         float _flightCameraHeight;
         public Bounds RobotCameraBounds => _cameraRobotRenderers != null ? CameraMeshBounds(_cameraRobotRenderers) : CameraMeshBounds(Robot ? Robot.transform : null);
         public Bounds InteractionSubjectBounds => _cameraSubject;
-        public bool FinalePresentationReady => !_finaleCrown || (_finaleBloom >= .99f && _robotFinaleCelebrated && Robot && !Robot.IsCelebrating);
+        public bool FinalePresentationReady => !_finaleCrown || (_finaleOpening >= .99f && _robotFinaleCelebrated && Robot && !Robot.IsCelebrating);
         public bool InteractionCameraActive => FollowCamera && FollowCamera.InteractionActive;
 
         static Bounds CameraMeshBounds(Transform root)
