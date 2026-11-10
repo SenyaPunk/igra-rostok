@@ -46,13 +46,12 @@ namespace Rostok.Gameplay.Levels {
    if(sim!=null && ((sim.CurrentMode==RostokMode.Gate && (sim.ActiveGateIndex<0||sim.SluiceOpen[sim.ActiveGateIndex])) ||
       (sim.CurrentMode==RostokMode.Grip && sim.ActiveGripIndex<0) ||
       (sim.CurrentMode==RostokMode.Water && (sim.NearbyFlowerIndex<0||sim.FlowerWatered[sim.NearbyFlowerIndex]))))channel=0;
-   bool approach=sim!=null&&_phase==Phase.Playing&&sim.CurrentMode==RostokMode.Flight&&!sim.AwaitingRelease&&StationCardVisible&&_stationKey!="wall";
-   if(approach)channel=_hintChannel;
-   _ui.Gauges.SetForceContext(channel,channel>0?ControlTerms.HoldBand(channel):null);
+   if(!StationForceHintReady(sim))channel=0;
+   _ui.Gauges.SetForceContext(channel,null);
    var held=RostokApp.Instance.Signals.Current;
    bool release=sim!=null&&sim.AwaitingRelease&&sim.ReleaseAge>.45f&&held.State!=ControlState.Rest&&held.ActiveIntensity>.1f;
    _ui.Gauges.SetReleaseCue(release?(held.State==ControlState.Up?1:held.State==ControlState.Down?2:sim.LastCompletedChannel):0);
-   _ui.Gauges.SetBand(channel==1?ControlState.Up:channel==2?ControlState.Down:ControlState.Rest,channel>0?(approach?_hintBandMin:sim.ForceBandMin):0,channel>0?(approach?_hintBandMax:sim.ForceBandMax):0);
+   _ui.Gauges.SetBand(channel==1?ControlState.Up:channel==2?ControlState.Down:ControlState.Rest,channel>0?sim.ForceBandMin:0,channel>0?sim.ForceBandMax:0);
   }
  }
 }

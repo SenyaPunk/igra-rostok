@@ -15,6 +15,7 @@ namespace Rostok.Gameplay {
  public sealed partial class DebugCapture {
   [Serializable]sealed class M5Event{public string room,action;public float elapsed,roomTime,x;public int channel;}
   [Serializable]sealed class M5Report{public string method="Real source amplitudes and processed signals; no teleport or completion writes";public List<M5Event> timeline=new List<M5Event>();public List<RcLevelTiming> rooms=new List<RcLevelTiming>();}
+  [Serializable] sealed class M7StrengthFrame { public int ring,channel; public bool mirrored; public float force,height,speed,x; public string side,instruction; }
   readonly M5Report _m5Report=new M5Report();
   bool _m5Touch, _m5RealChannels;
   IEnumerator RunM5(){
@@ -127,13 +128,30 @@ namespace Rostok.Gameplay {
    var controller=FindFirstObjectByType<TutorialController>();var runner=Read<TutorialRunner>(controller,"_tutorial");var seen=new HashSet<string>();
    float deadline=Time.unscaledTime+240;
    while(Time.unscaledTime<deadline){AttachSource();var phase=Read<object>(controller,"_phase").ToString();var flight=Read<FlightModel>(controller,"_flight");
+    if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokM7StrengthOnly")>=0 && phase=="LessonDone" && runner.Current?.Kind==LessonKind.StrengthFlight) {
+     Require(runner.StrengthFlight.RingsPassed==4 && seen.Contains("ring-0") && seen.Contains("ring-1") && seen.Contains("ring-2") && seen.Contains("ring-3"),"All four strength rings captured");
+     SetIntent(0,0);yield break;
+    }
     if(phase=="Results")break;
     if(phase=="LessonDone"&&seen.Add("success"))yield return Capture("tutorial_success");
     if(phase=="Paused"){SetIntent(0,0);yield return new WaitForSecondsRealtime(.4f);yield return M5ATapRow(Read<TagList>(controller,"_pauseList"),"Продолжить");yield return new WaitForSecondsRealtime(.2f);continue;}
     if(phase=="Lesson" && Read<bool>(controller,"_startRelease")){RcSetSignal(ControlState.Rest,0);yield return null;continue;}
     if(phase=="Lesson"){
      var l=runner.Current;
-     if(l.Kind==LessonKind.StrengthFlight && runner.StrengthFlight.RingProgress>.12f && seen.Add("ring-"+runner.StrengthFlight.RingIndex)) {yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_strength_ring_"+(runner.StrengthFlight.RingIndex+1));}
+     if(l.Kind==LessonKind.StrengthFlight && runner.StrengthFlight.RingProgress>.32f && seen.Add("ring-"+runner.StrengthFlight.RingIndex)) {
+      int ring=runner.StrengthFlight.RingIndex;
+      int channel=runner.StrengthFlight.Channel==ControlState.Up?1:2;
+      Require(ControlTerms.GaugeSide(channel)==(ring%2==0?"правую":"левую"),"Physical strength gauge side "+ring);
+      Require(l.Instruction.Contains(ring%2==0?"поднимется":"опустится"),"Strength direction copy "+ring);
+      var gauges=FindFirstObjectByType<UiRoot>().Gauges;
+      var active=gauges.Q<VisualElement>(className:channel==1?"gauge--up":"gauge--down");
+      var inactive=gauges.Q<VisualElement>(className:channel==1?"gauge--down":"gauge--up");
+      Require(active.ClassListContains("gauge--force-active") && inactive.ClassListContains("gauge--force-muted"),"Strength gauge emphasis "+ring);
+      var signal=RostokApp.Instance.Signals.Current;
+      var evidence=new M7StrengthFrame {ring=ring+1,channel=channel,mirrored=ControlTerms.GaugeMirrored,force=channel==1?signal.Intensity1:signal.Intensity2,height=runner.StrengthFlight.Height,speed=runner.StrengthFlight.VerticalVelocity,x=runner.StrengthFlight.Distance,side=ControlTerms.GaugeSide(channel),instruction=l.Instruction};
+      File.AppendAllText(Path.Combine(_folder,"strength-rings.jsonl"),JsonUtility.ToJson(evidence)+"\n");
+      yield return Capture("tutorial_strength_ring_"+(ring+1));
+     }
      if(seen.Add(l.Id)){yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_"+runner.Index+"_"+l.Id);}
      switch(l.Kind){case LessonKind.Explore:RcSetSignal(l.Channel,.65f);break;case LessonKind.ReachHeight:if(Read<bool>(controller,"_heightReached"))RcSetSignal(ControlState.Rest,0);else SteerTo(flight,runner.TargetY,1.2f);break;case LessonKind.HoldRest:SetIntent(0,0);if(l.Id=="both"&&runner.PresentationElapsed>=runner.MinimumPresentationSeconds)SubmitPauseButton();break;
       case LessonKind.StrengthFlight:RcSetSignal(l.Channel,_tutorialBandCenter(runner));break;

@@ -13,6 +13,56 @@ namespace Rostok.Tests
 {
     public sealed class N3RobotReactionTests
     {
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        public void FinalWateringTurnsActualBodyAndClawTowardFlower(int stage)
+        {
+            var holder=new GameObject("final facing test");var world=holder.AddComponent<LevelWorldView>();
+            var robot=Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Rostok/Prefabs/Robot.prefab")).GetComponent<RobotRig>();
+            try {
+                typeof(RobotRig).GetMethod("Awake",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(robot,null);
+                robot.BobAmplitude=0;robot.transform.localScale=Vector3.one*.95f;world.Robot=robot;
+                var side=LevelSimulation.FinaleSide(stage);var flower=new Vector3(0,3,0);
+                var position=flower+new Vector3(side.x,side.y,-.35f);
+                robot.InputFrozen=true;robot.Apply(position,0,ControlState.Rest,0,.02f);
+                var pose=new LevelRobotVisualState{Action=LevelRobotAction.Water,Position=position,Target=flower,HasTarget=true,WaterActive=true};
+                var wanted=(flower-position).normalized;
+                var before=robot.StationFacingDirection;
+                world.PreviewRobotReaction(pose,.02f);
+                Assert.That(Vector3.Angle(before,robot.StationFacingDirection),Is.LessThan(10),"Turn must start smoothly");
+                for(int i=0;i<17;i++)world.PreviewRobotReaction(pose,.02f);
+                var actual=robot.StationFacingDirection.normalized;
+                Assert.That(Vector3.Dot(actual,wanted),Is.GreaterThan(.999f),"Actual body must face flower after 0.36 s");
+                if(stage==1)Assert.That(Vector3.Dot(robot.Body.rotation*Quaternion.Inverse((Quaternion)typeof(RobotRig).GetField("_body0",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(robot))*Vector3.up,Vector3.up),Is.GreaterThan(.95f),"Turning left must keep the robot upright");
+                for(int i=0;i<50;i++)world.PreviewRobotReaction(pose,.02f);
+                Assert.That(Vector3.Dot(world.WaterJetOrigin-position,wanted),Is.GreaterThan(.05f),"Claw must be on flower side of body");
+                Assert.That(world.WaterJetTarget,Is.EqualTo(flower));
+            }finally{Object.DestroyImmediate(holder);Object.DestroyImmediate(robot.gameObject);}
+        }
+
+        [TestCase(0)] [TestCase(1)] [TestCase(2)]
+        public void ForceDiagramRequiresFullDockAndDisappearsOnSuccess(int kind)
+        {
+            var spec=new LevelSpec{Id="cue-test",Route=new FlightRoute(new[]{(0f,3f),(30f,3f)}),Profile=DifficultyProfile.For(DifficultyLevel.Normal)};
+            if(kind==0)spec.GripSpots.Add(new GripSpot(0,2.2f));
+            else if(kind==1)spec.Sluices.Add(new Sluice(.55f,.4f,.65f,1.2f,ControlState.Up));
+            else spec.Flowers.Add(new Flower(0,3,.4f,.65f,1.2f));
+            var sim=new LevelSimulation(spec);sim.Flight.Teleport(-2,3);
+            Assert.That(LevelController.StationForceHintReady(sim),Is.False,"No diagram on approach");
+            sim.Flight.Teleport(0,3);
+            var rest=new ProcessedSignal(0,0,false,false,ControlState.Rest,0,0);
+            sim.Step(rest,.02f);Assert.That(sim.CurrentMode,Is.Not.EqualTo(RostokMode.Flight));
+            for(int i=0;i<80&&sim.StationDockProgress<.999f;i++){
+                Assert.That(LevelController.StationForceHintReady(sim),Is.False,"No diagram during attachment");sim.Step(rest,.02f);
+            }
+            for(int i=0;i<45;i++)sim.Step(rest,.02f);
+            Assert.That(LevelController.StationForceHintReady(sim),Is.True,"Diagram appears once attached");
+            for(int i=0;i<200&&sim.CurrentMode!=RostokMode.Flight;i++){
+                int channel=sim.ActiveForceChannel;float f=(sim.ForceBandMin+sim.ForceBandMax)*.5f;
+                sim.Step(new ProcessedSignal(channel==1?f:0,channel==2?f:0,channel==1,channel==2,channel==1?ControlState.Up:ControlState.Down,f,f),.02f);
+            }
+            Assert.That(LevelController.StationForceHintReady(sim),Is.False,"Success removes diagram");
+        }
+
         [Test]
         public void StationAimDoesNotTeleportBodyAndGripForceMovesActualFingerJoints()
         {

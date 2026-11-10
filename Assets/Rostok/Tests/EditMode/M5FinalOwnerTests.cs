@@ -28,6 +28,10 @@ namespace Rostok.Tests {
      M5Signals.Feed(sim,expected,.7f,mid);
      Assert.That(sim.FinaleTravelProgress,Is.InRange(.7f,.9f));
      Assert.That(sim.ForceProgress,Is.Zero,"No watering during the flight to the next side");
+     M5Signals.Feed(sim,expected,.3f,mid);
+     Assert.That(sim.FinaleTravelProgress,Is.EqualTo(1f));
+     Assert.That(sim.FinaleReadyToWater,Is.False,"The visor turns for 0.35 s after arrival");
+     Assert.That(sim.ForceProgress,Is.Zero,"No watering while turning");
     }
     while(sim.FinaleStagesCompleted==stage)sim.Step(M5Signals.Signal(expected,mid),.02f);
     Assert.That(sim.FinaleProgress,Is.EqualTo((stage+1)/3f).Within(.001f));

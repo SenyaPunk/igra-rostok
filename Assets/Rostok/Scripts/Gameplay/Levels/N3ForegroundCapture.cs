@@ -19,7 +19,30 @@ namespace Rostok.Gameplay.Levels
             foreach(var id in LevelCatalog.Ids)
             {
                 Build(id);yield return Settle();var framing=_world.Foreground;
+                if(!framing.enabled)
+                {
+                    // Matched to the pre-fix inspection frames, before the RC7 release hold.
+                    float legacyX=id=="seed-hall"?4.5f:id=="water-channels"?4.66875f:4.6125f;
+                    ResetForegroundFlightAt(legacyX);yield return Settle();framing.Refresh(1);
+                    Verify(id+" foreground withheld",framing.VisibleCount==0&&framing.VisibleTriangles==0,"component disabled; no framing draws");
+                    yield return ShotFile(id+"_02_after","RC7 floor stain removed / foreground disabled; matched pre-fix route position");
+                    RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.Economy);yield return null;framing.Refresh(1);
+                    Verify(id+" Economy foreground withheld",framing.VisibleCount==0,"visible="+framing.VisibleCount);
+                    yield return ShotFile(id+"_economy_clear","foreground disabled in Economy too; atmosphere retained");
+                    RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);yield return null;
+                    bool clear=true;
+                    for(int sample=0;sample<80;sample++)
+                    {
+                        ResetForegroundFlightAt(_spec.Route.Length*(sample+.5f)/80);yield return null;framing.Refresh(1);
+                        clear&=framing.VisibleCount==0&&framing.VisibleTriangles==0;
+                    }
+                    Verify(id+" full route clear",clear,"80 production-camera route positions; framing absent");
+                    continue;
+                }
                 Verify(id+" independent route points",framing&&framing.RoutePoints.Count>=3,"points="+framing.RoutePoints.Count);
+                bool noShadows=true;
+                foreach(var renderer in framing.GetComponentsInChildren<MeshRenderer>())noShadows&=renderer.shadowCastingMode==UnityEngine.Rendering.ShadowCastingMode.Off&&!renderer.receiveShadows&&renderer.lightProbeUsage==UnityEngine.Rendering.LightProbeUsage.Off&&renderer.reflectionProbeUsage==UnityEngine.Rendering.ReflectionProbeUsage.Off&&renderer.gameObject.layer==Rostok.Gameplay.DecorationOverlay.Layer;
+                Verify(id+" PNG overlay has no shadows or probes",noShadows,"unlit overlay layer; no depth or shadow caster pass");
                 float first=-1,gap=-1,bestArea=0;int visibleFrames=0,emptyFrames=0,peak=0;bool safe=true;
                 // Every sample uses production camera, current renderer bounds and the current live HUD.
                 for(int i=0;i<80;i++)
@@ -69,12 +92,37 @@ namespace Rostok.Gameplay.Levels
                     ResetForegroundFlightAt(first+(frame-2)*1.45f);yield return Settle();framing.Refresh(1);
                     yield return ShotFile(id+"_v2_"+(frame+1).ToString("00"),"foreground passage, live bounds protected");
                 }
+                foreach(int fps in new[]{30,60})
+                {
+                    RostokApp.Instance.Graphics.SetDiagnosticOverride(fps==30?GraphicsQualityLevel.Economy:GraphicsQualityLevel.High);
+                    ResetForegroundFlightAt(first-.15f);yield return Settle();
+                    Application.targetFrameRate=fps;
+                    float lastCamera=_world.SceneCamera.transform.position.x,lastAnchor=ForegroundAnchorScreenX(framing.RoutePoints[0]);
+                    bool uniform=true;
+                    for(int frame=0;frame<6;frame++)
+                    {
+                        float x=first-.15f+(frame+1)*_spec.Profile.ForwardSpeed/fps;
+                        _sim.Flight.Teleport(x,_spec.Route.CenterAt(x));
+                        Pose(1f/fps);framing.Refresh(1f/fps);
+                        float nowCamera=_world.SceneCamera.transform.position.x,anchor=ForegroundAnchorScreenX(framing.RoutePoints[0]);
+                        float depth=_world.SceneCamera.WorldToViewportPoint(_world.Point(0,0)).z;
+                        float viewWidth=2*depth*Mathf.Tan(_world.SceneCamera.fieldOfView*Mathf.Deg2Rad*.5f)*_world.SceneCamera.aspect;
+                        uniform&=Mathf.Abs((anchor-lastAnchor)+(nowCamera-lastCamera)/viewWidth*ForegroundFraming.Parallax)<.0001f;
+                        lastCamera=nowCamera;lastAnchor=anchor;
+                        yield return new WaitForEndOfFrame();
+                        string adjacent=id+"_consecutive_"+fps+"_"+frame+".png";
+                        UnityEngine.ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(_folder,adjacent));
+                        _manifest.shots.Add(new Shot{file=adjacent,room=id,kind="adjacent rendered frame; cameraX="+nowCamera+"; anchor="+anchor,x=x});Write();
+                    }
+                    Verify(id+" continuous camera parallax "+fps,uniform,"6 consecutive frames; no quantization or blocker relocation");
+                }
+                RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);Application.targetFrameRate=60;
                 ResetForegroundFlightAt(first);yield return Settle();framing.Refresh(1);
                 float screenA=ForegroundAnchorScreenX(framing.RoutePoints[0]);float backgroundA=_world.SceneCamera.WorldToViewportPoint(_world.Point(framing.RoutePoints[0],0)).x;float cameraA=_world.SceneCamera.transform.position.x;
                 _sim.Flight.Teleport(first+.55f,_spec.Route.CenterAt(first+.55f));_world.FollowCamera.Snap(_world.Point(first+.55f,_spec.Route.CenterAt(first+.55f)));yield return Settle();
                 float screenB=ForegroundAnchorScreenX(framing.RoutePoints[0]);float backgroundB=_world.SceneCamera.WorldToViewportPoint(_world.Point(framing.RoutePoints[0],0)).x;float cameraB=_world.SceneCamera.transform.position.x;
                 float measuredRatio=Mathf.Abs((screenB-screenA)/(backgroundB-backgroundA));
-                Verify(id+" foreground parallax faster than background",measuredRatio>1.6f&&measuredRatio<1.9f&&Mathf.Abs(cameraB-cameraA)>.1f,"measured ratio="+measuredRatio+", screen delta="+(screenB-screenA));
+                Verify(id+" foreground parallax faster than background",measuredRatio>1.8f&&measuredRatio<2.0f&&Mathf.Abs(cameraB-cameraA)>.1f,"measured ratio="+measuredRatio+", screen delta="+(screenB-screenA));
                 yield return ShotFile(id+"_03_parallax","camera .55m farther / same route points");
                 ResetForegroundFlightAt(gap);yield return Settle();framing.Refresh(1);yield return ShotFile(id+"_04_clear_gap","flight without framing");
                 Verify(id+" gap remains clear",framing.VisibleCount==0,"visible="+framing.VisibleCount);
@@ -105,7 +153,7 @@ namespace Rostok.Gameplay.Levels
         {
             foreach(var tile in framing.VisibleTiles)
             {
-                if(tile.Overlaps(new Rect(.12001f,.18001f,.75998f,.81998f)))return false;
+                if(tile.Overlaps(new Rect(.18001f,.25001f,.63998f,.49998f)))return false;
                 foreach(var block in framing.ProtectedRects)if(tile.Overlaps(block))return false;
             }
             return true;

@@ -32,7 +32,7 @@ namespace Rostok.Tests
             Assert.That(sim.Result.CapsulesMissed + sim.Result.FlowersMissed, Is.Zero);
             Assert.That(sim.Result.WallBumps, Is.Zero);
             Assert.That(sim.Time, Is.InRange(70f, 85f));
-            Assert.That(Math.Abs(sim.Time - Baseline[(int)mode,room]), Is.LessThanOrEqualTo(5f));
+            Assert.That(Math.Abs(sim.Time - Baseline[(int)mode,room] - (room==2?LevelSimulation.FinaleStageCount*LevelSimulation.FinaleTurnSeconds:0)), Is.LessThanOrEqualTo(5f));
         }
 
         [TestCaseSource(nameof(Cases))]

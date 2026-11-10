@@ -85,6 +85,37 @@ namespace Rostok.Tests
             Assert.That(second.Q<Label>(className: "gauge__mode").style.display.value, Is.EqualTo(DisplayStyle.None));
         }
 
+        [TestCase(false)] [TestCase(true)]
+        public void StrengthDirectionsAndWorkingBandFollowThePhysicalLayout(bool mirrored)
+        {
+            bool before=ControlTerms.GaugeMirrored;
+            try
+            {
+                ControlTerms.GaugeMirrored=mirrored;
+                var view=new ChannelGaugesView();
+                view.SetStrengthDirections(true);
+                var rise=ControlTerms.StrengthRiseChannel;
+                for(int ring=0;ring<4;ring++)
+                {
+                    var flight=new TutorialBandFlight(rise);
+                    int channel=ring%2==0?(rise==ControlState.Up?1:2):(rise==ControlState.Up?2:1);
+                    view.SetForceContext(channel,null);
+                    view.SetBand(channel==1?ControlState.Up:ControlState.Down,flight.BandMin,flight.BandMax);
+                    view.Refresh(default(ProcessedSignal),new ChannelSettings());
+                    var active=view.Q<VisualElement>(className:channel==1?"gauge--up":"gauge--down");
+                    var other=view.Q<VisualElement>(className:channel==1?"gauge--down":"gauge--up");
+                    Assert.That(active.Q<Label>(className:"gauge__word").text,Is.EqualTo(ring%2==0?"вверх":"вниз"));
+                    Assert.That(active.ClassListContains("gauge--force-active"),Is.True);
+                    Assert.That(other.ClassListContains("gauge--force-muted"),Is.True);
+                    Assert.That(active.Q<CapsuleGaugeVisual>(className:"gauge__band").style.display.value,Is.EqualTo(DisplayStyle.Flex));
+                    Assert.That(other.Q<CapsuleGaugeVisual>(className:"gauge__band").style.display.value,Is.EqualTo(DisplayStyle.None));
+                }
+                view.SetStrengthDirections(false);view.Refresh(default(ProcessedSignal),new ChannelSettings());
+                Assert.That(view.Q<VisualElement>(className:"gauge--up").Q<Label>(className:"gauge__word").text,Is.EqualTo(ControlTerms.Current.GaugeUp));
+            }
+            finally {ControlTerms.GaugeMirrored=before;}
+        }
+
         static void AssertGauge(ChannelGaugesView view, string channel, float level, string label, DisplayStyle threshold)
         {
             var gauge = view.Q<VisualElement>(className: channel);

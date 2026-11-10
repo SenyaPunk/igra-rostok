@@ -9,8 +9,8 @@ namespace Rostok.Tests
         [Test] public void SilhouettesCannotEnterCentralGameplayArea()
         {
             var tiles=new List<Rect>();ForegroundFraming.BuildTiles(new Rect(0,0,1,1),new List<Rect>(),tiles,new List<Rect>());
-            Assert.That(tiles.Count,Is.EqualTo(3));
-            foreach(var t in tiles)Assert.That(t.Overlaps(new Rect(.12001f,.18001f,.75998f,.81998f)),Is.False);
+            Assert.That(tiles.Count,Is.EqualTo(4));
+            foreach(var t in tiles)Assert.That(t.Overlaps(new Rect(.18001f,.25001f,.63998f,.49998f)),Is.False);
             ForegroundFraming.BuildTiles(new Rect(0,0,1,1),new List<Rect>(),tiles,new List<Rect>(),true);
             foreach(var t in tiles)Assert.That(t.xMax<=ForegroundFraming.SideLimit+.00001f||t.xMin>=1-ForegroundFraming.SideLimit-.00001f,Is.True);
         }

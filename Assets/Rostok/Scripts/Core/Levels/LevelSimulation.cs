@@ -112,7 +112,8 @@ namespace Rostok.Core.Levels
         public const float FinaleTravelSeconds=.9f;
         float _finaleTravelAge;
         public float FinaleTravelProgress => MathUtil.Clamp01(_finaleTravelAge/FinaleTravelSeconds);
-        public bool FinaleReadyToWater => !FinaleStarted || FinaleTravelProgress>=1f;
+        public const float FinaleTurnSeconds=.35f;
+        public bool FinaleReadyToWater => !FinaleStarted || _finaleTravelAge>=FinaleTravelSeconds+FinaleTurnSeconds;
         public static (float x,float y) FinaleSide(int stage) => stage==0?(-1.9f,1f):stage==1?(1.9f,.35f):(0f,2.2f);
         public float FinaleStageProgress => FinaleStarted && !_finaleCompleted ? ForceProgress : _finaleCompleted ? 1f : 0f;
         public float FinaleProgress => FinaleStagesCompleted / (float)FinaleStageCount;

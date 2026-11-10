@@ -74,7 +74,7 @@ namespace Rostok.Tests
                 M5Signals.Feed(sim, ControlState.Rest, 6.02f);
                 Assert.That(sim.StationReminderVisible, Is.True);
                 Assert.That(sim.Finished, Is.False);
-                M5Signals.Feed(sim, ControlState.Rest, 20.02f);
+                M5Signals.Feed(sim, ControlState.Rest, 20.02f + LevelSimulation.FinaleStageCount * LevelSimulation.FinaleTurnSeconds);
                 Assert.That(sim.Finished, Is.True);
                 Assert.That(sim.Result.Stars, Is.EqualTo(1));
             }

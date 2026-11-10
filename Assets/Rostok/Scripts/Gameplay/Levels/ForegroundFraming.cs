@@ -11,7 +11,7 @@ namespace Rostok.Gameplay.Levels
     [DefaultExecutionOrder(900)]
     public sealed class ForegroundFraming : MonoBehaviour
     {
-        public const float BottomLimit=.18f, SideLimit=.12f, Parallax=1.75f;
+        public const float BottomLimit=.25f, TopLimit=.25f, SideLimit=.18f, Parallax=1.9f;
         public bool Suppressed { get; set; }
         public bool WateringForegroundEnabled { get; set; }=true;
         public int WateringVisibleCount { get; private set; }
@@ -27,42 +27,46 @@ namespace Rostok.Gameplay.Levels
         public IReadOnlyList<Rect> ProtectedRects=>_protected;
         readonly List<float> _points=new List<float>();
         readonly List<Rect> _protected=new List<Rect>(),_actorRects=new List<Rect>(),_tiles=new List<Rect>(),_scratch=new List<Rect>(),_visibleTiles=new List<Rect>();
-        static readonly Rect[] EdgeBands={new Rect(0,0,1,BottomLimit),new Rect(0,BottomLimit,SideLimit,1-BottomLimit),new Rect(1-SideLimit,BottomLimit,SideLimit,1-BottomLimit)};
+        static readonly Rect[] EdgeBands={new Rect(0,0,1,BottomLimit),new Rect(0,1-TopLimit,1,TopLimit),new Rect(0,BottomLimit,SideLimit,1-BottomLimit-TopLimit),new Rect(1-SideLimit,BottomLimit,SideLimit,1-BottomLimit-TopLimit)};
         static readonly Rect[] SideBands={new Rect(0,0,SideLimit,1),new Rect(1-SideLimit,0,SideLimit,1)};
         readonly List<Color> _colors=new List<Color>();
+        readonly List<Vector4> _clipRects=new List<Vector4>();
         readonly List<VisualElement> _uiRoots=new List<VisualElement>();
         readonly List<Vector3> _vertices=new List<Vector3>();readonly List<Vector2> _uv=new List<Vector2>();readonly List<int> _indices=new List<int>();
         readonly Mesh[] _meshes=new Mesh[2];readonly MeshRenderer[] _renderers=new MeshRenderer[2];
         readonly List<VisualElement> _ui=new List<VisualElement>();
         Renderer[] _mechanics;LevelController _controller;LevelWorldView _world;LevelSpec _spec;
-        Camera _camera;Material _material;float _refreshUi;bool _modal;
+        Camera _camera;Material _material;float _refreshUi,_passageSpan;bool _modal;
 
         public void Configure(LevelWorldView world,LevelSpec spec,DifficultyProfile profile,Transform mechanics)
         {
-            _world=world;_spec=spec;_camera=world.SceneCamera;
+            _world=world;_spec=spec;_camera=world.SceneCamera;DecorationOverlay.Attach(_camera);
             _controller=FindFirstObjectByType<LevelController>();
             _mechanics=mechanics.GetComponentsInChildren<Renderer>(true);
-            _points.Clear();int count=Mathf.Max(3,Mathf.CeilToInt(spec.Route.Length/14f));
+            _passageSpan=Mathf.Max(.75f,profile.ForwardSpeed*.95f);
+            _points.Clear();int count=Mathf.Max(3,Mathf.RoundToInt(spec.Route.Length/Mathf.Max(1f,profile.ForwardSpeed*4.5f)));
             for(int i=0;i<count;i++)_points.Add(spec.Route.Length*(i+.48f)/count);
             if(!_material)
             {
                 var template=Resources.Load<Material>("Foreground/Framing");
                 if(!template){enabled=false;Debug.LogError("Foreground framing material missing");return;}
                 _material=new Material(template){name="Размытый передний план: общий материал"};
-                _approvedAtlas=template.GetTexture("_BaseMap");_wateringAtlas=Resources.Load<Texture2D>("Foreground/WateringAtlas");
+                _approvedAtlas=template.GetTexture("_BaseMap");_wateringAtlas=_approvedAtlas;
                 for(int i=0;i<2;i++)
                 {
-                    var go=new GameObject("Редкий размытый силуэт "+i,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(transform,false);
+                    var go=new GameObject("Редкий размытый силуэт "+i,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(transform,false);go.layer=DecorationOverlay.Layer;
                     _meshes[i]=new Mesh{name="Только безопасные края кадра"};_meshes[i].MarkDynamic();go.GetComponent<MeshFilter>().sharedMesh=_meshes[i];
-                    var r=_renderers[i]=go.GetComponent<MeshRenderer>();r.sharedMaterial=_material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.enabled=false;
+                    var r=_renderers[i]=go.GetComponent<MeshRenderer>();r.sharedMaterial=_material;r.shadowCastingMode=ShadowCastingMode.Off;r.receiveShadows=false;r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;r.allowOcclusionWhenDynamic=false;r.enabled=false;
                 }
             }
-            Opacity=0;_refreshUi=0;enabled=true;
+            // RC7 review: the cropped PNG still reads as a dark floor stain.
+            // Retain the assets, but withhold this optional decorative pass.
+            Opacity=0;_refreshUi=0;enabled=false;
         }
         void LateUpdate()=>Refresh(Time.unscaledDeltaTime);
         public void Refresh(float dt)
         {
-            if(!_world||!_camera||!_material)return;
+            if(!enabled||!_world||!_camera||!_material)return;
             bool waterers=WateringForegroundEnabled&&_spec.Id=="water-channels"&&_wateringAtlas;
             var atlas=waterers?_wateringAtlas:_approvedAtlas;
             if(_material.GetTexture("_BaseMap")!=atlas)_material.SetTexture("_BaseMap",atlas);
@@ -79,36 +83,30 @@ namespace Rostok.Gameplay.Levels
             int slot=0;
             for(int i=0;i<_points.Count&&slot<2;i++)
             {
-                float passage=Mathf.Abs(_world.Robot.transform.position.x-_world.Point(_points[i],0).x);
-                if(passage>3.2f)continue;
-                float passageAlpha=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.25f,3.2f,passage));
-                float sx=.5f+(_world.Point(_points[i],0).x-_camera.transform.position.x)/width*Parallax;
-                // Broad shelves or the waterer pass below the play area. A vine is
-                // considered only if that bottom strip has no free rectangle.
-                int kind=_spec.Id=="water-channels"?1:0;
-                const float h=.28f,w=.64f;
-                Rect rect=new Rect(sx-w*.5f,-.06f,w,h);
-                if(rect.xMax<0||rect.xMin>1)continue;
+                // Camera is already smoothed by FollowCamera.LateUpdate (order 0).
+                // Positions remain continuous; live blockers only fade the sprite, never move it.
+                float point=_world.Point(_points[i],0).x;
+                float sx=.5f+(point-_camera.transform.position.x)/width*Parallax;
+                float passage=Mathf.Abs(_world.Robot.transform.position.x-point);
+                if(passage>_passageSpan)continue;
+                float passageAlpha=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(_passageSpan*.70f,_passageSpan,passage));
+                bool hanging=(i%2)==1;
+                int kind=hanging?3:_spec.Id=="water-channels"?1:_spec.Id=="greenhouse-heart"?2:(i%3==1?2:0);
+                float aspect=kind==0?.98f:kind==1?.90f:1.1f;
+                float h=.60f,w=h*aspect/_camera.aspect;
+                Rect rect=new Rect(sx-w*.5f,hanging?.75f:-.35f,w,h);
+                Rect visible=Intersection(rect,new Rect(0,0,1,1));
+                if(visible.width<=0||visible.height<=0)continue;
+                float actorFade=passageAlpha;
+                // Clip only the blocked pixels; a small HUD label must not hide the
+                // entire lens-close object. Each resulting tile has a soft inward edge.
                 BuildTiles(rect,_protected,_tiles,_scratch);
-                // Fit the entire baked object inside one free edge rectangle. Mapping a
-                // huge sprite across subtracted holes left only unrecognisable fragments.
-                float imageAspect=waterers&&kind==1?1.15f:kind==1?2f:2.1f;
-                Rect fit;float area=FitTile(imageAspect,.18f,out fit);
-                // If floor-level stations consume the bottom strip, a hanging vine can
-                // enter from an upper side edge. It follows the same route/parallax point.
-                if(area==0&&(sx<.22f||sx>.78f))
-                {
-                    kind=2;imageAspect=.72f;
-                    BuildTiles(new Rect(sx-w*.5f,.68f,w,.32f),_protected,_tiles,_scratch,true);
-                    area=FitTile(imageAspect,.32f,out fit);
-                }
-                if(area<=0)continue;
+                // Never leave a detached patch over the floor after excluding a station.
+                _tiles.RemoveAll(t=>t.xMin>.00001f&&t.xMax<.99999f&&t.yMin>.00001f&&t.yMax<.99999f);
+                if(_tiles.Count==0||actorFade<.001f)continue;
+
                 var renderer=_renderers[slot];var mesh=_meshes[slot];slot++;
-                _tiles.Clear();_tiles.Add(fit);rect=fit;
-                // Actual edge tiles are already subtracted from live robot, station,
-                // corridor and HUD bounds. A large offscreen sprite must not fade as a
-                // whole merely because its invisible middle overlaps an actor.
-                float actorFade=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.075f,.115f,fit.height))*passageAlpha;
+
                 WriteMesh(mesh,rect,kind,actorFade,depth*.48f);
                 renderer.enabled=!hidden&&Opacity>.001f&&actorFade>.001f&&_indices.Count>0;
                 if(renderer.enabled)
@@ -235,21 +233,21 @@ namespace Rostok.Gameplay.Levels
         void WriteMesh(Mesh mesh,Rect rect,int kind,float alpha,float depth)
         {
             _vertices.Clear();_uv.Clear();_indices.Clear();
-            _colors.Clear();
+            _colors.Clear();_clipRects.Clear();
             foreach(var tile in _tiles)
             {
                 int k=_vertices.Count;
-                AddVertex(tile.xMin,tile.yMin,rect,kind,alpha,depth);AddVertex(tile.xMax,tile.yMin,rect,kind,alpha,depth);
-                AddVertex(tile.xMax,tile.yMax,rect,kind,alpha,depth);AddVertex(tile.xMin,tile.yMax,rect,kind,alpha,depth);
+                AddVertex(tile.xMin,tile.yMin,rect,kind,alpha,depth,tile);AddVertex(tile.xMax,tile.yMin,rect,kind,alpha,depth,tile);
+                AddVertex(tile.xMax,tile.yMax,rect,kind,alpha,depth,tile);AddVertex(tile.xMin,tile.yMax,rect,kind,alpha,depth,tile);
                 _indices.Add(k);_indices.Add(k+1);_indices.Add(k+2);_indices.Add(k);_indices.Add(k+2);_indices.Add(k+3);
             }
-            mesh.Clear();mesh.SetVertices(_vertices);mesh.SetUVs(0,_uv);mesh.SetColors(_colors);mesh.SetTriangles(_indices,0);mesh.RecalculateBounds();
+            mesh.Clear();mesh.SetVertices(_vertices);mesh.SetUVs(0,_uv);mesh.SetColors(_colors);mesh.SetUVs(1,_clipRects);mesh.SetTriangles(_indices,0);mesh.RecalculateBounds();
         }
-        void AddVertex(float x,float y,Rect rect,int kind,float alpha,float depth)
+        void AddVertex(float x,float y,Rect rect,int kind,float alpha,float depth,Rect tile)
         {
             _vertices.Add(transform.InverseTransformPoint(_camera.ViewportToWorldPoint(new Vector3(x,y,depth))));
             var uv=new Vector2((x-rect.xMin)/rect.width,(y-rect.yMin)/rect.height);
-            _uv.Add(new Vector2((kind%2+uv.x)*.5f,(1-kind/2+uv.y)*.5f));_colors.Add(new Color(x,y,1,alpha));
+            _uv.Add(new Vector2((kind%2+uv.x)*.5f,(1-kind/2+uv.y)*.5f));_colors.Add(new Color(x,y,1,alpha));_clipRects.Add(new Vector4(tile.xMin,tile.yMin,tile.xMax,tile.yMax));
         }
         void OnDisable(){foreach(var r in _renderers)if(r)r.enabled=false;VisibleCount=VisibleTriangles=WateringVisibleCount=0;VisibleCoverage=WateringCoverage=0;_visibleTiles.Clear();}
         void OnDestroy(){foreach(var mesh in _meshes)if(mesh)Destroy(mesh);if(_material)Destroy(_material);}

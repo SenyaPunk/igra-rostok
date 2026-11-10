@@ -80,7 +80,7 @@ namespace Rostok.Core
         public bool BandSecondHalf { get; private set; }
         float _bandProgress;
         public TutorialBandFlight StrengthFlight { get; private set; }
-        public void ConfigureStrengthFlight(ControlState first) { if(Current?.Kind == LessonKind.StrengthFlight) { StrengthFlight = new TutorialBandFlight(first); Current.Channel = first; Current.Instruction = ControlTerms.HoldBand(first == ControlState.Up ? 1 : 2); } }
+        public void ConfigureStrengthFlight(ControlState first) { if(Current?.Kind == LessonKind.StrengthFlight) { StrengthFlight = new TutorialBandFlight(first); Current.Channel = first; Current.Instruction = ControlTerms.StrengthInstruction(first == ControlState.Up ? 1 : 2, true); } }
         readonly Action3Gesture _modeGesture = new Action3Gesture();
         SeedGripMechanic _grip;
         float _hoverEntry, _capsuleRegrow, _gripForce;
@@ -144,7 +144,8 @@ namespace Rostok.Core
             _modeGesture.Reset(); _grip = new SeedGripMechanic(GripBandMin, GripBandMax);
             GripActive = Current?.Kind == LessonKind.Grip; _hoverEntry = _capsuleRegrow = _gripForce = 0f; CapsulesCracked = 0;
             var l = Current;
-            StrengthFlight = l?.Kind == LessonKind.StrengthFlight ? new TutorialBandFlight(l.Channel) : null;
+            StrengthFlight = null;
+            if (l?.Kind == LessonKind.StrengthFlight) ConfigureStrengthFlight(ControlTerms.StrengthRiseChannel);
             if (l != null && l.Kind == LessonKind.ReachHeight)
             {
                 float offset = Math.Sign(l.TargetOffset) * Math.Max(MinimumTargetSeparation, Math.Abs(l.TargetOffset));
@@ -207,6 +208,7 @@ namespace Rostok.Core
                     movingRight = StrengthFlight.Step(s, dt);
                     Progress = StrengthFlight.Progress;
                     l.Channel = StrengthFlight.Channel;
+                    l.Instruction = ControlTerms.StrengthInstruction(l.Channel == ControlState.Up ? 1 : 2, StrengthFlight.Rising);
                     BandSecondHalf = StrengthFlight.RingsPassed >= 2;
                     TrackIdle(movingRight, dt, s);
                     if (StrengthFlight.Finished) return Complete();

@@ -13,31 +13,37 @@ namespace Rostok.Gameplay.Levels
         float _age=-1,_water=-1,_shake=-1;bool _delivery,_celebrated,_golden;int _stored;
         public const float PickupSeconds=.86f, DeliverySeconds=2.8f;
         SeedPlantingPresentation _planting;
-        Vector3 _pocketLocal;Quaternion _pocketRotation;
-        Vector3 PocketNormal=>_rig.Body.TransformDirection(_pocketRotation*Vector3.back).normalized;
+        Vector3 _pocketLocal,_pocketOutward;
+        Vector3 PocketNormal=>_rig.Body.TransformDirection(_pocketOutward).normalized;
         public float ActionAge=>_age;
+        public Transform HatchSurface=>_hatch;
+        public Vector3 HatchOutward=>PocketNormal;
+        public float HatchRetraction=>_hatch?Vector3.Dot(_pocketLocal-_hatch.localPosition,_pocketOutward):0;
         readonly List<Transform> _delivered=new List<Transform>();Label _counter;
         public bool Busy=>_age>=0;
         public void Configure(RobotRig rig,GameObject seed,Camera camera)
         {
             _rig=rig;_seedPrefab=seed;_camera=camera;ClearFlying();_age=-1;_stored=0;
             if(_hatch)return;
-            // Fixed to the lower rear hull, never billboarding toward the camera.
-            _pocketLocal=rig.Body.InverseTransformPoint(rig.transform.position+new Vector3(-.12f,-.18f,-.23f));
-            _pocketRotation=Quaternion.Inverse(rig.Body.rotation)*Quaternion.LookRotation(new Vector3(.20f,.48f,.85f));
             var filters=rig.GetComponentsInChildren<MeshFilter>();
             foreach(var f in filters)
             {
-                if(f.name=="RST_Rear_service_hatch")_hatch=Panel(f,"Люк накопителя",.19f,.115f);
-                else if(f.name=="RST_Rear_hatch_bezel")_bezel=Panel(f,"Латунная рамка накопителя",.215f,.14f);
+                if(f.name=="RST_Rear_service_hatch")_hatch=HullPanel(f,"Люк накопителя");
+                else if(f.name=="RST_Rear_hatch_bezel")_bezel=HullPanel(f,"Латунная рамка накопителя");
+                else if(f.name=="RST_Rear_hatch_latch")f.GetComponent<Renderer>().enabled=false;
             }
+            if(_bezel)Tint(_bezel.GetComponent<Renderer>(),new Color(.68f,.42f,.12f),Color.black);
             if(_hatch)
             {
-                Tint(_hatch.GetComponent<Renderer>(),new Color(.84f,.85f,.70f),Color.black);
+                _pocketLocal=_hatch.localPosition;
+                // The authored rear hatch already matches the curved shell. Use its
+                // native surface, rather than flattening a rotated duplicate onto it.
+                _pocketOutward=new Vector3(_pocketLocal.x,0,_pocketLocal.z).normalized;
+                if(_pocketOutward.sqrMagnitude<.1f)_pocketOutward=Vector3.back;
                 var liner=new GameObject("Тёмный вход накопителя",typeof(MeshFilter),typeof(MeshRenderer));_liner=liner.transform;
-                _liner.SetParent(transform,false);liner.GetComponent<MeshFilter>().sharedMesh=_hatch.GetComponent<MeshFilter>().sharedMesh;
+                _liner.SetParent(rig.Body,false);liner.GetComponent<MeshFilter>().sharedMesh=_hatch.GetComponent<MeshFilter>().sharedMesh;
                 liner.GetComponent<MeshRenderer>().sharedMaterials=_hatch.GetComponent<MeshRenderer>().sharedMaterials;
-                _liner.localScale=_hatch.localScale*.92f;Tint(liner.GetComponent<MeshRenderer>(),new Color(.12f,.20f,.18f),Color.black);
+                _liner.localPosition=_pocketLocal-_pocketOutward*.008f;_liner.localScale=Vector3.one*.98f;Tint(liner.GetComponent<MeshRenderer>(),new Color(.12f,.20f,.18f),Color.black);
             }
         }
         static void Tint(Renderer renderer,Color color,Color emission)
@@ -45,17 +51,16 @@ namespace Rostok.Gameplay.Levels
             var block=new MaterialPropertyBlock();block.SetColor("_BaseColor",color);block.SetColor("_BaseColorFactor",color);block.SetColor("baseColorFactor",color);
             block.SetColor("_EmissionColor",emission);block.SetColor("_EmissiveFactor",emission);block.SetColor("emissiveFactor",emission);renderer.SetPropertyBlock(block);renderer.shadowCastingMode=ShadowCastingMode.Off;
         }
-        Transform Panel(MeshFilter source,string title,float width,float height)
+        Transform HullPanel(MeshFilter source,string title)
         {
-            var go=new GameObject(title,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(transform,false);
-            go.GetComponent<MeshFilter>().sharedMesh=source.sharedMesh;var r=go.GetComponent<MeshRenderer>();r.sharedMaterials=source.GetComponent<MeshRenderer>().sharedMaterials;r.shadowCastingMode=ShadowCastingMode.Off;
-            var b=source.sharedMesh.bounds;var size=b.size;Vector3 normal=size.x<size.y&&size.x<size.z?Vector3.right:size.y<size.z?Vector3.up:Vector3.forward;
-            go.transform.rotation=Quaternion.FromToRotation(normal,Vector3.back);
-            var wb=r.bounds;go.transform.localScale=new Vector3(width/Mathf.Max(.001f,wb.size.x),height/Mathf.Max(.001f,wb.size.y),.03f/Mathf.Max(.001f,wb.size.z));
-            // Scale is baked into a dedicated matrix so imported mesh axes remain intact.
-            var mesh=new Mesh{name=title+": исходная геометрия робота"};mesh.CombineMeshes(new[]{new CombineInstance{mesh=source.sharedMesh,transform=Matrix4x4.TRS(Vector3.zero,go.transform.rotation,Vector3.one)}});
-            go.GetComponent<MeshFilter>().sharedMesh=mesh;go.transform.rotation=Quaternion.identity;var v=mesh.vertices;var bb=mesh.bounds;
-            for(int i=0;i<v.Length;i++)v[i]-=bb.center;mesh.vertices=v;mesh.RecalculateBounds();return go.transform;
+            var go=new GameObject(title,typeof(MeshFilter),typeof(MeshRenderer));go.transform.SetParent(_rig.Body,false);
+            var mesh=new Mesh{name=title+": исходная кривизна корпуса"};
+            mesh.CombineMeshes(new[]{new CombineInstance{mesh=source.sharedMesh,transform=_rig.Body.worldToLocalMatrix*source.transform.localToWorldMatrix}},true,true);
+            var centre=mesh.bounds.center;var vertices=mesh.vertices;
+            for(int i=0;i<vertices.Length;i++)vertices[i]-=centre;
+            mesh.vertices=vertices;mesh.RecalculateBounds();go.GetComponent<MeshFilter>().sharedMesh=mesh;go.transform.localPosition=centre;
+            var renderer=go.GetComponent<MeshRenderer>();renderer.sharedMaterials=source.GetComponent<MeshRenderer>().sharedMaterials;renderer.shadowCastingMode=ShadowCastingMode.Off;
+            source.GetComponent<Renderer>().enabled=false;return go.transform;
         }
         Vector3 PickupHand
         {
@@ -152,9 +157,12 @@ namespace Rostok.Gameplay.Levels
                 if(_counter!=null)_counter.style.scale=new Scale(Vector3.one*(1+Mathf.Sin(t*Mathf.PI)*.16f));
                 if(t>=1){Destroy(_icon.gameObject);_icon=null;if(_counter!=null)_counter.style.scale=new Scale(Vector3.one);}
             }
-            if(_hatch){_hatch.gameObject.SetActive(true);var pose=_rig.Body.rotation*_pocketRotation;_hatch.rotation=pose*Quaternion.Euler(-open*88,0,0);_hatch.position=Pocket+pose*new Vector3(0,-.055f,0)-_hatch.rotation*new Vector3(0,-.055f,0);}
-            if(_bezel){_bezel.gameObject.SetActive(true);_bezel.position=Pocket-PocketNormal*.008f;_bezel.rotation=_rig.Body.rotation*_pocketRotation;}
-            if(_liner){_liner.gameObject.SetActive(_age>=0&&open>.02f);_liner.position=Pocket-PocketNormal*.012f;_liner.rotation=_rig.Body.rotation*_pocketRotation;}
+            // Translation stays entirely behind the closed curved surface. There is
+            // no outward hinge sweep through the pods, visor or robot silhouette.
+            if(_hatch){_hatch.gameObject.SetActive(true);_hatch.localPosition=_pocketLocal-_pocketOutward*(open*.10f);_hatch.localRotation=Quaternion.identity;}
+            if(_bezel)_bezel.gameObject.SetActive(true);
+            if(_liner){_liner.gameObject.SetActive(_age>=0&&open>.02f);_liner.localPosition=_pocketLocal-_pocketOutward*.008f;}
+
             if(_indicator){_indicator.gameObject.SetActive(_stored>0&&(_age<0||_age>.74f));_indicator.position=Pocket+PocketNormal*.008f+Vector3.up*.025f;}
             if(_water>=0){_water+=dt;float p=Mathf.Sin(Mathf.PI*Mathf.Clamp01(_water/.45f));if(_rig.Body)_rig.Body.rotation=Quaternion.AngleAxis(p*7,_camera.transform.right)*_rig.Body.rotation;if(_water>.45f)_water=-1;}
             if(_shake>=0){_shake+=dt;float p=Mathf.Sin(_shake*24)*Mathf.Sin(Mathf.PI*Mathf.Clamp01(_shake/.5f))*3;if(_rig.Body)_rig.Body.rotation=Quaternion.AngleAxis(p,_camera.transform.forward)*_rig.Body.rotation;if(_shake>.5f)_shake=-1;}

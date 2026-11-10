@@ -1,0 +1,51 @@
+{
+  "source": "Shipped Rostok kit, offline mesh render; no runtime 3D props",
+  "pngs": [
+    "shelf.png",
+    "tank.png",
+    "leaves.png",
+    "ivy.png"
+  ],
+  "blurSigmaAt1024": 128,
+  "warmRgbMultiplier": [
+    0.57,
+    0.45,
+    0.34
+  ],
+  "alphaCore": 1,
+  "sources": [
+    {
+      "file": "Environment/32-seed-shelf.glb",
+      "sha256": "d8eb808a7f8b734e003cc69b0d54151a3a31ded8ce6e4d6d29ddf3611aeeb25a"
+    },
+    {
+      "file": "Environment/28-seed-jar.glb",
+      "sha256": "fdbc2b34c60d4f08848c2c070a13e44987b31712d5b8c8c36a4e2358bb1beb7b"
+    },
+    {
+      "file": "Environment/35-water-tank.glb",
+      "sha256": "097bc31368c7618d4e1c70ef17350e5a349122efe6034bb8af03ef1c942a7fb5"
+    },
+    {
+      "file": "Plants/22-planter-round.glb",
+      "sha256": "994359b288ffc1a9e2daa98a576e39c3c5d3d86180e979114cff5c6ee1de8b40"
+    },
+    {
+      "file": "Plants/13-hosta-rosette.glb",
+      "sha256": "faba039f88597d69ab7eff3393ae3d9940978c6e15a338e5631d15557dc0c58e"
+    },
+    {
+      "file": "Plants/19-hanging-pot-ivy.glb",
+      "sha256": "5069d75cbd34f1fa275eaa646d5fb44b70531a466aacda62123b30cc73f33b5c"
+    }
+  ],
+  "alphaGain": 2.3,
+  "zeroAlphaBorderPixels": 80,
+  "screenBlurPixelsAt2400x1080": {
+    "shelf": 79,
+    "tank": 73,
+    "leaves": 89,
+    "ivy": 89
+  },
+  "routeIntervalSeconds": 4.5
+}

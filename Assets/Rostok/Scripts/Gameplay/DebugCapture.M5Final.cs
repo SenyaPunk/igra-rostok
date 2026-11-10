@@ -42,12 +42,13 @@ namespace Rostok.Gameplay {
   }
   IEnumerator RunM5Final(){
    var args=Environment.GetCommandLineArgs();bool matrix=Array.IndexOf(args,"-rostokM5SourceOnly")>=0;
+   bool heartOnly=Array.IndexOf(args,"-rostokM7HeartOnly")>=0;
    _m5NativeFlow=Array.IndexOf(args,"-rostokM5Native")>=0;
    if(_m5NativeFlow){_m5Touch=false;_m5RealChannels=false;}
    if(Array.IndexOf(args,"-rostokM5ReleaseCheck")>=0){yield return M5ReleaseCheck();yield break;}
    LevelController.ResetStationLessons();
    var app=RostokApp.Instance;app.Settings.Accessibility.TouchMenus=true;app.SaveSettings();
-   if(!matrix){
+   if(!matrix&&!heartOnly){
     SceneManager.LoadScene("MainMenu");yield return new WaitForSecondsRealtime(.8f);yield return Capture("final_main_menu");
     if(Array.IndexOf(args,"-rostokM5Menus")>=0){yield return M5FinalMenus();LevelController.ResetStationLessons();}
     yield return M5Tutorial();
@@ -57,7 +58,7 @@ namespace Rostok.Gameplay {
     yield return M5ATapSign(tutorial.DifficultySigns,(int)app.Settings.Difficulty);
    }
    int roomCount=Array.IndexOf(args,"-rostokM5SeedOnly")>=0?1:3;
-   for(int i=0;i<roomCount;i++){
+   for(int i=heartOnly?2:0;i<roomCount;i++){
     string id=LevelCatalog.Ids[i];var controller=FindFirstObjectByType<LevelController>();
     if(i>0||matrix){LevelSession.SelectedId=id;LevelSession.ShowSelection=false;SceneManager.LoadScene("Level");yield return null;}
     yield return Until(()=>FindFirstObjectByType<LevelController>()&&FindFirstObjectByType<LevelController>().Spec!=null,10,"Final room load");
@@ -85,8 +86,14 @@ namespace Rostok.Gameplay {
     if(!matrix){
      if(sim.CurrentMode==RostokMode.Gate&&sim.ForceProgress>.25f&&seen.Add("m7-gate-"+sim.ActiveGateIndex))yield return Capture(id+"_gate_"+sim.ActiveGateIndex);
      if(id=="water-channels"&&sim.Flight.X>59.1f&&sim.Flight.X<60f&&seen.Add("m7-former-waterfall"))yield return Capture(id+"_clear_waterfall_site");
-     if(id=="seed-hall"&&sim.Result.SeedsGripped==0&&sim.CurrentMode==RostokMode.Flight&&controller.StationCardVisible&&seen.Add("approach"))yield return Capture(id+"_approach_hint");
-     if(sim.CurrentMode==RostokMode.Grip&&sim.ActiveGripIndex==0&&sim.StationDockProgress>.4f&&seen.Add("dock"))yield return Capture(id+"_smooth_dock");
+     if(id=="seed-hall"&&sim.Result.SeedsGripped==0&&sim.CurrentMode==RostokMode.Flight&&spec.GripSpots[0].X-sim.Flight.X<sim.Profile.ForwardSpeed*3f&&seen.Add("approach")){
+      Require(!controller.StationCardVisible,"No item text or diagram on approach");yield return Capture(id+"_approach_marker_only");
+     }
+     if(sim.CurrentMode==RostokMode.Grip&&sim.ActiveGripIndex==0&&sim.StationDockProgress>=1f&&seen.Add("dock")){
+      Require(controller.StationCardVisible,"Force diagram appears at docking");
+      var cue=FindFirstObjectByType<UiRoot>().Root.Q<Label>("station-cue-text");Require(cue!=null&&cue.text=="Держи уровень здесь","Docked force cue caption");
+      yield return Capture(id+"_docked_force_cue");
+     }
      if(sim.CurrentMode==RostokMode.Grip&&sim.ActiveGripIndex==0&&sim.ForceProgress>.2f&&seen.Add("band"))yield return Capture(id+"_seed_band");
      if(sim.Result.SeedsGripped==1&&seen.Add("seed-success")){M5SetSignal(sim.LastCompletedChannel==1?ControlState.Up:ControlState.Down,.7f);yield return new WaitForSecondsRealtime(.75f);yield return Capture(id+"_seed_held_after_success");
       M5SetSignal(ControlState.Rest,0);yield return new WaitForSecondsRealtime(.28f);yield return Capture(id+"_seed_transfer");}
@@ -107,7 +114,15 @@ namespace Rostok.Gameplay {
      if(sim.FinaleStarted&&seen.Add("final-stage-"+sim.FinaleStagesCompleted))yield return Capture(id+"_final_stage_"+sim.FinaleStagesCompleted);
      if(sim.FinaleStarted&&sim.FinaleStagesCompleted<3){
       if(sim.FinaleTravelProgress>.4f&&sim.FinaleTravelProgress<.85f&&seen.Add("orbit-"+sim.FinaleStageIndex))yield return Capture(id+"_final_arc_"+sim.FinaleStageIndex);
-      if(sim.FinaleReadyToWater&&seen.Add("side-"+sim.FinaleStageIndex))yield return Capture(id+"_final_side_"+sim.FinaleStageIndex);
+      if(sim.FinaleReadyToWater&&sim.ForceProgress>.12f&&seen.Add("side-"+sim.FinaleStageIndex)){
+       var world=controller.World;var robot=world.Robot;
+       var direction=(world.WaterJetTarget-robot.transform.position).normalized;
+       float facing=Vector3.Dot(robot.StationFacingDirection.normalized,direction);
+       Require(facing>.98f,"Final watering visor faces flower at stage "+sim.FinaleStageIndex+": "+facing);
+       Require(world.WaterJetActive,"Water jet active at final side");
+       File.AppendAllText(Path.Combine(_folder,"final-facing.jsonl"),JsonUtility.ToJson(new FinalFacingProbe{stage=sim.FinaleStageIndex,dot=facing,robot=robot.transform.position,target=world.WaterJetTarget,jet=world.WaterJetOrigin})+"\n");
+       yield return Capture(id+"_final_side_"+sim.FinaleStageIndex);
+      }
      }
     }
     yield return null;
@@ -133,6 +148,7 @@ namespace Rostok.Gameplay {
     if(id=="greenhouse-heart") {yield return M5ATapRow(Read<TagList>(controller,"_choices"),"Итоги занятия");Require(controller.PhaseName=="SessionResults","Touch session results");yield return Capture("touch_session_results");yield return M5ABack();}
    }
   }
+  [Serializable] class FinalFacingProbe { public int stage; public float dot;public Vector3 robot,target,jet; }
   bool appPattern()=>RostokApp.Instance.Signals.Source is PatternStreamSource;
   IEnumerator M5ReleaseCheck(){
    M5SetSignal(ControlState.Rest,0);LevelSession.SelectedId="seed-hall";LevelSession.ShowSelection=false;SceneManager.LoadScene("Level");yield return null;

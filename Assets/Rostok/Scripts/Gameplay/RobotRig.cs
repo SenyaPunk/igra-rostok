@@ -85,6 +85,9 @@ namespace Rostok.Gameplay
         bool _usesModeGlow;
         float _effortPitch, _effortWeight, _effortShown, _flinchTime = -1f;
         float _wristPourTarget, _wristPourShown, _stationHeadingTarget, _stationHeading;
+        float _stationHeadingFrom, _stationTurnAge; bool _stationFullTurn;
+        Quaternion _stationFacingRotation=Quaternion.identity,_stationFacingFrom=Quaternion.identity,_stationFacingTarget=Quaternion.identity;
+        public Vector3 StationFacingDirection => Body ? Body.rotation*Quaternion.Inverse((Body.parent?Body.parent.rotation:Quaternion.identity)*_body0)*Forward.normalized : Forward.normalized;
         Vector3 _flinchDirection;
         // Переносимый предмет и бросок
         GameObject _carried;
@@ -320,13 +323,21 @@ namespace Rostok.Gameplay
 
         public void SetWristPour(float amount) { _wristPourTarget = Mathf.Clamp01(amount); }
 
-        public void SetStationFacing(Vector3? worldTarget)
+        public void SetStationFacing(Vector3? worldTarget, bool fullTurn = false, Vector3? fromPosition = null)
         {
-            _stationHeadingTarget = 0f;
-            if (!worldTarget.HasValue) return;
-            Vector3 delta = worldTarget.Value - transform.position;
-            if (new Vector2(delta.x, delta.z).sqrMagnitude > .005f)
-                _stationHeadingTarget = Mathf.Clamp(Mathf.Atan2(-delta.z, Mathf.Abs(delta.x) + .15f) * Mathf.Rad2Deg, -18f, 18f);
+            float target = 0f;Quaternion facing=Quaternion.identity;
+            if(worldTarget.HasValue){
+                Vector3 delta=worldTarget.Value-(fromPosition??transform.position);
+                if(delta.sqrMagnitude>.005f)facing=Quaternion.LookRotation(delta.normalized,Vector3.up)*Quaternion.Inverse(Quaternion.LookRotation(Forward.normalized,Vector3.up));
+                if(new Vector2(delta.x,delta.z).sqrMagnitude>.005f)
+                    target=fullTurn?Mathf.Atan2(-delta.z,delta.x)*Mathf.Rad2Deg
+                        :Mathf.Clamp(Mathf.Atan2(-delta.z,Mathf.Abs(delta.x)+.15f)*Mathf.Rad2Deg,-18f,18f);
+            }
+            if(fullTurn!=_stationFullTurn||(fullTurn?Quaternion.Angle(_stationFacingTarget,facing)>.5f:Mathf.Abs(Mathf.DeltaAngle(_stationHeadingTarget,target))>.5f)){
+                _stationFacingFrom=_stationFullTurn?_stationFacingRotation:Quaternion.AngleAxis(_stationHeading,Vector3.up);_stationFacingTarget=facing;
+                _stationHeadingFrom=_stationHeading;_stationTurnAge=0f;_stationHeadingTarget=target;
+            }
+            _stationFullTurn=fullTurn;
         }
 
         public void Flinch(Vector3 away)
@@ -374,7 +385,11 @@ namespace Rostok.Gameplay
                 if (t >= 1f) _flinchTime = -1f;
             }
             _effortShown = Mathf.Lerp(_effortShown, _effortWeight, 1f - Mathf.Exp(-dt * 8f));
-            _stationHeading = Mathf.Lerp(_stationHeading, _stationHeadingTarget, 1f - Mathf.Exp(-dt * 7f));
+            _stationTurnAge+=dt;
+            if(_stationFullTurn)_stationFacingRotation=Quaternion.Slerp(_stationFacingFrom,_stationFacingTarget,Mathf.SmoothStep(0f,1f,_stationTurnAge/.35f));
+            _stationHeading = _stationFullTurn
+                ? Mathf.LerpAngle(_stationHeadingFrom,_stationHeadingTarget,Mathf.SmoothStep(0f,1f,_stationTurnAge/.35f))
+                : Mathf.LerpAngle(_stationHeading,_stationHeadingTarget,1f-Mathf.Exp(-dt*7f));
             transform.position = _pos + Vector3.up * bob + celebrateOffset + recoil;
 
             // ---- Корпус: наклон по вертикальной скорости, дрожь при совместной активации, оборот при победе
@@ -385,7 +400,7 @@ namespace Rostok.Gameplay
             Vector3 fwd = Forward.normalized;
             Vector3 pitchAxis = Vector3.Cross(Vector3.up, fwd);
             Body.localRotation = _body0;
-            Body.rotation = Quaternion.AngleAxis(spin + _stationHeading, Vector3.up) * Quaternion.AngleAxis(-_tilt + wobble + (InputFrozen?0f:_effortPitch * _effortShown) + recoilTilt, pitchAxis) * Quaternion.AngleAxis(wobble * 0.6f, fwd) * Body.rotation;
+            Body.rotation = Quaternion.AngleAxis(spin,Vector3.up) * (_stationFullTurn?_stationFacingRotation:Quaternion.AngleAxis(_stationHeading,Vector3.up)) * Quaternion.AngleAxis(-_tilt + wobble + (InputFrozen?0f:_effortPitch * _effortShown) + recoilTilt, pitchAxis) * Quaternion.AngleAxis(wobble * 0.6f, fwd) * Body.rotation;
             // Сжатие-растяжение с сохранением объёма.
             float sy = 1f + squash, sxz = 1f / Mathf.Sqrt(Mathf.Max(0.5f, sy));
             Body.localScale = new Vector3(_bodyScale0.x * sxz, _bodyScale0.y * sy, _bodyScale0.z * sxz);

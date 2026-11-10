@@ -380,7 +380,7 @@ namespace Rostok.Gameplay
             int ni = _tutorial.Index + 1;
             if (ni >= _tutorial.Lessons.Count) return false;
             var next = _tutorial.Lessons[ni];
-            if(next.Kind==LessonKind.StrengthFlight) { float y=Mathf.MoveTowards(_flight.Y,StationY,2.2f*dt);_flight.Teleport(_flight.X,y);return Mathf.Abs(y-StationY)>.002f; }
+            if(next.Kind==LessonKind.StrengthFlight) { float y=Mathf.MoveTowards(_flight.Y,StationY+TutorialBandFlight.StartHeight,2.2f*dt);_flight.Teleport(_flight.X,y);return Mathf.Abs(y-StationY-TutorialBandFlight.StartHeight)>.002f; }
             if (next.Kind != LessonKind.ReachHeight) return false;
             const float margin = 0.35f;
             float home = TutorialRunner.ReachStartY(_flight.Y, next.TargetOffset, StationMinY + margin, StationMaxY - margin);
@@ -508,6 +508,7 @@ namespace Rostok.Gameplay
             bool inBand=_phase==Phase.Lesson&&(_tutorial.Current?.Kind==LessonKind.HoldBand || _tutorial.Current?.Kind==LessonKind.StrengthFlight);
             int forceChannel=inGrip?2:inBand?(_tutorial.Current.Channel==ControlState.Up?1:2):0;
             _ui.Gauges.SetForceContext(forceChannel,forceChannel>0?ControlTerms.HoldBand(forceChannel):null);
+            _ui.Gauges.SetStrengthDirections(_phase==Phase.Lesson && _tutorial.Current?.Kind==LessonKind.StrengthFlight);
             bool menuDrivesRobot = false;
             bool quiet = _phase != Phase.Lesson || (_tutorial.Current?.Kind != LessonKind.ReachHeight && _tutorial.Current?.Kind != LessonKind.Deliver && _tutorial.Current?.Kind != LessonKind.StrengthFlight);
             // Move clear of the planted flower after the victory before displaying results.
@@ -524,7 +525,9 @@ namespace Rostok.Gameplay
                     : new Color(.44f, .83f, .69f);
                 Robot.SetModeGlow(glow);
                 Robot.InputFrozen=quiet;
-                Robot.Apply(WorldPoint(_flight.X, _flight.Y) + _resultsHover, _flight.VerticalVelocity, shownState, quiet?0f:s.ActiveIntensity, Mathf.Max(dt, Time.unscaledDeltaTime));
+                float shownVelocity = _phase==Phase.Lesson && _tutorial.Current?.Kind==LessonKind.StrengthFlight
+                    ? _tutorial.StrengthFlight.VerticalVelocity : _flight.VerticalVelocity;
+                Robot.Apply(WorldPoint(_flight.X, _flight.Y) + _resultsHover, shownVelocity, shownState, quiet?0f:s.ActiveIntensity, Mathf.Max(dt, Time.unscaledDeltaTime));
             }
             if (Camera)
             {

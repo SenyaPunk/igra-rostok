@@ -270,10 +270,13 @@ namespace Rostok.Gameplay.Levels
             if(!_robotFixture&&_robotReactionSimulation!=null&&_robotReactionSimulation.ActiveForceChannel>0)glow=_robotReactionSimulation.ActiveForceChannel==1?RobotWaterGlow:RobotGripGlow;
             Robot.SetModeGlow(glow);
             Robot.SetWristPour(visual.Action == LevelRobotAction.Water ? 1f : 0f);
-            Robot.SetStationFacing(visual.HasTarget ? (Vector3?)visual.Target : null);
+            bool watering=visual.Action==LevelRobotAction.Water;
+            bool inFinaleFlight=!_robotFixture&&_robotReactionSimulation!=null&&_robotReactionSimulation.FinaleStarted&&_robotReactionSimulation.FinaleTravelProgress<1f;
+            if(!inFinaleFlight)Robot.SetStationFacing(visual.HasTarget ? (Vector3?)visual.Target : null,watering,visual.Position);
             float reachWeight = visual.Action == LevelRobotAction.NearGrip ? Mathf.Lerp(.18f, .48f, visual.Progress) : 1f;
-            Vector3 armTarget = visual.Action == LevelRobotAction.Water
-                ? visual.Position + Vector3.down * .31f + Vector3.right * .38f : visual.Target;
+            Vector3 towardFlower=Vector3.ProjectOnPlane(visual.Target-visual.Position,Vector3.up).normalized;
+            Vector3 armTarget = watering
+                ? visual.Position + Vector3.down * .31f + towardFlower * .38f : visual.Target;
             Robot.SetArmTarget(visual.HasTarget ? (Vector3?)armTarget : null, visual.HasTarget ? reachWeight : 0f);
             if (visual.Action == LevelRobotAction.Grip) Robot.SetGripForce(visual.Force);
             else if (visual.Action == LevelRobotAction.GateHold) Robot.SetGripForce(.72f + .22f * visual.Force);

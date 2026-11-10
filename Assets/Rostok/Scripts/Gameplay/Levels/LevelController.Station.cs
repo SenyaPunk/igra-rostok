@@ -5,13 +5,13 @@ using UnityEngine;
 using UnityEngine.UIElements;
 namespace Rostok.Gameplay.Levels {
  public sealed partial class LevelController {
-  VisualElement _stationCard; VectorScenePlayer _stationScene; Label _stationText;
+  VisualElement _stationCard; StationForceCue _stationForceCue; VectorScenePlayer _stationScene; Label _stationText;
   string _stationKey; readonly HintPrioritySlot _hintSlot=new HintPrioritySlot(); float _wallReminderUntil; int _wallTouchStreak; float _lastWallTouch=-99f;
-  Vector3 _hintSubject; float _hintBandMin,_hintBandMax; int _hintChannel; bool _hintLesson, _hintFinale;
+  float _hintBandMin,_hintBandMax; int _hintChannel; bool _hintLesson;
   public bool StationCardVisible=>_stationCard!=null&&_stationCard.resolvedStyle.display!=DisplayStyle.None;
-  void ClearStationCard(){_stationCard?.RemoveFromHierarchy();_stationCard=null;_stationKey=null;_hintSlot.Clear();}
+  void ClearStationCard(){_stationCard?.RemoveFromHierarchy();_stationCard=null;_stationForceCue=null;_stationKey=null;_hintSlot.Clear();}
   void SetStationCardVisible(bool visible){if(_stationCard!=null)_stationCard.style.display=visible?DisplayStyle.Flex:DisplayStyle.None;}
-  public static void ResetStationLessons(){foreach(var type in new[]{"Grip","Gate","Water"})PlayerPrefs.DeleteKey("rostok.station.lesson."+type);}
+  public static void ResetStationLessons(){PlayerPrefs.DeleteKey("rostok.station.force-cue.seen");foreach(var type in new[]{"Grip","Gate","Water"})PlayerPrefs.DeleteKey("rostok.station.lesson."+type);}
   void ShowWallReminder(){
    _wallTouchStreak=Time.unscaledTime-_lastWallTouch<=5?_wallTouchStreak+1:1;_lastWallTouch=Time.unscaledTime;
    if(_simulation==null||_wallTouchStreak<2||LevelSession.WallReminderShown)return;
@@ -21,7 +21,7 @@ namespace Rostok.Gameplay.Levels {
    ShowStationCard("lesson_corridor","Направляй Ростка по коридору",true);
   }
   void ShowStationCard(string scene,string text,bool lesson){
-   _stationCard?.RemoveFromHierarchy();_hintLesson=lesson;
+   _stationCard?.RemoveFromHierarchy();_stationForceCue=null;_hintLesson=lesson;
    _stationCard=new VisualElement{name="station-lesson-card",pickingMode=PickingMode.Ignore};
    _stationCard.style.position=Position.Absolute;
    _stationCard.style.backgroundColor=new Color(.96f,.95f,.86f,.84f);
@@ -42,55 +42,87 @@ namespace Rostok.Gameplay.Levels {
   }
   void LayoutStationCard(){
    if(_stationCard==null)return;
-   float w=Mathf.Clamp(_ui.Safe.resolvedStyle.width*.24f,280,430),h=_hintLesson?245:_hintFinale?172:154;
+   if(_stationForceCue!=null){
+    float width=_hintLesson?320:270,height=_hintLesson?170:140;
+    float safeWidth=_ui.Safe.resolvedStyle.width,safeHeight=_ui.Safe.resolvedStyle.height;
+    bool left=(_hintChannel==1)^ControlTerms.GaugeMirrored;
+    _stationCard.style.left=left?140:safeWidth-width-140;
+    _stationCard.style.top=safeHeight*.42f;
+    _stationCard.style.width=width;_stationCard.style.height=height;return;
+   }
+   float w=Mathf.Clamp(_ui.Safe.resolvedStyle.width*.24f,280,430),h=_hintLesson?245:154;
    float rw=_ui.Safe.resolvedStyle.width,rh=_ui.Safe.resolvedStyle.height;
    if(!(rw>0&&rh>0))return;
    var candidates=new[]{new Rect(185,150,w,h),new Rect(rw-w-185,150,w,h),new Rect(185,rh-h-115,w,h),new Rect(rw-w-185,rh-h-115,w,h)};
    var robot=ScreenRect(World.Robot?World.Robot.transform.position:World.Point(_simulation.Flight.X,_simulation.Flight.Y),1.1f);
-   var item=ScreenRect(_hintSubject,.9f);float best=float.MaxValue;Rect chosen=candidates[0];
+   var item=ScreenRect(World.Point(_simulation.Flight.X,_simulation.Flight.Y),.9f);float best=float.MaxValue;Rect chosen=candidates[0];
    foreach(var c in candidates){float score=(c.Overlaps(robot)?10:0)+(c.Overlaps(item)?10:0);
     bool activeLeft=(_hintChannel==1)^ControlTerms.GaugeMirrored;if((c.center.x<rw*.5f)==activeLeft)score+=1;
     if(score<best){best=score;chosen=c;}}
    _stationCard.style.left=chosen.x;_stationCard.style.top=chosen.y;_stationCard.style.width=w;_stationCard.style.height=h;
   }
+  // A station diagram teaches force only after the robot has attached to the item.
+  public static bool StationForceHintReady(LevelSimulation sim){
+   if(sim==null||sim.Finished||sim.CurrentMode==RostokMode.Flight||sim.StationDockProgress<.999f)return false;
+   if(sim.FinaleStarted&&!sim.FinaleReadyToWater)return false;
+   if(sim.CurrentMode==RostokMode.Grip)return sim.ActiveGripIndex>=0&&sim.IsCapsuleAvailable(sim.ActiveGripIndex);
+   if(sim.CurrentMode==RostokMode.Gate)return sim.ActiveGateIndex>=0&&!sim.SluiceOpen[sim.ActiveGateIndex];
+   return sim.CurrentMode==RostokMode.Water&&sim.NearbyFlowerIndex>=0&&!sim.FlowerWatered[sim.NearbyFlowerIndex];
+  }
   void UpdateStationCard(float dt){
    _hintSlot.Expire(Time.unscaledTime);
-   if(_hintSlot.Key==null && _stationCard!=null)ClearStationCard();
-   var sim=_simulation;RostokMode mode=sim.CurrentMode;int index=-1,channel=sim.ActiveForceChannel;float x=0,y=0,nearest=float.PositiveInfinity;
-   if(mode==RostokMode.Flight){
-    for(int i=0;i<_spec.GripSpots.Count;i++){var a=_spec.GripSpots[i];if(sim.IsCapsuleAvailable(i)&&a.X>=sim.Flight.X&&a.X<nearest){nearest=x=a.X;y=a.Y;index=i;mode=RostokMode.Grip;channel=a.Channel==ControlState.Up?1:2;}}
-    for(int i=0;i<_spec.Sluices.Count;i++){var a=_spec.Sluices[i];if(!sim.SluiceOpen[i]&&a.X>=sim.Flight.X&&a.X<nearest){nearest=x=a.X;y=_spec.Route.CenterAt(x);index=i;mode=RostokMode.Gate;channel=a.Channel==ControlState.Up?1:2;}}
-    for(int i=0;i<_spec.Flowers.Count;i++){var a=_spec.Flowers[i];if(!sim.FlowerWatered[i]&&!sim.IsFlowerMissed(i)&&a.X>=sim.Flight.X&&a.X<nearest){nearest=x=a.X;y=a.Y;index=i;mode=RostokMode.Water;channel=a.Channel==ControlState.Up?1:2;}}
-    if(nearest-sim.Flight.X>sim.Profile.ForwardSpeed*4.5f||sim.AwaitingRelease){
-     if(_stationKey!="wall" && _stationKey!=null)ClearStationCard();
-     if(_stationKey=="wall" && (Time.unscaledTime>=_wallReminderUntil || Mathf.Abs(sim.Flight.Y-_spec.Route.CenterAt(sim.Flight.X))<_spec.CorridorHalfHeightAt(sim.Flight.X)-FlightModel.RobotRadius-.3f))ClearStationCard();
-     return;
-    }
-   }else {
-    index=mode==RostokMode.Grip?sim.ActiveGripIndex:mode==RostokMode.Gate?sim.ActiveGateIndex:sim.NearbyFlowerIndex;
-    x=sim.Flight.X;y=sim.Flight.Y;
+   if(_hintSlot.Key==null&&_stationCard!=null)ClearStationCard();
+   var sim=_simulation;
+   if(!StationForceHintReady(sim)){
+    if(_stationKey!="wall"&&_stationKey!=null)ClearStationCard();
+    if(_stationKey=="wall"&&(sim.CurrentMode!=RostokMode.Flight||Time.unscaledTime>=_wallReminderUntil||Mathf.Abs(sim.Flight.Y-_spec.Route.CenterAt(sim.Flight.X))<_spec.CorridorHalfHeightAt(sim.Flight.X)-FlightModel.RobotRadius-.3f))ClearStationCard();
+    return;
    }
-   if(index<0)return;
-   _hintBandMin=sim.ForceBandMin;_hintBandMax=sim.ForceBandMax;
-   if(sim.CurrentMode==RostokMode.Flight){
-    if(mode==RostokMode.Grip){_hintBandMin=_spec.GripSpots[index].Min;_hintBandMax=_spec.GripSpots[index].Max;}
-    else if(mode==RostokMode.Gate){_hintBandMin=_spec.Sluices[index].Min;_hintBandMax=_spec.Sluices[index].Max;}
-    else {_hintBandMin=_spec.Flowers[index].Min;_hintBandMax=_spec.Flowers[index].Max;}
-   }
-   _hintChannel=channel;_hintSubject=World.Point(x,y);_hintFinale=mode==RostokMode.Water&&index==_spec.FinalFlowerIndex;
+   var mode=sim.CurrentMode;
+   int index=mode==RostokMode.Grip?sim.ActiveGripIndex:mode==RostokMode.Gate?sim.ActiveGateIndex:sim.NearbyFlowerIndex;
+   _hintBandMin=sim.ForceBandMin;_hintBandMax=sim.ForceBandMax;_hintChannel=sim.ActiveForceChannel;
    string key=mode+":"+index;
-   if(sim.FinaleStarted && mode==RostokMode.Water)key+="-stage"+sim.FinaleStageIndex;
+   if(sim.FinaleStarted)key+="-stage"+sim.FinaleStageIndex;
    _hintSlot.Request(key,2,Time.unscaledTime,float.PositiveInfinity);
    if(_stationKey!=key){
-    string flag="rostok.station.lesson."+mode;bool lesson=PlayerPrefs.GetInt(flag,0)==0;
-    _stationKey=key;string scene=mode==RostokMode.Grip?"lesson_deliver":mode==RostokMode.Gate?"intro_water":"intro_heart";
-    int illustrated=mode==RostokMode.Grip?2:1;
-    if(channel!=illustrated)scene+="_channel"+channel;
-    ShowStationCard(lesson?scene:mode==RostokMode.Grip?HintIcons.Grip:mode==RostokMode.Gate?HintIcons.GateBand:HintIcons.Water,_hintFinale?$"Последний цветок — полей его трижды\nПолив {sim.FinaleStageIndex+1} из 3":ControlTerms.HoldBand(channel),lesson);
-    _stationScene?.ConfigureGaugeSide(channel,ControlTerms.GaugeMirrored,illustrated);
-    if(lesson){PlayerPrefs.SetInt(flag,1);PlayerPrefs.Save();}
+    // The first force diagram in this game is larger; every later diagram is compact.
+    const string flag="rostok.station.force-cue.seen";
+    _hintLesson=PlayerPrefs.GetInt(flag,0)==0;
+    _stationCard?.RemoveFromHierarchy();_stationKey=key;_stationScene=null;
+    _stationForceCue=new StationForceCue(_hintLesson,_hintChannel,_hintBandMin,_hintBandMax);
+    _stationCard=_stationForceCue;_ui.Content.Add(_stationCard);
+    PlayerPrefs.SetInt(flag,1);PlayerPrefs.Save();
    }
+   _stationForceCue.SetBand(_hintBandMin,_hintBandMax);
    SetStationCardVisible(_phase==Phase.Playing);LayoutStationCard();
+  }
+ }
+
+ public sealed class StationForceCue : VisualElement {
+  readonly VisualElement _band;readonly Label _arrow;readonly float _tubeHeight,_tubeTop;
+  public StationForceCue(bool first,int channel,float min,float max){
+   name="station-force-cue";pickingMode=PickingMode.Ignore;style.position=Position.Absolute;
+   style.backgroundColor=new Color(.96f,.95f,.86f,.96f);
+   style.borderTopLeftRadius=style.borderTopRightRadius=style.borderBottomLeftRadius=style.borderBottomRightRadius=12;
+   _tubeHeight=first?132:104;_tubeTop=first?19:18;
+   var tube=new VisualElement{name="station-cue-tube",pickingMode=PickingMode.Ignore};
+   tube.style.position=Position.Absolute;tube.style.left=20;tube.style.top=_tubeTop;tube.style.width=first?48:38;tube.style.height=_tubeHeight;
+   tube.style.backgroundColor=channel==1?new Color(.18f,.48f,.36f):new Color(.57f,.37f,.1f);
+   tube.style.borderTopLeftRadius=tube.style.borderTopRightRadius=tube.style.borderBottomLeftRadius=tube.style.borderBottomRightRadius=22;
+   tube.style.overflow=Overflow.Hidden;Add(tube);
+   _band=new VisualElement{name="station-cue-band",pickingMode=PickingMode.Ignore};
+   _band.style.position=Position.Absolute;_band.style.left=0;_band.style.right=0;
+   _band.style.backgroundColor=new Color(1f,1f,.86f,.94f);tube.Add(_band);
+   _arrow=new Label("←"){name="station-cue-arrow",pickingMode=PickingMode.Ignore};
+   _arrow.style.position=Position.Absolute;_arrow.style.left=first?70:60;_arrow.style.fontSize=30;_arrow.style.color=new Color(.12f,.23f,.19f);Add(_arrow);
+   var text=new Label("Держи уровень здесь"){name="station-cue-text",pickingMode=PickingMode.Ignore};
+   text.style.position=Position.Absolute;text.style.left=first?112:100;text.style.right=12;text.style.top=first?55:39;
+   text.style.whiteSpace=WhiteSpace.Normal;text.style.fontSize=first?27:23;text.style.color=new Color(.12f,.23f,.19f);Add(text);
+   SetBand(min,max);
+  }
+  public void SetBand(float min,float max){
+   _band.style.bottom=Length.Percent(Mathf.Clamp01(min)*100);_band.style.height=Length.Percent((Mathf.Clamp01(max)-Mathf.Clamp01(min))*100);
+   _arrow.style.top=_tubeTop+_tubeHeight*(1-(min+max)*.5f)-20;
   }
  }
 }

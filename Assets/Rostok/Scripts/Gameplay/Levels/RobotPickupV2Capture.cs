@@ -54,6 +54,7 @@ namespace Rostok.Gameplay.Levels {
    plantingBounds.Encapsulate(ArtFixtureGeometry.Bounds(planting.transform));
    FrameRobotV2(plantingBounds);
    yield return ShotFile("arm_planting","production cargo and planting API");
+   yield return HatchCloseShot("hatch_05_planting");
   }
  }
 }

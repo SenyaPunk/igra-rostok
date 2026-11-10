@@ -17,6 +17,8 @@ namespace Rostok.UI
         ControlState _bandChannel = ControlState.Rest;
         bool _touch, _precisionMode;
         int _forceChannel;
+        bool _strengthDirections;
+        public void SetStrengthDirections(bool enabled) => _strengthDirections = enabled;
         float? _debugPreviewLevel;
         VisualElement _gesture;
         float _gestureStart;
@@ -213,8 +215,9 @@ namespace Rostok.UI
             _g1.Root.style.left=mirror?StyleKeyword.Auto:new StyleLength(20f);_g1.Root.style.right=mirror?new StyleLength(20f):StyleKeyword.Auto;
             _g2.Root.style.left=mirror?new StyleLength(20f):StyleKeyword.Auto;_g2.Root.style.right=mirror?StyleKeyword.Auto:new StyleLength(20f);
             Pulse(_g1);Pulse(_g2);
-            _g1.Word.text = ControlTerms.Current.GaugeUp;
-            _g2.Word.text = ControlTerms.Current.GaugeDown;
+            bool reverse = _strengthDirections && ControlTerms.StrengthRiseChannel == ControlState.Down;
+            _g1.Word.text = reverse ? ControlTerms.Current.GaugeDown : ControlTerms.Current.GaugeUp;
+            _g2.Word.text = reverse ? ControlTerms.Current.GaugeUp : ControlTerms.Current.GaugeDown;
             Set(_g1, _debugPreviewLevel ?? (_precisionMode ? s.Intensity1 : s.Smoothed1), _debugPreviewLevel.HasValue || s.Active1, st.Threshold1, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);
             Set(_g2, _debugPreviewLevel ?? (_precisionMode ? s.Intensity2 : s.Smoothed2), _debugPreviewLevel.HasValue || s.Active2, st.Threshold2, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);
         }
