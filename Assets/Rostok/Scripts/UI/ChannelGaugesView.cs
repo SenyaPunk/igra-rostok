@@ -175,7 +175,7 @@ namespace Rostok.UI
             bool active = _forceChannel == gauge.Channel;
             gauge.Root.EnableInClassList("gauge--force-active", active);
             gauge.Root.EnableInClassList("gauge--force-muted", _forceChannel != 0 && !active);
-            gauge.Mode.text = active ? "Держи в полосе" : "";
+            gauge.Mode.text = "";
             gauge.Mode.style.whiteSpace=WhiteSpace.Normal;
             gauge.Mode.style.fontSize=26;
             gauge.Mode.style.position=Position.Absolute; gauge.Mode.style.top=-86; gauge.Mode.style.height=72;
@@ -185,7 +185,16 @@ namespace Rostok.UI
             bool left=(gauge.Channel==1)!=ControlTerms.GaugeMirrored;
             gauge.Mode.style.left=left?new StyleLength(0f):StyleKeyword.Auto;
             gauge.Mode.style.right=left?StyleKeyword.Auto:new StyleLength(0f);
-            gauge.Mode.style.display = active && !string.IsNullOrEmpty(label) ? DisplayStyle.Flex : DisplayStyle.None;
+            gauge.Mode.style.display = DisplayStyle.None;
+        }
+
+        public void SetReleaseCue(int channel)
+        {
+            foreach(var g in new[]{_g1,_g2}) {
+                bool show=channel==g.Channel;
+                g.Mode.text=show?ControlTerms.ReleaseHand:"";
+                g.Mode.style.display=show?DisplayStyle.Flex:DisplayStyle.None;
+            }
         }
 
         /// <summary>Opt-in capture preview; it changes rendering only and never feeds the game signal.</summary>
@@ -203,10 +212,20 @@ namespace Rostok.UI
             bool mirror=ControlTerms.GaugeMirrored;
             _g1.Root.style.left=mirror?StyleKeyword.Auto:new StyleLength(20f);_g1.Root.style.right=mirror?new StyleLength(20f):StyleKeyword.Auto;
             _g2.Root.style.left=mirror?new StyleLength(20f):StyleKeyword.Auto;_g2.Root.style.right=mirror?StyleKeyword.Auto:new StyleLength(20f);
+            Pulse(_g1);Pulse(_g2);
             _g1.Word.text = ControlTerms.Current.GaugeUp;
             _g2.Word.text = ControlTerms.Current.GaugeDown;
             Set(_g1, _debugPreviewLevel ?? (_precisionMode ? s.Intensity1 : s.Smoothed1), _debugPreviewLevel.HasValue || s.Active1, st.Threshold1, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);
             Set(_g2, _debugPreviewLevel ?? (_precisionMode ? s.Intensity2 : s.Smoothed2), _debugPreviewLevel.HasValue || s.Active2, st.Threshold2, !_debugPreviewLevel.HasValue && s.State == ControlState.Both);
+        }
+
+        void Pulse(Gauge g)
+        {
+            bool active=_forceChannel==g.Channel || (_forceChannel==0 && (g.Channel==1?_bandChannel==ControlState.Up:_bandChannel==ControlState.Down));
+            float wave=.5f+.5f*Mathf.Sin(Time.unscaledTime*4f);
+            var color=Color.Lerp(new Color(.72f,.84f,.70f),new Color(1f,.88f,.55f),wave);
+            g.Tube.style.borderLeftColor=g.Tube.style.borderRightColor=g.Tube.style.borderTopColor=g.Tube.style.borderBottomColor=active?new StyleColor(color):StyleKeyword.Null;
+            g.Band.SetHighlight(active?.55f+.45f*wave:0f);
         }
 
         static void Set(Gauge g, float v, bool active, float threshold, bool both)

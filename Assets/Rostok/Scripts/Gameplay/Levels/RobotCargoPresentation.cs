@@ -13,6 +13,8 @@ namespace Rostok.Gameplay.Levels
         float _age=-1,_water=-1,_shake=-1;bool _delivery,_celebrated,_golden;int _stored;
         public const float PickupSeconds=.86f, DeliverySeconds=2.8f;
         SeedPlantingPresentation _planting;
+        Vector3 _pocketLocal;Quaternion _pocketRotation;
+        Vector3 PocketNormal=>_rig.Body.TransformDirection(_pocketRotation*Vector3.back).normalized;
         public float ActionAge=>_age;
         readonly List<Transform> _delivered=new List<Transform>();Label _counter;
         public bool Busy=>_age>=0;
@@ -20,14 +22,18 @@ namespace Rostok.Gameplay.Levels
         {
             _rig=rig;_seedPrefab=seed;_camera=camera;ClearFlying();_age=-1;_stored=0;
             if(_hatch)return;
+            // Fixed to the lower rear hull, never billboarding toward the camera.
+            _pocketLocal=rig.Body.InverseTransformPoint(rig.transform.position+new Vector3(-.12f,-.18f,-.23f));
+            _pocketRotation=Quaternion.Inverse(rig.Body.rotation)*Quaternion.LookRotation(new Vector3(.20f,.48f,.85f));
             var filters=rig.GetComponentsInChildren<MeshFilter>();
             foreach(var f in filters)
             {
-                if(f.name=="RST_Rear_service_hatch")_hatch=Panel(f,"Люк накопителя",.22f,.14f);
-                else if(f.name=="RST_Rear_hatch_bezel")_bezel=Panel(f,"Латунная рамка накопителя",.25f,.17f);
+                if(f.name=="RST_Rear_service_hatch")_hatch=Panel(f,"Люк накопителя",.19f,.115f);
+                else if(f.name=="RST_Rear_hatch_bezel")_bezel=Panel(f,"Латунная рамка накопителя",.215f,.14f);
             }
             if(_hatch)
             {
+                Tint(_hatch.GetComponent<Renderer>(),new Color(.84f,.85f,.70f),Color.black);
                 var liner=new GameObject("Тёмный вход накопителя",typeof(MeshFilter),typeof(MeshRenderer));_liner=liner.transform;
                 _liner.SetParent(transform,false);liner.GetComponent<MeshFilter>().sharedMesh=_hatch.GetComponent<MeshFilter>().sharedMesh;
                 liner.GetComponent<MeshRenderer>().sharedMaterials=_hatch.GetComponent<MeshRenderer>().sharedMaterials;
@@ -64,11 +70,11 @@ namespace Rostok.Gameplay.Levels
         public void Aim()
         {
             if(_age<0)return;
-            if(_delivery){_rig.SetArmTarget(Pocket+Vector3.down*.2f+Vector3.right*.18f,.55f);_rig.SetGripForce(0);return;}
+            if(_delivery){_rig.SetArmTarget(Pocket+Vector3.right*.28f,.35f);_rig.SetGripForce(0);return;}
             _rig.SetArmTarget(PickupHand,1f);
             _rig.SetGripForce(1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.77f,_age)));
         }
-        Vector3 Pocket=>_rig.transform.position+Vector3.down*.14f+(_camera.transform.position-_rig.transform.position).normalized*.42f;
+        Vector3 Pocket=>_rig.Body.TransformPoint(_pocketLocal);
         public void Collect(Vector3 from,bool golden=false)
         {
             if(!_rig||!_seedPrefab)return;ClearFlying();_golden=golden;_delivery=false;_celebrated=false;_age=0;_from=from;_stored++;
@@ -115,15 +121,22 @@ namespace Rostok.Gameplay.Levels
 
                 if(_delivery&&_destination)
                 {
+                    float interval=1.35f/Mathf.Max(1,_delivered.Count-1),fallSeconds=Mathf.Min(.46f,interval*.8f);
+                    int next=Mathf.Clamp(Mathf.FloorToInt((_age-.32f)/interval),0,Mathf.Max(0,_delivered.Count-1));
+                    var hole=_planting?_planting.Landing(next,_delivered.Count):_destination.position;
+                    var offset=Pocket-_rig.transform.position;
+                    _rig.SetDeliveryHover(hole+Vector3.up*.82f-offset);
                     for(int i=0;i<_delivered.Count;i++)
                     {
                         var seed=_delivered[i];if(!seed)continue;
-                        float start=.22f+i*1.3f/Mathf.Max(1,_delivered.Count-1);
-                        float p=Mathf.Clamp01((_age-start)/.52f);seed.gameObject.SetActive(_age>=start&&p<1);
+                        float start=.32f+i*interval;
+                        float p=Mathf.Clamp01((_age-start)/fallSeconds);seed.gameObject.SetActive(_age>=start&&p<1);
                         var landing=_planting?_planting.Landing(i,_delivered.Count):_destination.position;
                         float fall=p*p;
-                        seed.position=Vector3.Lerp(Pocket,landing,fall)+Vector3.up*(Mathf.Sin(p*Mathf.PI)*.16f+(p>.78f?Mathf.Sin((p-.78f)/.22f*Mathf.PI)*.075f:0f));
-                        seed.rotation=Quaternion.Euler(p*115,i*137.5f,p*35);
+                        // Fall vertically through the bottom hatch. The robot moves gently over each hole.
+                        var mouth=landing+Vector3.up*Mathf.Max(.35f,Pocket.y-landing.y);
+                        seed.position=Vector3.Lerp(mouth,landing,fall);
+                        seed.rotation=Quaternion.Euler(p*22,i*137.5f,p*8);
                         if(p>=.93f)_planting?.Land(i);
 
                     }
@@ -139,10 +152,10 @@ namespace Rostok.Gameplay.Levels
                 if(_counter!=null)_counter.style.scale=new Scale(Vector3.one*(1+Mathf.Sin(t*Mathf.PI)*.16f));
                 if(t>=1){Destroy(_icon.gameObject);_icon=null;if(_counter!=null)_counter.style.scale=new Scale(Vector3.one);}
             }
-            if(_hatch){_hatch.gameObject.SetActive(_age>=0||_stored>0);_hatch.position=Pocket+Vector3.down*open*.14f;_hatch.rotation=Quaternion.LookRotation((_rig.transform.position-_camera.transform.position).normalized);}
-            if(_bezel){_bezel.gameObject.SetActive(_age>=0||_stored>0);_bezel.position=Pocket+(_rig.transform.position-_camera.transform.position).normalized*.015f;_bezel.rotation=_hatch?_hatch.rotation:Quaternion.identity;}
-            if(_liner){_liner.gameObject.SetActive(_age>=0&&open>.02f);_liner.position=Pocket+(_rig.transform.position-_camera.transform.position).normalized*.018f;_liner.rotation=_hatch.rotation;}
-            if(_indicator){_indicator.gameObject.SetActive(_stored>0&&(_age<0||_age>.74f));_indicator.position=Pocket+_camera.transform.right*.10f+Vector3.up*.015f;}
+            if(_hatch){_hatch.gameObject.SetActive(true);var pose=_rig.Body.rotation*_pocketRotation;_hatch.rotation=pose*Quaternion.Euler(-open*88,0,0);_hatch.position=Pocket+pose*new Vector3(0,-.055f,0)-_hatch.rotation*new Vector3(0,-.055f,0);}
+            if(_bezel){_bezel.gameObject.SetActive(true);_bezel.position=Pocket-PocketNormal*.008f;_bezel.rotation=_rig.Body.rotation*_pocketRotation;}
+            if(_liner){_liner.gameObject.SetActive(_age>=0&&open>.02f);_liner.position=Pocket-PocketNormal*.012f;_liner.rotation=_rig.Body.rotation*_pocketRotation;}
+            if(_indicator){_indicator.gameObject.SetActive(_stored>0&&(_age<0||_age>.74f));_indicator.position=Pocket+PocketNormal*.008f+Vector3.up*.025f;}
             if(_water>=0){_water+=dt;float p=Mathf.Sin(Mathf.PI*Mathf.Clamp01(_water/.45f));if(_rig.Body)_rig.Body.rotation=Quaternion.AngleAxis(p*7,_camera.transform.right)*_rig.Body.rotation;if(_water>.45f)_water=-1;}
             if(_shake>=0){_shake+=dt;float p=Mathf.Sin(_shake*24)*Mathf.Sin(Mathf.PI*Mathf.Clamp01(_shake/.5f))*3;if(_rig.Body)_rig.Body.rotation=Quaternion.AngleAxis(p,_camera.transform.forward)*_rig.Body.rotation;if(_shake>.5f)_shake=-1;}
         }

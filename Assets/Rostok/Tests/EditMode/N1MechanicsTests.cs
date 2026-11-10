@@ -12,6 +12,6 @@ namespace Rostok.Tests {
     sim.Step(processor.Step(new SignalFrame(ch==1?amplitude:0,ch==2?amplitude:0),.02f),.02f);
     if(i>5&&sim.CurrentMode==RostokMode.Flight)break;
    }Assert.That(sim.CurrentMode,Is.EqualTo(RostokMode.Flight));}}
-  [TestCase(DifficultyLevel.Gentle)][TestCase(DifficultyLevel.Normal)][TestCase(DifficultyLevel.Precise)]public void FinalFlowerCannotDeadlockOnIdleRegardlessOfActionThree(DifficultyLevel difficulty){foreach(bool action3 in new[]{true,false}){var sim=M5Signals.Station(3);sim.Spec.Difficulty=difficulty;sim.Spec.Action3Available=action3;M5Signals.Feed(sim,ControlState.Rest,6.02f);Assert.That(sim.StationReminderVisible,Is.True);M5Signals.Feed(sim,ControlState.Rest,19);Assert.That(sim.Finished,Is.True);Assert.That(sim.Result.AssistedStations,Is.EqualTo(1));Assert.That(sim.Result.Stars,Is.EqualTo(1));}}
+  [TestCase(DifficultyLevel.Gentle)][TestCase(DifficultyLevel.Normal)][TestCase(DifficultyLevel.Precise)]public void FinalFlowerCannotDeadlockOnIdleRegardlessOfActionThree(DifficultyLevel difficulty){foreach(bool action3 in new[]{true,false}){var sim=M5Signals.Station(3);sim.Spec.Difficulty=difficulty;sim.Spec.Action3Available=action3;M5Signals.Feed(sim,ControlState.Rest,6.02f);Assert.That(sim.StationReminderVisible,Is.True);M5Signals.Feed(sim,ControlState.Rest,22);Assert.That(sim.Finished,Is.True);Assert.That(sim.Result.AssistedStations,Is.EqualTo(1));Assert.That(sim.Result.Stars,Is.EqualTo(1));}}
  }
 }

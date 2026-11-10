@@ -12,7 +12,7 @@ namespace Rostok.UI
         public void Notify(string text, string icon = null, float seconds = 2.4f, float progress = -1f, bool coActivation = false)
         {
             if (_toast == null) return;
-            _toast.text = text; _toast.style.visibility = Visibility.Visible;
+            _toast.enableRichText=true;_toast.text = text; _toast.style.visibility = Visibility.Visible;
             _toast.EnableInClassList("toast--lilac", coActivation); _toast.AddToClassList("toast--visible");
             _toastUntil = Time.unscaledTime + seconds; NotificationProgress = progress;
             if (_noticeIcon == null) {

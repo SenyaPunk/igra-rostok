@@ -32,7 +32,7 @@ namespace Rostok.Gameplay.Levels
                     safe&=ForegroundSafe(framing);
                 }
                 Verify(id+" sweep avoids live bounds and UI",safe,"80 route samples; protected="+framing.ProtectedRectCount);
-                Verify(id+" rare framing with clear gaps",visibleFrames>0&&emptyFrames>0&&peak<=2,"visible="+visibleFrames+", clear="+emptyFrames+", max="+peak);
+                Verify(id+" rare framing with clear gaps",visibleFrames>0&&visibleFrames<=56&&emptyFrames>0&&peak<=2,"visible="+visibleFrames+", clear="+emptyFrames+", max="+peak);
                 if(first<0)throw new InvalidOperationException("No visible framing in "+id);
                 ResetForegroundFlightAt(first);yield return Settle();framing.Refresh(1);
                 if(perf)
@@ -60,6 +60,10 @@ namespace Rostok.Gameplay.Levels
                 }
                 framing.Suppressed=true;framing.Refresh(1);yield return ShotFile(id+"_01_before","same moment / framing off");
                 framing.Suppressed=false;framing.Refresh(1);yield return null;framing.Refresh(1);Debug.Log("[N3ForegroundVisible] "+id+": count="+framing.VisibleCount+", area="+framing.VisibleCoverage+", opacity="+framing.Opacity);Verify(id+" selected after frame visibly framed",framing.VisibleCount>0,"visible="+framing.VisibleCount+", area="+framing.VisibleCoverage);yield return ShotFile(id+"_02_after","same moment / blurred foreground; selected maximum safe coverage="+bestArea);
+                RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.Economy);yield return null;yield return null;framing.Refresh(1);
+                Verify(id+" Economy foreground visible and safe",framing.VisibleCount>0&&ForegroundSafe(framing),"visible="+framing.VisibleCount+", area="+framing.VisibleCoverage);
+                yield return ShotFile(id+"_economy_visible","same safe framing in Economy / Gaussian disabled");
+                RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);yield return null;
                 for(int frame=0;frame<6;frame++)
                 {
                     ResetForegroundFlightAt(first+(frame-2)*1.45f);yield return Settle();framing.Refresh(1);

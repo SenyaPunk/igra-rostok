@@ -58,7 +58,7 @@ namespace Rostok.Core.Meta
             var monitor = WithBaseline();
             Recent(monitor, 0.6f);
             Assert.That(monitor.Current, Is.EqualTo(FatigueLevel.Mild));
-            Assert.That(monitor.Advice, Is.EqualTo("Можно отдохнуть"));
+            Assert.That(monitor.Advice, Is.Empty);
         }
 
         [Test]

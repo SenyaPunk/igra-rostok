@@ -14,7 +14,7 @@ namespace Rostok.Gameplay
             if(TargetMarker) for(int i=0;i<TutorialBandFlight.RingCount;i++) {
                 var ring=Instantiate(TargetMarker.gameObject,TargetMarker.parent);
                 ring.name="Strength ring "+(i+1);
-                ring.transform.position=WorldPoint(_strengthStartX+(i+1)*TutorialBandFlight.RingSpacing,StationY);
+                ring.transform.position=WorldPoint(_strengthStartX+(i+1)*TutorialBandFlight.RingSpacing,StationY+TutorialBandFlight.RingHeight(i));
                 ring.SetActive(true);_strengthRings.Add(ring);
             }
             ShowStrengthRing();
@@ -23,14 +23,14 @@ namespace Rostok.Gameplay
         {
             var band=_tutorial.StrengthFlight;var l=_tutorial.Current;
             l.Instruction=ControlTerms.HoldBand(band.Channel==ControlState.Up?1:2);
-            _caption.UpdateAction($"Сила · кольцо {band.RingIndex+1} из 3",l.Instruction,band.Channel==ControlState.Up?1:2);
+            _caption.UpdateAction($"Сила · кольцо {band.RingIndex+1} из {TutorialBandFlight.RingCount}",l.Instruction,band.Channel==ControlState.Up?1:2);
             _ui.Gauges.SetBand(band.Channel,band.BandMin,band.BandMax);
             _ui.Gauges.ShowTouchSlide(band.Channel);
         }
         void MoveStrengthFlight(float dt)
         {
             var band=_tutorial.StrengthFlight;
-            _flight.Teleport(_strengthStartX+band.Distance,Mathf.MoveTowards(_flight.Y,StationY,dt*1.4f));
+            _flight.Teleport(_strengthStartX+band.Distance,StationY+band.Height);
             for(int i=0;i<_strengthRings.Count;i++) if(i<band.RingsPassed&&_strengthRings[i]) _strengthRings[i].SetActive(false);
         }
     }

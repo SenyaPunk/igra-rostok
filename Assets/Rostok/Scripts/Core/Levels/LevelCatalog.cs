@@ -30,8 +30,7 @@ namespace Rostok.Core.Levels
             ArrangeRoomRhythm(spec);
             spec.CalmStartX = id == "seed-hall" ? 45f : id == "water-channels" ? 48.2f : 64f;
             spec.CalmEndX = spec.CalmStartX + profile.ForwardSpeed * .8f * 4f;
-            spec.TailwindStartX = id == "seed-hall" ? 20.5f : id == "water-channels" ? 26f : 23.5f;
-            spec.TailwindEndX = spec.TailwindStartX + 3f;
+            spec.TailwindStartX = spec.TailwindEndX = 0f;
             FlattenCapsuleApproaches(spec);
             ConfigureStations(spec);
             if (id == "seed-hall")
@@ -87,7 +86,7 @@ namespace Rostok.Core.Levels
                 new[] { "seed", "gate", "seed", "gate", "seed", "flower", "flower", "flower", "final" };
             float[] positions = s.Id == "seed-hall" ? new[] { 8f, 18f, 26f, 34f, 38.5f, 43f, 58f, 66f, 74f } :
                 s.Id == "water-channels" ? new[] { 8f, 16f, 24f, 32f, 40f, 48f, 56f, 64f, 72f } :
-                new[] { 8f, 21f, 31f, 40f, 45f, 52f, 57f, 62f, 77.5f };
+                new[] { 8f, 21f, 31f, 40f, 45f, 52f, 57f, 62f, 77.4f };
             for (int i = 0; i < items.Length; i++)
             {
                 float x = positions[i];

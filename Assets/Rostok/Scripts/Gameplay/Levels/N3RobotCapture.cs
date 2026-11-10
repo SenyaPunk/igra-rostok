@@ -9,6 +9,7 @@ using Rostok.Runtime;
 using Rostok.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityEngine.SceneManagement;
 
 namespace Rostok.Gameplay.Levels
 {
@@ -32,13 +33,16 @@ namespace Rostok.Gameplay.Levels
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Bootstrap()
         {
-            var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokN3RobotCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3StaticCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3EconomyPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3CrackCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3ModelsCompareCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3WateringForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3FinalFlowerCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3PlantingCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3AtmosphereCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3PickupCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3LampsCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3DepthCapture");if(i<0||i+1>=args.Length)return;
+            var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-rostokN3RobotCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3StaticCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3EconomyPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3CrackCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3ForegroundPerf");if(i<0)i=Array.IndexOf(args,"-rostokN3ModelsCompareCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3WateringForegroundCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3FinalFlowerCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3PlantingCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3AtmosphereCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3PickupCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3LampsCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3DepthCapture");if(i<0)i=Array.IndexOf(args,"-rostokN3LastGatesCapture");if(i<0||i+1>=args.Length)return;
             UiRoot.ForceTouch=true;LevelSession.ShowSelection=false;LevelSession.SelectedId="seed-hall";
             var go=new GameObject("N3 robot inspection");DontDestroyOnLoad(go);go.AddComponent<N3RobotCapture>()._folder=args[i+1];
         }
         IEnumerator Start()
         {
-            Directory.CreateDirectory(_folder);yield return new WaitForSecondsRealtime(3);
+            Directory.CreateDirectory(_folder);
+            // Explicit art inspection can run from the release player's menu scene too.
+            if(!FindFirstObjectByType<LevelController>()){SceneManager.LoadScene("Level");yield return null;}
+            yield return new WaitForSecondsRealtime(3);
             var controller=FindFirstObjectByType<LevelController>();
             if(!controller){Fail("Level controller missing");yield break;}
             controller.enabled=false;_controller=controller;_world=controller.World;_ui=controller.GetComponent<UiRoot>();_runtimeFov=_world.SceneCamera.fieldOfView;
@@ -60,6 +64,7 @@ namespace Rostok.Gameplay.Levels
         }
         IEnumerator Run()
         {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3LastGatesCapture")>=0){yield return LastGatesInspection();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3ModelsCompareCapture")>=0){_manifest.method="Current final assemblies and kit references, shared studio light and camera; diagnostic only.";yield return Comparisons();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3WateringForegroundCapture")>=0){yield return WateringForegroundInspection();yield break;}
             if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokN3FinalFlowerCapture")>=0){yield return FinalFlowerInspection();yield break;}

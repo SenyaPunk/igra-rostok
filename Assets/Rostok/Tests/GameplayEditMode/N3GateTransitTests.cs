@@ -73,7 +73,7 @@ namespace Rostok.Tests
         public void ClosedGatePhysicallyCoversCentrelineAndOpenGateRetractsEverySectionIntoCassette()
         {
             Invoke("MakeGate",10f,3.9f,1.4f);
-            _robot.transform.position=_world.GatePassCenter(0)+Vector3.right*.88f;
+            _robot.transform.position=_world.GatePassCenter(0);
             Bounds robot=EnabledBounds(_robot.transform);
             Assert.That(FirstIntersection(_world.GateAssemblyRoot(0),robot),Is.Not.Null,"Closed shutter must occupy the passage.");
             _world.ArtPreviewGate(0,1f,true,1f);
@@ -86,20 +86,20 @@ namespace Rostok.Tests
         [TestCase(2.4f)]
         [TestCase(3.9f)]
         [TestCase(5.4f)]
-        public void RearShutterGrooveNeverIntersectsPortalAtAnyLift(float y)
+        public void ShutterStaysInPortalPlaneWithoutIntersectingStoneAtAnyLift(float y)
         {
             Invoke("MakeGate",10f,y,1.4f);
             var gate=_world.GateAssemblyRoot(0);
             var portal=gate.Find("Портал: плоскость YZ, проход вдоль X");
-            float rear=ArtFixtureGeometry.Bounds(portal).max.x;
+            var shutter=gate.Find("Секционная подъемная створка");
+            Assert.That(shutter.localPosition.x,Is.EqualTo(portal.localPosition.x).Within(.001f),"Shutter must run in the portal grooves.");
             foreach(float progress in new[]{0f,.6f,.75f,.9f,1f})
             {
                 _world.ArtPreviewGate(0,progress,progress>=1f,1f);
-                foreach(var renderer in gate.GetComponentsInChildren<MeshRenderer>())
+                foreach(var renderer in shutter.GetComponentsInChildren<MeshRenderer>())
                 {
-                    string name=renderer.name;
-                    if(!name.Contains("ламел")&&!name.Contains("кассет")&&!name.Contains("направляющ"))continue;
-                    Assert.That(renderer.bounds.min.x-rear,Is.GreaterThan(.015f),name+" touches the stone portal at progress="+progress);
+                    var bounds=renderer.bounds;
+                    Assert.That(FirstIntersection(portal,bounds),Is.Null,renderer.name+" intersects the stone at progress="+progress);
                 }
             }
         }

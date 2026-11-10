@@ -129,19 +129,23 @@ namespace Rostok.Gameplay.Levels
             Bounds lidBounds=new Bounds();bool first=true;
             foreach(var vertex in upper.vertices)
             {var point=caps.transform.TransformPoint(vertex);if(first){lidBounds=new Bounds(point,Vector3.zero);first=false;}else lidBounds.Encapsulate(point);}
-            var pivot=new GameObject("Шарнир крышки на заднем ободе банки").transform;pivot.SetParent(jar,false);
-            pivot.position=new Vector3(lidBounds.center.x,lidBounds.min.y+.012f,lidBounds.max.z-.012f);
+            var pivot=new GameObject("Шарнир крышки на боковом ободе банки").transform;pivot.SetParent(jar,false);
+            pivot.position=new Vector3(lidBounds.max.x-.012f,lidBounds.min.y+.012f,lidBounds.center.z);
             pivot.rotation=Quaternion.identity;
             var lid=new GameObject("Крышка из той же банки",typeof(MeshFilter),typeof(MeshRenderer));lid.transform.SetParent(caps.transform.parent,false);
             lid.transform.localPosition=caps.transform.localPosition;lid.transform.localRotation=caps.transform.localRotation;lid.transform.localScale=caps.transform.localScale;
             lid.GetComponent<MeshFilter>().sharedMesh=upper;lid.GetComponent<MeshRenderer>().sharedMaterials=caps.sharedMaterials;lid.transform.SetParent(pivot,true);
             float width=lidBounds.size.x*.28f,radius=Mathf.Max(.012f,lidBounds.size.x*.035f);
-            var hingePath=new List<Vector3>{jar.InverseTransformPoint(pivot.position-Vector3.right*width),jar.InverseTransformPoint(pivot.position+Vector3.right*width)};
+            var hingePath=new List<Vector3>{jar.InverseTransformPoint(pivot.position-Vector3.forward*width),jar.InverseTransformPoint(pivot.position+Vector3.forward*width)};
             ArtTube("Латунная петля на ободе: крышка не отрывается",jar,hingePath,radius/Mathf.Max(.001f,jar.lossyScale.x),caps.sharedMaterial);
             var rimPath=new List<Vector3>();
             for(int i=0;i<=32;i++)
             {float angle=i*Mathf.PI*2/32;var point=new Vector3(lidBounds.center.x+Mathf.Cos(angle)*lidBounds.size.x*.47f,lidBounds.min.y,lidBounds.center.z+Mathf.Sin(angle)*lidBounds.size.z*.47f);rimPath.Add(jar.InverseTransformPoint(point));}
             ArtTube("Неподвижный латунный обод открытой банки",jar,rimPath,radius*.65f/Mathf.Max(.001f,jar.lossyScale.x),caps.sharedMaterial);
+            // Small curved handle follows the lid; its edge remains readable on a phone.
+            var handle=new List<Vector3>();
+            for(int i=0;i<=12;i++){float t=i/12f;handle.Add(pivot.InverseTransformPoint(new Vector3(lidBounds.center.x+(t-.5f)*lidBounds.size.x*.30f,lidBounds.max.y+Mathf.Sin(t*Mathf.PI)*lidBounds.size.x*.12f,lidBounds.center.z)));}
+            ArtTube("Тонкая ручка крышки",pivot,handle,radius*.55f/Mathf.Max(.001f,pivot.lossyScale.x),caps.sharedMaterial);
             return pivot;
         }
         Mesh CapsuleMeshPart(Mesh source,List<int> indices,string name)
@@ -250,7 +254,7 @@ namespace Rostok.Gameplay.Levels
             {
                 bool empty=art.State==CapsuleVisualState.Taken||(art.State==CapsuleVisualState.Absorbing);
                 art.EmptyJar.gameObject.SetActive(empty);
-                if(art.Lid)art.Lid.localRotation=art.LidClosedRotation*Quaternion.AngleAxis(Mathf.SmoothStep(0,112f,Mathf.Clamp01(art.Age/.35f)),Vector3.right);
+                if(art.Lid)art.Lid.localRotation=art.LidClosedRotation*Quaternion.AngleAxis(Mathf.SmoothStep(0,-112f,Mathf.Clamp01(art.Age/.35f)),Vector3.forward);
             }
             if(art.State==CapsuleVisualState.Ready)
             {

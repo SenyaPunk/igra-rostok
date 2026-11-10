@@ -161,7 +161,8 @@ namespace Rostok.Core
         static ControlTerms _current=Emg;
         public static bool GaugeMirrored;
         public static string GaugeSide(int channel) => (channel==1)^GaugeMirrored?"левую":"правую";
-        public static string HoldBand(int channel) => "Держи "+GaugeSide(channel)+" колбу в светлой полосе";
+        public static string HoldBand(int channel) => "Держи уровень "+(GaugeSide(channel)=="правую"?"правой":"левой")+" колбы в светлой полосе";
+        public static string ReleaseHand => "Отпусти руку";
         public static ControlTerms Current { get {
             if(!GaugeMirrored)return _current;
             if(Mirrored.TryGetValue(_current,out var saved))return saved;
@@ -202,7 +203,7 @@ namespace Rostok.Core
                 t.MenuHint="Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.";
                 t.EditHint="Левая колба прибавляет, правая убавляет. Подержи, чтобы сохранить.";
                 t.DocumentHint="Левая колба листает вверх, правая — вниз";
-                t.PauseText="Можно отдохнуть. Выбери «Продолжить», когда захочешь лететь дальше.";
+                t.PauseText="Выбери «Продолжить», когда захочешь лететь дальше.";
                 t.GaugeUp="вверх";t.GaugeDown="вниз";
                 t.CalibrationNavigation="Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.";
                 t.CalibrationSteps=pattern?new[]{"Верни кисть в нейтраль","Разогни кисть","Согни кисть"}:new[]{"Расслабь руку","Напряги мышцу левой колбы","Напряги мышцу правой колбы"};
@@ -217,7 +218,7 @@ namespace Rostok.Core
                         Instruction=pattern?"Согни кисть: Росток опустится к кольцу":"Напряги мышцу правой колбы: Росток опустится",
                         Hint="Опусти Ростка до нижнего кольца",Praise="Росток долетел до нижнего кольца"},
                     new Lesson{Id="band",Kind=LessonKind.StrengthFlight,Channel=ControlState.Up,Title="Сила",HoldSeconds=2f,
-                        Instruction="Держи подсвеченную колбу в светлой полосе",Hint="Если уровень выше полосы, ослабь сигнал",TouchHint="Прижми подсвеченную колбу пальцем повыше",Praise="Росток пролетел три кольца"},
+                        Instruction="Держи подсвеченную колбу в светлой полосе",Hint="Если уровень выше полосы, ослабь сигнал",TouchHint="Прижми подсвеченную колбу пальцем повыше",Praise="Росток пролетел четыре кольца"},
                     new Lesson{Id="both",Kind=t==Pattern2?LessonKind.HoldRest:LessonKind.CoActivationDemo,Title="Пауза",HoldSeconds=2f,
                         Instruction=t==Pattern2?"Коснись кнопки «Пауза», чтобы отдохнуть":pattern?"Поверни кисть на 2 секунды: откроется пауза":"Напряги обе мышцы на 2 секунды: откроется пауза",
                         Hint=t==Pattern2?"Кнопка «Пауза» находится внизу экрана":"Подержи обе колбы, чтобы открыть паузу",TouchHint=t==Pattern2?"Коснись кнопки «Пауза»":"Прижми обе колбы двумя пальцами",Praise="Так можно остановить занятие и отдохнуть"},

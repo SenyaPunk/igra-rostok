@@ -2,7 +2,7 @@
 
 [К оглавлению](../README.md)
 
-Мы собрали сведения из файлов [`Assets/Rostok/Credits/`](../Assets/Rostok/Credits). Сведения ниже описывают включённые ресурсы; общей лицензии на весь код и авторскую графику в репозитории не объявлено. CC0 для звука не распространяется автоматически на остальные файлы проекта.
+Источники и условия использования взяты из файлов [`Assets/Rostok/Credits/`](../Assets/Rostok/Credits). Сведения ниже описывают включённые ресурсы; общей лицензии на весь код и авторскую графику в репозитории не объявлено. CC0 для звука не распространяется автоматически на остальные файлы проекта.
 
 ## Шрифты
 
@@ -30,7 +30,7 @@
 
 В `Assets/Rostok/Resources/Audio/SFX/` включены 11 эффектов из Interface Sounds: `ui_move`, `ui_confirm`, `ui_back`, `ui_toggle`, `ui_tick`, `seed_pickup`, `lesson_step`, `deliver_success`, `coactivation_warn`, `wall_bump`, `level_open` — все с расширением `.ogg`.
 
-Автор — **Kenney**. Оригинальные имена, обработка и источник указаны в [Audio-CREDITS.md](../Assets/Rostok/Credits/Audio-CREDITS.md). Оригинал лицензии архива: [Kenney-Interface-Sounds-LICENSE.txt](../Assets/Rostok/Credits/Kenney-Interface-Sounds-LICENSE.txt), CC0. Страница комплекта: [Interface Sounds](https://opengameart.org/content/interface-sounds).
+Автор — Kenney. Оригинальные имена, обработка и источник указаны в [Audio-CREDITS.md](../Assets/Rostok/Credits/Audio-CREDITS.md). Оригинал лицензии архива: [Kenney-Interface-Sounds-LICENSE.txt](../Assets/Rostok/Credits/Kenney-Interface-Sounds-LICENSE.txt), CC0. Страница комплекта: [Interface Sounds](https://opengameart.org/content/interface-sounds).
 
 ## Собственные звуки — CC0 1.0
 
@@ -41,6 +41,8 @@
 ## Модели, окружение и изображения
 
 [Credits/README.md](../Assets/Rostok/Credits/README.md) фиксирует происхождение: модели, растения, окружение, UI-текстуры и рендер робота переданы в исходном комплекте Ростка. В проекте оставлены используемые оптимизированные GLB; Blender/FBX-оригиналы находятся вне репозитория. Иконка `Assets/Rostok/Art/UI/AppIcon.png` — квадратный фрагмент рендера робота, 1024×1024.
+
+Векторные схемы уроков, предметных подсказок и финала находятся в `Assets/Rostok/Art/Vector/`: SVG-слои и `scene.json` с анимацией. Сведений об отдельной публичной лицензии на этот набор в Credits нет.
 
 Каталоги и метаданные ресурсов:
 
@@ -53,4 +55,4 @@
 
 ## Где лежат исходные подтверждения звука
 
-В Credits сохранены тексты лицензий, атрибуция, параметры обработки, размеры и контрольные суммы **19** аудиофайлов: 3 музыкальных, 11 Kenney, 5 процедурных. Внешний исходный комплект `rostok-game-assets/_src/audio/` хранит HTML страниц с лицензиями и автором, исходный ZIP, исходные OGG и процедурные WAV. Пути `_src/...` внутри JSON считаются от корня внешнего комплекта, а не от `Assets/Rostok/Credits/`.
+В Credits сохранены тексты лицензий, атрибуция, параметры обработки, размеры и контрольные суммы 19 аудиофайлов: 3 музыкальных, 11 Kenney, 5 процедурных. Внешний исходный комплект `rostok-game-assets/_src/audio/` хранит HTML страниц с лицензиями и автором, исходный ZIP, исходные OGG и процедурные WAV. Пути `_src/...` внутри JSON считаются от корня внешнего комплекта, а не от `Assets/Rostok/Credits/`.

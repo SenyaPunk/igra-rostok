@@ -41,6 +41,8 @@ namespace Rostok.Core.Levels
         float StationHelp => Math.Max(0f, StationAge - 8f) * .055f;
         public bool StationLeaveOffered => ActiveForceChannel>0 && StationAge>=20f && !FinaleStarted;
         public bool AwaitingRelease => _releaseActive;
+        public float ReleaseAge => _releaseAge;
+        public int LastCompletedChannel { get; private set; }
         bool _releaseActive, _releaseClean;
         public bool CleanRelease => _releaseActive&&_releaseClean;
         float _releaseAge, _releaseY, _releaseRamp;
@@ -107,6 +109,11 @@ namespace Rostok.Core.Levels
         public const int FinaleStageCount = 3;
         public int FinaleStagesCompleted { get; private set; }
         public int FinaleStageIndex => Math.Min(FinaleStageCount - 1, FinaleStagesCompleted);
+        public const float FinaleTravelSeconds=.9f;
+        float _finaleTravelAge;
+        public float FinaleTravelProgress => MathUtil.Clamp01(_finaleTravelAge/FinaleTravelSeconds);
+        public bool FinaleReadyToWater => !FinaleStarted || FinaleTravelProgress>=1f;
+        public static (float x,float y) FinaleSide(int stage) => stage==0?(-1.9f,1f):stage==1?(1.9f,.35f):(0f,2.2f);
         public float FinaleStageProgress => FinaleStarted && !_finaleCompleted ? ForceProgress : _finaleCompleted ? 1f : 0f;
         public float FinaleProgress => FinaleStagesCompleted / (float)FinaleStageCount;
         public event Action<int> FinaleStageCompleted;
@@ -116,7 +123,7 @@ namespace Rostok.Core.Levels
             float middle = FinaleStageIndex == 0 ? .40f : FinaleStageIndex == 1 ? .65f : .50f;
             float width = Spec.Difficulty == DifficultyLevel.Gentle ? .34f : Spec.Difficulty == DifficultyLevel.Precise ? .18f : .26f;
             _stationMin = middle - width * .5f; _stationMax = middle + width * .5f;
-            _stationProgress = 0f; _stationAttempted=false;
+            _stationProgress = 0f; _stationAttempted=false;_finaleTravelAge=0f;
         }
         public event Action FinaleCompleted;
         public int CurrentCommandIndex { get; private set; }
@@ -200,6 +207,7 @@ namespace Rostok.Core.Levels
             if(CurrentMode==RostokMode.Flight && !_releaseActive) TryAutomaticDock();
             bool stationed=CurrentMode!=RostokMode.Flight;
             if(stationed) {
+                _finaleTravelAge+=dt;
                 StationAge+=dt; StationIdleSeconds = signal.State == ControlState.Rest ? StationIdleSeconds + dt : 0f;
                 if(CurrentMode==RostokMode.Gate) UpdateGateDock(dt);else UpdateStationDock(dt);
                 if(StationCycleComplete && (CurrentMode==RostokMode.Gate ? GateDocked : StationDocked)) UpdateStation(signal,dt);
@@ -261,6 +269,7 @@ namespace Rostok.Core.Levels
 
         void UpdateStation(ProcessedSignal signal,float dt)
         {
+            if(FinaleStarted&&!FinaleReadyToWater)return;
             float force=ActiveForceChannel==1?signal.Intensity1:signal.Intensity2;
             bool valid=signal.State==(_stationChannel==1?ControlState.Up:ControlState.Down) && force>=ForceBandMin && force<=ForceBandMax;
             if(valid) {StationIdleSeconds=0f;_stationAttempted=true;_stationProgress+=dt;}
@@ -309,7 +318,7 @@ namespace Rostok.Core.Levels
                 }
                 NearbyFlowerIndex=-1;
             }
-            SetMode(RostokMode.Flight);_stationChannel=0; if(!_finaleCompleted)BeginRelease(LastStationClean);
+            LastCompletedChannel=_stationChannel;SetMode(RostokMode.Flight);_stationChannel=0; if(!_finaleCompleted)BeginRelease(LastStationClean);
         }
 
         void ToggleMode()

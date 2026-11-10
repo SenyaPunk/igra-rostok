@@ -9,11 +9,11 @@ namespace Rostok.Gameplay.Levels
     {
         sealed class Sprout
         {
-            public Transform Root;public Vector3 Scale;public float Age=-1;public Quaternion Rotation;
+            public Transform Root,Hole;public Vector3 Scale;public float Age=-1;public Quaternion Rotation;
             public Mesh Leaf;public Vector3[] Open,Closed,Working;
         }
         readonly List<Sprout> _sprouts=new List<Sprout>();
-        Transform _target;Renderer _soil;GameObject _template;Color _soilColor;float _wet;
+        Transform _target;Renderer _soil;GameObject _template;Color _soilColor;float _wet;ParticleSystem _dust;
         public Transform Target=>_target;
         public int LandedCount{get;private set;}
         public void Configure(Transform target,Renderer soil,GameObject template)
@@ -44,6 +44,12 @@ namespace Rostok.Gameplay.Levels
                         sprout.Closed[v]=new Vector3(bounds.center.x+delta.x*.10f,point.y+new Vector2(delta.x,delta.z).magnitude*.65f,bounds.center.z+delta.z*.10f);
                     }
                 }
+                var hole=new GameObject("Лунка в земле",typeof(MeshFilter),typeof(MeshRenderer));hole.transform.SetParent(transform,false);hole.transform.position=Landing(i,count)+Vector3.up*.002f;
+                var meshHole=new Mesh{name="Небольшая лунка"};var verts=new Vector3[17];var triangles=new int[48];
+                for(int v=0;v<16;v++){float a=v*Mathf.PI/8;verts[v+1]=new Vector3(Mathf.Cos(a)*.045f,0,Mathf.Sin(a)*.045f);triangles[v*3]=0;triangles[v*3+1]=(v+1)%16+1;triangles[v*3+2]=v+1;}
+                meshHole.vertices=verts;meshHole.triangles=triangles;meshHole.RecalculateNormals();hole.GetComponent<MeshFilter>().sharedMesh=meshHole;
+                var hr=hole.GetComponent<MeshRenderer>();hr.sharedMaterial=_soil?_soil.sharedMaterial:null;hr.shadowCastingMode=ShadowCastingMode.Off;
+                var hb=new MaterialPropertyBlock();var hc=_soilColor*.5f;hb.SetColor("_BaseColor",hc);hb.SetColor("baseColorFactor",hc);hb.SetColor("_BaseColorFactor",hc);hr.SetPropertyBlock(hb);sprout.Hole=hole.transform;
                 root.gameObject.SetActive(false);_sprouts.Add(sprout);
             }
         }
@@ -59,7 +65,7 @@ namespace Rostok.Gameplay.Levels
         public void Land(int index)
         {
             if(index<0||index>=_sprouts.Count||_sprouts[index].Age>=0)return;
-            var sprout=_sprouts[index];sprout.Age=0;sprout.Root.gameObject.SetActive(true);sprout.Root.localScale=sprout.Scale*.001f;LandedCount++;
+            var sprout=_sprouts[index];sprout.Age=0;Dust(sprout.Root.position);sprout.Root.gameObject.SetActive(true);sprout.Root.localScale=sprout.Scale*.001f;LandedCount++;
         }
         public void Advance(float dt)
         {
@@ -72,8 +78,9 @@ namespace Rostok.Gameplay.Levels
             foreach(var sprout in _sprouts)
             {
                 if(sprout.Age<0||!sprout.Root)continue;sprout.Age+=dt;
-                float p=Mathf.Clamp01(sprout.Age/.58f),grow=Mathf.SmoothStep(0,1,p);
-                float settle=Mathf.Sin(p*Mathf.PI)*.10f;
+                if(sprout.Hole)sprout.Hole.localScale=Vector3.one*(1-Mathf.SmoothStep(0,1,Mathf.Clamp01(sprout.Age/.22f)));
+                float p=Mathf.Clamp01((sprout.Age-.16f)/.64f),grow=Mathf.SmoothStep(0,1,p);
+                float settle=Mathf.Sin(p*Mathf.PI)*.025f;
                 sprout.Root.localScale=sprout.Scale*Mathf.Max(.001f,grow+settle);
                 sprout.Root.localRotation=sprout.Rotation*Quaternion.Euler(0,0,Mathf.Sin(sprout.Age*5.2f)*Mathf.Exp(-sprout.Age*1.2f)*3f);
                 if(sprout.Leaf&&p<1)
@@ -85,7 +92,19 @@ namespace Rostok.Gameplay.Levels
                 else if(sprout.Leaf&&sprout.Working!=null){sprout.Leaf.vertices=sprout.Open;sprout.Leaf.RecalculateNormals();sprout.Leaf.RecalculateBounds();sprout.Working=null;}
             }
         }
-        void Clear(){foreach(var sprout in _sprouts){if(sprout.Root)Destroy(sprout.Root.gameObject);if(sprout.Leaf)Destroy(sprout.Leaf);}_sprouts.Clear();}
+        void Dust(Vector3 point)
+        {
+            if(!GardenAtmosphere.EffectsEnabled)return;
+            if(!_dust)
+            {
+                var go=new GameObject("Земля мягко закрывает лунку");go.transform.SetParent(transform,false);_dust=go.AddComponent<ParticleSystem>();
+                var main=_dust.main;main.playOnAwake=false;main.simulationSpace=ParticleSystemSimulationSpace.World;main.startSpeed=0;main.maxParticles=24;
+                var emission=_dust.emission;emission.enabled=false;var shape=_dust.shape;shape.enabled=false;
+                var r=_dust.GetComponent<ParticleSystemRenderer>();r.sharedMaterial=Resources.Load<Material>("Atmosphere/GardenParticles");r.shadowCastingMode=ShadowCastingMode.Off;_dust.Play();
+            }
+            for(int i=0;i<5;i++)_dust.Emit(new ParticleSystem.EmitParams{position=point+Random.insideUnitSphere*.025f,velocity=new Vector3(Random.Range(-.035f,.035f),Random.Range(.025f,.07f),Random.Range(-.025f,.025f)),startSize=.055f,startLifetime=.32f,startColor=new Color(.38f,.28f,.15f,.23f)},1);
+        }
+        void Clear(){foreach(var sprout in _sprouts){if(sprout.Hole){Destroy(sprout.Hole.GetComponent<MeshFilter>().sharedMesh);Destroy(sprout.Hole.gameObject);}if(sprout.Root)Destroy(sprout.Root.gameObject);if(sprout.Leaf)Destroy(sprout.Leaf);}_sprouts.Clear();}
         void OnDestroy()=>Clear();
     }
 }

@@ -11,6 +11,8 @@ namespace Rostok.UI
         public float BandMax { get; private set; }
         public bool IsBand { get; }
         Color _color = Color.white;
+        float _highlight;
+        public void SetHighlight(float value) { _highlight=Mathf.Clamp01(value);MarkDirtyRepaint(); }
 
         public CapsuleGaugeVisual(bool band = false)
         {
@@ -66,7 +68,7 @@ namespace Rostok.UI
                 painter.LineTo(new Vector2(cx + Mathf.Cos(angle) * r, bottom + Mathf.Sin(angle) * r));
             }
             painter.ClosePath();
-            painter.fillColor = IsBand ? new Color(1f, 1f, 1f, .18f) : _color;
+            painter.fillColor = IsBand ? new Color(1f, 1f, .9f, .28f+_highlight*.28f) : _color;
             painter.Fill();
             if (IsBand)
             {

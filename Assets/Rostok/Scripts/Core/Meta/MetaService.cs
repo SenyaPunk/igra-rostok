@@ -273,7 +273,7 @@ namespace Rostok.Core.Meta
                 CompletedMissionIds = new List<string>(_completedMissions),
                 Fatigue = _worstFatigue,
                 FatigueAdvice = _worstFatigue == FatigueLevel.Rest ? "Сделай перерыв, чтобы рука отдохнула."
-                    : _worstFatigue == FatigueLevel.Mild ? "Можно отдохнуть." : ""
+                    : ""
             };
             _current = null;
             _calculatedScore = null;

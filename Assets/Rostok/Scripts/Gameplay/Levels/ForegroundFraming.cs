@@ -34,12 +34,12 @@ namespace Rostok.Gameplay.Levels
         readonly List<Vector3> _vertices=new List<Vector3>();readonly List<Vector2> _uv=new List<Vector2>();readonly List<int> _indices=new List<int>();
         readonly Mesh[] _meshes=new Mesh[2];readonly MeshRenderer[] _renderers=new MeshRenderer[2];
         readonly List<VisualElement> _ui=new List<VisualElement>();
-        Renderer[] _mechanics;LevelController _controller;LevelWorldView _world;LevelSpec _spec;DifficultyProfile _profile;
+        Renderer[] _mechanics;LevelController _controller;LevelWorldView _world;LevelSpec _spec;
         Camera _camera;Material _material;float _refreshUi;bool _modal;
 
         public void Configure(LevelWorldView world,LevelSpec spec,DifficultyProfile profile,Transform mechanics)
         {
-            _world=world;_spec=spec;_profile=profile;_camera=world.SceneCamera;
+            _world=world;_spec=spec;_camera=world.SceneCamera;
             _controller=FindFirstObjectByType<LevelController>();
             _mechanics=mechanics.GetComponentsInChildren<Renderer>(true);
             _points.Clear();int count=Mathf.Max(3,Mathf.CeilToInt(spec.Route.Length/14f));
@@ -79,33 +79,36 @@ namespace Rostok.Gameplay.Levels
             int slot=0;
             for(int i=0;i<_points.Count&&slot<2;i++)
             {
+                float passage=Mathf.Abs(_world.Robot.transform.position.x-_world.Point(_points[i],0).x);
+                if(passage>3.2f)continue;
+                float passageAlpha=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.25f,3.2f,passage));
                 float sx=.5f+(_world.Point(_points[i],0).x-_camera.transform.position.x)/width*Parallax;
-                // A narrow post belongs at a side edge. Broad shelf/leaf silhouettes
-                // remain recognisable when only their upper rim enters from below.
-                bool side=i%3==0;
-                int kind=side?3:(_spec.Id=="water-channels"?1:0);
-                float h=side?.40f:.28f;
-                float w=side?.28f:.38f;
-                Rect rect=new Rect(sx-w*.5f,side?-.055f:-.06f,w,h);
+                // Broad shelves or the waterer pass below the play area. A vine is
+                // considered only if that bottom strip has no free rectangle.
+                int kind=_spec.Id=="water-channels"?1:0;
+                const float h=.28f,w=.64f;
+                Rect rect=new Rect(sx-w*.5f,-.06f,w,h);
                 if(rect.xMax<0||rect.xMin>1)continue;
-                var renderer=_renderers[slot];var mesh=_meshes[slot];slot++;
-                BuildTiles(rect,_protected,_tiles,_scratch,side);
+                BuildTiles(rect,_protected,_tiles,_scratch);
                 // Fit the entire baked object inside one free edge rectangle. Mapping a
                 // huge sprite across subtracted holes left only unrecognisable fragments.
-                Rect fit=new Rect();float area=0;float imageAspect=waterers&&kind==1?1.15f:kind==1?2f:1f;
-                foreach(var tile in _tiles)
+                float imageAspect=waterers&&kind==1?1.15f:kind==1?2f:2.1f;
+                Rect fit;float area=FitTile(imageAspect,.18f,out fit);
+                // If floor-level stations consume the bottom strip, a hanging vine can
+                // enter from an upper side edge. It follows the same route/parallax point.
+                if(area==0&&(sx<.22f||sx>.78f))
                 {
-                    bool bottom=tile.yMin<.0001f;bool edge=bottom||tile.xMin<.0001f||tile.xMax>.9999f;if(!edge)continue;
-                    float fh=Mathf.Min(.18f,Mathf.Min(tile.height,tile.width*_camera.aspect/imageAspect));
-                    float fw=fh*imageAspect/_camera.aspect;
-                    if(fh<.09f||fw<.035f)continue;
-                    if(fw*fh>area){area=fw*fh;fit=new Rect(tile.center.x-fw*.5f,tile.yMin,fw,fh);}
+                    kind=2;imageAspect=.72f;
+                    BuildTiles(new Rect(sx-w*.5f,.68f,w,.32f),_protected,_tiles,_scratch,true);
+                    area=FitTile(imageAspect,.32f,out fit);
                 }
-                _tiles.Clear();if(area>0)_tiles.Add(fit);rect=fit;
+                if(area<=0)continue;
+                var renderer=_renderers[slot];var mesh=_meshes[slot];slot++;
+                _tiles.Clear();_tiles.Add(fit);rect=fit;
                 // Actual edge tiles are already subtracted from live robot, station,
                 // corridor and HUD bounds. A large offscreen sprite must not fade as a
                 // whole merely because its invisible middle overlaps an actor.
-                float actorFade=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.09f,.14f,fit.height));
+                float actorFade=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.075f,.115f,fit.height))*passageAlpha;
                 WriteMesh(mesh,rect,kind,actorFade,depth*.48f);
                 renderer.enabled=!hidden&&Opacity>.001f&&actorFade>.001f&&_indices.Count>0;
                 if(renderer.enabled)
@@ -115,6 +118,20 @@ namespace Rostok.Gameplay.Levels
                 }
             }
             while(slot<2)_renderers[slot++].enabled=false;
+        }
+
+        float FitTile(float aspect,float maxHeight,out Rect fit)
+        {
+            fit=new Rect();float area=0;
+            foreach(var tile in _tiles)
+            {
+                bool bottom=tile.yMin<.0001f;bool edge=bottom||tile.xMin<.0001f||tile.xMax>.9999f;if(!edge)continue;
+                float h=Mathf.Min(maxHeight,Mathf.Min(tile.height,tile.width*_camera.aspect/aspect));
+                float w=h*aspect/_camera.aspect;
+                if(h<.085f||w<.035f)continue;
+                if(w*h>area){area=w*h;fit=new Rect(tile.center.x-w*.5f,tile.yMin,w,h);}
+            }
+            return area;
         }
 
         void GatherProtected()
@@ -127,17 +144,18 @@ namespace Rostok.Gameplay.Levels
                 if(!r||!r.enabled||!r.gameObject.activeInHierarchy)continue;
                 var b=r.bounds;
                 // Skip only whole-room atmosphere/ribbons. Stations, moving lids, petals and their rings remain live bounds.
-                if(b.size.x>12f||b.size.sqrMagnitude<.00001f||r.name.Contains("тень")||r.name.Contains("Тень"))continue;
+                if(b.size.x>12f||b.size.sqrMagnitude<.00001f||r.name.Contains("тень")||r.name.Contains("Тень")||r is ParticleSystemRenderer)continue;
                 AddBounds(b,.018f,true);
             }
-            // Protect twice the corridor half-height, whether the route ribbon is currently visible or not.
+            // Project the full live corridor mesh height, including expanded station pockets.
+            // An extra 20cm and viewport margin keep the blurred edge outside its silhouette.
             float depth=_camera.WorldToViewportPoint(_world.Point(0,0)).z;
             var left=_camera.ViewportToWorldPoint(new Vector3(-.05f,.5f,depth));var right=_camera.ViewportToWorldPoint(new Vector3(1.05f,.5f,depth));
             float begin=Mathf.Max(0,left.x-_world.transform.position.x),end=Mathf.Min(_spec.Route.Length,right.x-_world.transform.position.x);
             for(float x=begin;x<end;x+=.65f)
             {
                 float next=Mathf.Min(end,x+.65f),a=_spec.Route.CenterAt(x),b=_spec.Route.CenterAt(next);
-                float radius=_profile.CorridorHalfHeight*2f;
+                float radius=Mathf.Max(_spec.CorridorHalfHeightAt(x),_spec.CorridorHalfHeightAt(next))+.20f;
                 AddBounds(new Bounds(_world.Point((x+next)*.5f,(a+b)*.5f),new Vector3(next-x,Mathf.Abs(a-b)+radius*2,.12f)),.012f,false);
             }
             if(Time.unscaledTime>=_refreshUi||_ui.Count==0)

@@ -484,7 +484,7 @@ namespace Rostok.Gameplay
             var margin = new VisualElement(); margin.AddToClassList("notebook__margin");
             var t = new Label("Пауза"); t.AddToClassList("notebook__title");
             var l = new Label(ControlTerms.Current.PauseText); l.AddToClassList("notebook__lede");
-            _pauseList = new TagList(_ui);
+            _pauseList = new TagList(_ui, true);
             _pauseList.SetBackAction(TogglePause); _pauseList.AddPlay("Продолжить", TogglePause);
             _pauseList.Add("Начать обучение заново", null, () => { Time.timeScale = 1f; SceneManager.LoadScene(SceneManager.GetActiveScene().name); });
             _pauseList.Add("В главное меню", null, () => { Time.timeScale = 1f; SceneManager.LoadScene("MainMenu"); });

@@ -51,7 +51,7 @@ namespace Rostok.Tests
                 Assert.That(ControlTerms.Current.Lessons[1].Title,Is.EqualTo("Вниз"));
                 Assert.That(ControlTerms.Current.CleanAchievementText,Does.Contain("Пройди"));
                 Assert.That(ControlTerms.Current.CoContractionChoices[1],Is.EqualTo("Приоритет правой колбы"));
-                Assert.That(ControlTerms.HoldBand(1),Does.Contain("правую"));
+                Assert.That(ControlTerms.HoldBand(1),Does.Contain("правой"));
             } finally {ControlTerms.Current=original;ControlTerms.GaugeMirrored=mirror;}
         }
         static System.Collections.Generic.IEnumerable<string> AllCopy(ControlTerms terms)

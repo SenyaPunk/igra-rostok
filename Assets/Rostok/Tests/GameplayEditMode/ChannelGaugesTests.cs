@@ -75,7 +75,10 @@ namespace Rostok.Tests
             var second = view.Q<VisualElement>(className: "gauge--down");
             Assert.IsTrue(first.ClassListContains("gauge--force-muted"));
             Assert.IsTrue(second.ClassListContains("gauge--force-active"));
-            Assert.That(second.Q<Label>(className: "gauge__mode").text, Is.EqualTo("Держи в полосе"));
+            Assert.That(second.Q<Label>(className: "gauge__mode").style.display.value, Is.EqualTo(DisplayStyle.None));
+            view.SetReleaseCue(2);
+            Assert.That(second.Q<Label>(className: "gauge__mode").text, Is.EqualTo(ControlTerms.ReleaseHand));
+            view.SetReleaseCue(0);
             view.SetForceContext(0, null);
             Assert.IsFalse(first.ClassListContains("gauge--force-muted"));
             Assert.IsFalse(second.ClassListContains("gauge--force-active"));

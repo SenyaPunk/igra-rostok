@@ -64,6 +64,7 @@ namespace Rostok.Gameplay
         {
             yield return new WaitForSecondsRealtime(1.4f);
             var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-rostokM7Scroll") >= 0) { yield return RunM7Scroll(); yield break; }
             if (Array.IndexOf(args, "-rostokM5Quick") >= 0) { yield return RunM5Quick(); yield break; }
             if (Array.IndexOf(args, "-rostokM5A") >= 0) { yield return RunM5Addendum(); yield break; }
             if (Array.IndexOf(args, "-rostokM5") >= 0) { yield return RunM5(); yield break; }

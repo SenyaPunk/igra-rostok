@@ -210,7 +210,8 @@ namespace Rostok.Tests
         {
             var profile = DifficultyProfile.For(DifficultyLevel.Gentle);
             var tut = new TutorialRunner();
-            var proc = new SignalProcessor(new ChannelSettings());
+            var tutorialSettings=new ChannelSettings();
+            var proc = new SignalProcessor(tutorialSettings);
             float y = 0f;
             const float dt = 1f / 60f;
             tut.Begin(y);
@@ -229,7 +230,10 @@ namespace Rostok.Tests
                     case LessonKind.ReachHeight: raw = System.Math.Abs(tut.TargetY - y) > 0.2f ? (tut.TargetY > y ? new SignalFrame(0.6f, 0) : new SignalFrame(0, 0.6f)) : SignalFrame.Rest; break;
                     case LessonKind.HoldRest: raw = SignalFrame.Rest; break;
                     case LessonKind.CoActivationDemo: raw=lessonClock<2.2f?new SignalFrame(.8f,.8f):SignalFrame.Rest;break;
-                    case LessonKind.StrengthFlight: raw = l.Channel == ControlState.Up ? new SignalFrame(tut.StrengthFlight.BandCenter, 0) : new SignalFrame(0, tut.StrengthFlight.BandCenter); break;
+                    case LessonKind.StrengthFlight:
+                        float off=(l.Channel==ControlState.Up?tutorialSettings.Threshold1:tutorialSettings.Threshold2)-tutorialSettings.Hysteresis;
+                        float amplitude=off+tut.StrengthFlight.BandCenter*(1-off);
+                        raw=l.Channel==ControlState.Up?new SignalFrame(amplitude,0):new SignalFrame(0,amplitude);break;
                     case LessonKind.HoldBand: raw = l.Channel == ControlState.Up ? new SignalFrame((profile.BandMin + profile.BandMax) / 2f, 0) : new SignalFrame(0, (profile.BandMin + profile.BandMax) / 2f); break;
                     case LessonKind.Grip:
                         raw = tut.GripActive ? new SignalFrame(0, .58f) : l.UseHoverEntry ? SignalFrame.Rest

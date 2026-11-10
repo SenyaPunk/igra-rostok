@@ -80,14 +80,14 @@ namespace Rostok.Gameplay.Levels
                 _seeds.Add(go);
             }
             for (int i = 0; !seedHall && i < spec.Anchors.Count; i++) ArtMakeAnchor(spec.Anchors[i].X, spec.Anchors[i].Y);
-            for (int i = 0; i < spec.Sluices.Count; i++) MakeGate(spec.Sluices[i].X, spec.Route.CenterAt(spec.Sluices[i].X), profile.CorridorHalfHeight);
+            for (int i = 0; i < spec.Sluices.Count; i++) MakeGate(spec.Sluices[i].X, spec.Route.CenterAt(spec.Sluices[i].X), spec.CorridorHalfHeightAt(spec.Sluices[i].X));
             ArtMakeCapsuleStations();
             ArtMakeSprinklers();
             for (int i = 0; i < spec.Flowers.Count; i++)
                 if (i != spec.FinalFlowerIndex) ArtMakeFlower(spec.Flowers[i].X, spec.Flowers[i].Y, i);
             if (!seedHall) ArtMakeGusts();
             ArtMakeWatering();
-            MakeRoomMomentArt();
+            // Striped decorative waterfall removed after owner review.
             BuildUXMarkers();
             QuietBackground();
             if(!Foreground){var framing=new GameObject("Передний план: отдельные точки маршрута");framing.transform.SetParent(transform,false);Foreground=framing.AddComponent<ForegroundFraming>();}
@@ -117,7 +117,7 @@ namespace Rostok.Gameplay.Levels
             ArtSync(sim,dt);
             SyncSceneArt(sim);
             SyncUXMarkers(sim);
-            SyncRoomMomentArt(sim,dt);
+            // No decorative waterfall or proximity spray across the flight path.
         }
 
         void MakeMaterials()

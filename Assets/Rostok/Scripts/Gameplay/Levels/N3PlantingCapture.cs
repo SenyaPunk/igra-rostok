@@ -24,21 +24,25 @@ namespace Rostok.Gameplay.Levels
     if(id=="greenhouse-heart"){yield return ShotFile(id+"_room","unchanged room before finale");continue;}
     var planting=_world.GetComponentInChildren<SeedPlantingPresentation>();if(!planting)throw new InvalidOperationException("Soil receiver missing");
     VerifyPlantingSoil(id,planting);
+    int count=id=="seed-hall"?5:3;int peakFalling=0;bool vertical=true;
     var target=planting.Target;var at=target.position+Vector3.up*1.05f+Vector3.left*.12f;
     _world.FollowCamera.enabled=false;var camera=_world.SceneCamera;
     camera.transform.position=target.position+new Vector3(0,.60f,-4.15f);camera.transform.rotation=Quaternion.identity;
     var state=new LevelRobotVisualState{Action=LevelRobotAction.Flight,Position=at};
     for(int i=0;i<25;i++){_world.PreviewRobotReaction(state,1f/30);yield return null;}
-    yield return ShotFile(id+"_01_soil","kit tub / real soil before planting");state.Action=LevelRobotAction.Delivery;_world.PreviewRobotReaction(state,.0001f);_world.Cargo.Deliver(target,3);
+    yield return ShotFile(id+"_01_soil","kit tub / real soil before planting");state.Action=LevelRobotAction.Delivery;_world.PreviewRobotReaction(state,.0001f);_world.Cargo.Deliver(target,count);
     string frames=Path.Combine(_folder,id+"_frames");Directory.CreateDirectory(frames);
     for(int i=0;i<92;i++)
     {
      _world.Sync(_sim,1f/30);_world.PreviewRobotReaction(state,1f/30);
-     if(i==27)yield return ShotFile(id+"_02_falling","individual seed falls and lands");
+     var flying=(System.Collections.Generic.List<Transform>)typeof(RobotCargoPresentation).GetField("_delivered",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(_world.Cargo);
+     int active=0;for(int seedIndex=0;seedIndex<flying.Count;seedIndex++)if(flying[seedIndex]&&flying[seedIndex].gameObject.activeInHierarchy){active++;var landing=planting.Landing(seedIndex,count);var point=flying[seedIndex].position;vertical&=new Vector2(point.x-landing.x,point.z-landing.z).sqrMagnitude<.000001f;}peakFalling=Mathf.Max(peakFalling,active);
+     if(i==14)yield return ShotFile(id+"_02_falling","individual seed falls and lands");
      if(i==84)yield return ShotFile(id+"_03_sprouts","three two-leaf seedlings / darker soil");
      yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Path.Combine(frames,"frame_"+i.ToString("0000")+".png"));yield return null;
     }
-    Verify(id+" each seed sprouts",planting.LandedCount==3,"landed="+planting.LandedCount);
+    Verify(id+" each seed sprouts",planting.LandedCount==count,"landed="+planting.LandedCount);
+    Verify(id+" seeds fall one at a time vertically",peakFalling==1&&vertical,"peak="+peakFalling+", vertical="+vertical);
     Verify(id+" delivery completes in 2.8s",!_world.Cargo.Busy,"presentation only");
    }
    SceneManager.LoadScene("Tutorial");yield return new WaitForSecondsRealtime(2);

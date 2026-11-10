@@ -98,6 +98,7 @@ namespace Rostok.Gameplay
         void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            if(!GetComponent<Levels.RobotArmSleeves>())gameObject.AddComponent<Levels.RobotArmSleeves>();
             if (Body == null) Body = transform.childCount > 0 ? transform.GetChild(0) : transform;
             _body0 = Body.localRotation;
             _bodyScale0 = Body.localScale;

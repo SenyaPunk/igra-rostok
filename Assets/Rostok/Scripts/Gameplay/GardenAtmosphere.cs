@@ -18,6 +18,7 @@ namespace Rostok.Gameplay
         public bool Suppressed,Manual;
         public float Tailwind;
         public int LiveCount { get; private set; }
+        public int VisibleCount { get; private set; }
         public int Budget=>Economy?48:96;
         public string Theme { get; private set; }
         public ParticleSystem Ambient=>_ambient;
@@ -48,6 +49,7 @@ namespace Rostok.Gameplay
             _material=Resources.Load<Material>("Atmosphere/GardenParticles");
             if(!_material){enabled=false;return;}
             _ambient=Make("Медленные частицы атмосферы",72);_responses=Make("Короткий мягкий отклик",24);
+            Debug.Log($"[RostokAtmosphere] theme={Theme} allowed={Allowed} effects={EffectsEnabled} economy={Economy} budget={Budget}");
         }
         ParticleSystem Make(string name,int max)
         {
@@ -63,11 +65,11 @@ namespace Rostok.Gameplay
         void LateUpdate(){if(!Manual)Advance(Time.unscaledDeltaTime);}
         public void Advance(float dt)
         {
-            if(!_camera||!_ambient)return;_clock+=dt;
+            if(!_camera||!_ambient)return;_clock+=dt;VisibleCount=0;
             if(!Allowed){_ambient.Clear();_responses.Clear();LiveCount=0;return;}
             Protect();
             var am=_ambient.main;am.maxParticles=Economy?36:72;var rm=_responses.main;rm.maxParticles=Economy?12:24;
-            _emit+=dt*(Economy?3.5f:7f);
+            _emit+=dt*(Economy?4.5f:9f);
             while(_emit>=1){_emit-=1;SpawnAmbient();}
             Filter(_ambient,dt);Filter(_responses,dt);LiveCount=_ambient.particleCount+_responses.particleCount;
         }
@@ -81,7 +83,7 @@ namespace Rostok.Gameplay
                 if(_stations!=null)foreach(var renderer in _stations)
                 {
                     if(!renderer||!renderer.enabled||!renderer.gameObject.activeInHierarchy)continue;
-                    var b=renderer.bounds;if(b.size.x>12||b.size.sqrMagnitude<.00001f||renderer.name.Contains("тень")||renderer.name.Contains("Тень"))continue;
+                    var b=renderer.bounds;if(b.size.x>12||b.size.sqrMagnitude<.00001f||renderer.name.Contains("тень")||renderer.name.Contains("Тень")||renderer is ParticleSystemRenderer)continue;
                     if(ForegroundFraming.ProjectBounds(_camera,b,out var station))_safe.Add(station);
                 }
             }
@@ -124,7 +126,7 @@ namespace Rostok.Gameplay
             else if(Theme=="water-channels"){type=y<.3f?(Random.value<.5f?4:5):3;color=new Color(.66f,.86f,.92f,.3f);velocity=new Vector3(.018f,type==4?.1f:-.08f,0);}
             else if(Theme=="greenhouse-heart"){type=Random.value<.5f?5:6;color=type==6?new Color(1,.65f,.56f,.37f):new Color(1,.87f,.48f,.34f);velocity=new Vector3(.045f,type==6?-.11f:.025f,0);}
             else{type=7;color=new Color(1,.91f,.72f,.24f);velocity=new Vector3(.024f,.035f,0);}
-            Emit(_ambient,p,velocity,type,type==2?.24f:type==0?.15f:.065f,color,Random.Range(6f,10f));
+            Emit(_ambient,p,velocity,type,type==2?.40f:type==0?.34f:type==6?.27f:.20f,color,Random.Range(6f,10f));
         }
         public void Burst(Vector3 at,string action)
         {
@@ -149,7 +151,7 @@ namespace Rostok.Gameplay
                 }
                 p.rotation+=dt*(p.randomSeed==3?12:6);float fade=Mathf.Min(p.remainingLifetime/.7f,(p.startLifetime-p.remainingLifetime)/.7f);
                 float a=(ps==_responses?ResponseClear(p.position):Clear(p.position,.013f))?Mathf.Clamp01(fade):0;
-                var c=p.startColor;c.a=(byte)(a*(ps==_ambient?86:106));p.startColor=c;_buffer[i]=p;_custom.Add(new Vector4(p.randomSeed-1,0,0,0));
+                var c=p.startColor;c.a=(byte)(a*(ps==_ambient?158:116));p.startColor=c;if(c.a>10)VisibleCount++;_buffer[i]=p;_custom.Add(new Vector4(p.randomSeed-1,0,0,0));
             }
             ps.SetParticles(_buffer,n);ps.SetCustomParticleData(_custom,ParticleSystemCustomData.Custom1);
         }

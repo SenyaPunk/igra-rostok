@@ -23,7 +23,7 @@ namespace Rostok.Gameplay.Levels
                 if(!atmosphere)throw new System.InvalidOperationException("Atmosphere missing "+id);
                 GardenAtmosphere.EffectsEnabled=true;RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);
                 yield return new WaitForSecondsRealtime(4);
-                Verify(id+" bounded particles",atmosphere.LiveCount>0&&atmosphere.LiveCount<=96,"live="+atmosphere.LiveCount);
+                Verify(id+" bounded visible particles",atmosphere.VisibleCount>0&&atmosphere.LiveCount<=96,"live="+atmosphere.LiveCount+", visible="+atmosphere.VisibleCount);
                 yield return new WaitForEndOfFrame();string file=id+".png";ScreenCapture.CaptureScreenshot(Path.Combine(_folder,file));_manifest.shots.Add(new Shot{file=file,room=id,kind="slow atmospheric particles"});Write();yield return null;
                 if(id=="MainMenu"||id=="Tutorial")continue;
                 RostokApp.Instance.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.Economy);

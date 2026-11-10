@@ -23,6 +23,12 @@ namespace Rostok.Tests {
     var expected=stage==1?(first==ControlState.Up?ControlState.Down:ControlState.Up):first;
     Assert.That(sim.ActiveForceChannel,Is.EqualTo(expected==ControlState.Up?1:2));
     float mid=(sim.ForceBandMin+sim.ForceBandMax)*.5f;
+    if(stage>0){
+     Assert.That(sim.FinaleReadyToWater,Is.False);
+     M5Signals.Feed(sim,expected,.7f,mid);
+     Assert.That(sim.FinaleTravelProgress,Is.InRange(.7f,.9f));
+     Assert.That(sim.ForceProgress,Is.Zero,"No watering during the flight to the next side");
+    }
     while(sim.FinaleStagesCompleted==stage)sim.Step(M5Signals.Signal(expected,mid),.02f);
     Assert.That(sim.FinaleProgress,Is.EqualTo((stage+1)/3f).Within(.001f));
     Assert.That(sim.FlowerWatered[0],Is.EqualTo(stage==2));

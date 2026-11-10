@@ -49,7 +49,7 @@ namespace Rostok.UI
             if (scrollable)
             {
                 Scroll = new ScrollView(ScrollViewMode.Vertical);
-                Scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+                ScrollAffordance.Attach(Scroll);
                 Scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                 Scroll.AddToClassList("rows");
                 Scroll.AddToClassList("rows--scroll");
@@ -171,7 +171,13 @@ namespace Rostok.UI
 
         void ScrollToSelection()
         {
-            if (Scroll != null && Scroll.panel != null && _items.Count > 0) Scroll.ScrollTo(_items[Index].Root);
+            if (Scroll == null || Scroll.panel == null || _items.Count == 0) return;
+            var selected = _items[Index].Root;
+            Scroll.ScrollTo(selected);
+            // Keep the selected row above the fade while more content follows it.
+            float lowerEdge = selected.layout.yMax + 38 - Scroll.contentViewport.layout.height;
+            if (lowerEdge > Scroll.scrollOffset.y)
+                Scroll.scrollOffset = new Vector2(0, Mathf.Min(Scroll.verticalScroller.highValue, lowerEdge));
         }
 
         void Highlight()

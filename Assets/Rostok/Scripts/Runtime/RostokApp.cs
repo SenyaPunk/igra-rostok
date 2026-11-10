@@ -81,7 +81,7 @@ namespace Rostok.Runtime
             }
             Meta = new MetaService(Load<ProgressData>(MetaKey), contexts, LevelCatalog.Ids);
             EventSink = Meta;
-            Meta.Warning += _ => FindFirstObjectByType<UiRoot>()?.Toast(Meta.Fatigue.Advice, true);
+            Meta.Warning += _ => { if(Meta.Fatigue.Current==FatigueLevel.Rest)FindFirstObjectByType<UiRoot>()?.Toast(Meta.Fatigue.Advice, true); };
 
             Signals = gameObject.AddComponent<SignalHub>();
             Signals.Configure(Settings);

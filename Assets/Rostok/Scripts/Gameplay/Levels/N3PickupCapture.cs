@@ -23,17 +23,20 @@ namespace Rostok.Gameplay.Levels
                 yield return ShotFile("01_before_success","grip before success");
                 _world.NotifySeedGripped(0);state.Action=LevelRobotAction.CapsuleSuccess;state.HasTarget=false;
                 string frames=Path.Combine(_folder,"frames");Directory.CreateDirectory(frames);
-                for(int i=0;i<42;i++)
+                for(int i=0;i<66;i++)
                 {
                     _world.Sync(_sim,1f/30f);_world.PreviewRobotReaction(state,1f/30f);_world.FollowCamera.Advance(1f/30f);
                     if(i==10)yield return ShotFile("02_seed_into_hatch","hatch / seed into body / authored jar remains");
                     if(i==19)yield return ShotFile("03_counter_flight","seed icon flies to HUD");
                     if(i==29)yield return ShotFile("04_empty_open_jar","open jar remains on pedestal");
+                    if(i==50)yield return ShotFile("05_hatch_closing","lower rear hatch closes after pickup");
+                    if(i==63)yield return ShotFile("06_hatch_closed","lower rear hatch closed");
                     yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Path.Combine(frames,"frame_"+i.ToString("0000")+".png"));yield return null;
                 }
                 Verify("pickup animation completes below .9s",!_world.Cargo.Busy,"duration .86s");
                 Verify("hatch uses robot mesh",_world.Robot.transform.Find("Люк накопителя")!=null,"authored service hatch copied, no primitives");
             }
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokRobotV2")>=0){yield return RobotV2ArmStates();yield return StaticScenes();}
         }
     }
 }

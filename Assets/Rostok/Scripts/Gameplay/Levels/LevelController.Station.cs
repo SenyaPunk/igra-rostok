@@ -7,7 +7,7 @@ namespace Rostok.Gameplay.Levels {
  public sealed partial class LevelController {
   VisualElement _stationCard; VectorScenePlayer _stationScene; Label _stationText;
   string _stationKey; readonly HintPrioritySlot _hintSlot=new HintPrioritySlot(); float _wallReminderUntil; int _wallTouchStreak; float _lastWallTouch=-99f;
-  Vector3 _hintSubject; int _hintChannel; bool _hintLesson, _hintFinale;
+  Vector3 _hintSubject; float _hintBandMin,_hintBandMax; int _hintChannel; bool _hintLesson, _hintFinale;
   public bool StationCardVisible=>_stationCard!=null&&_stationCard.resolvedStyle.display!=DisplayStyle.None;
   void ClearStationCard(){_stationCard?.RemoveFromHierarchy();_stationCard=null;_stationKey=null;_hintSlot.Clear();}
   void SetStationCardVisible(bool visible){if(_stationCard!=null)_stationCard.style.display=visible?DisplayStyle.Flex:DisplayStyle.None;}
@@ -42,7 +42,7 @@ namespace Rostok.Gameplay.Levels {
   }
   void LayoutStationCard(){
    if(_stationCard==null)return;
-   float w=Mathf.Clamp(_ui.Safe.resolvedStyle.width*.24f,280,430),h=_hintLesson?245:_hintFinale?172:90;
+   float w=Mathf.Clamp(_ui.Safe.resolvedStyle.width*.24f,280,430),h=_hintLesson?245:_hintFinale?172:154;
    float rw=_ui.Safe.resolvedStyle.width,rh=_ui.Safe.resolvedStyle.height;
    if(!(rw>0&&rh>0))return;
    var candidates=new[]{new Rect(185,150,w,h),new Rect(rw-w-185,150,w,h),new Rect(185,rh-h-115,w,h),new Rect(rw-w-185,rh-h-115,w,h)};
@@ -71,6 +71,12 @@ namespace Rostok.Gameplay.Levels {
     x=sim.Flight.X;y=sim.Flight.Y;
    }
    if(index<0)return;
+   _hintBandMin=sim.ForceBandMin;_hintBandMax=sim.ForceBandMax;
+   if(sim.CurrentMode==RostokMode.Flight){
+    if(mode==RostokMode.Grip){_hintBandMin=_spec.GripSpots[index].Min;_hintBandMax=_spec.GripSpots[index].Max;}
+    else if(mode==RostokMode.Gate){_hintBandMin=_spec.Sluices[index].Min;_hintBandMax=_spec.Sluices[index].Max;}
+    else {_hintBandMin=_spec.Flowers[index].Min;_hintBandMax=_spec.Flowers[index].Max;}
+   }
    _hintChannel=channel;_hintSubject=World.Point(x,y);_hintFinale=mode==RostokMode.Water&&index==_spec.FinalFlowerIndex;
    string key=mode+":"+index;
    if(sim.FinaleStarted && mode==RostokMode.Water)key+="-stage"+sim.FinaleStageIndex;
@@ -80,7 +86,7 @@ namespace Rostok.Gameplay.Levels {
     _stationKey=key;string scene=mode==RostokMode.Grip?"lesson_deliver":mode==RostokMode.Gate?"intro_water":"intro_heart";
     int illustrated=mode==RostokMode.Grip?2:1;
     if(channel!=illustrated)scene+="_channel"+channel;
-    ShowStationCard(lesson?scene:mode==RostokMode.Grip?HintIcons.Grip:mode==RostokMode.Gate?HintIcons.GateBand:HintIcons.Water,_hintFinale?$"Последний цветок — полей его трижды\nПолив {sim.FinaleStageIndex+1} из 3":lesson?ControlTerms.HoldBand(channel):"Держи в полосе",lesson);
+    ShowStationCard(lesson?scene:mode==RostokMode.Grip?HintIcons.Grip:mode==RostokMode.Gate?HintIcons.GateBand:HintIcons.Water,_hintFinale?$"Последний цветок — полей его трижды\nПолив {sim.FinaleStageIndex+1} из 3":ControlTerms.HoldBand(channel),lesson);
     _stationScene?.ConfigureGaugeSide(channel,ControlTerms.GaugeMirrored,illustrated);
     if(lesson){PlayerPrefs.SetInt(flag,1);PlayerPrefs.Save();}
    }

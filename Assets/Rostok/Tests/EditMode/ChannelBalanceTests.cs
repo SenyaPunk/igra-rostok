@@ -5,37 +5,44 @@ namespace Rostok.Tests
 {
     public class ChannelBalanceTests
     {
-        [Test] public void ForceFlightRequiresThreeRingsAndBothChannels()
+        [Test] public void ForceFlightUsesFourZigzagRingsAndMatchesForceToHeight()
         {
-            var runner = new TutorialRunner(ControlTerms.Emg.Lessons); runner.Begin(2, "band");
-            var profile = DifficultyProfile.For(DifficultyLevel.Gentle);
-            for(int ring=0;ring<3;ring++) {
+            var runner=new TutorialRunner(ControlTerms.Emg.Lessons);runner.Begin(2,"band");
+            var profile=DifficultyProfile.For(DifficultyLevel.Gentle);
+            var heights=new[]{0f,1.1f,0f,-1.1f};
+            for(int ring=0;ring<TutorialBandFlight.RingCount;ring++) {
                 Assert.AreEqual(ring,runner.StrengthFlight.RingsPassed);
-                var channel=ring<2?ControlState.Up:ControlState.Down;
-                Assert.AreEqual(channel,runner.Current.Channel);
+                Assert.That(TutorialBandFlight.RingHeight(ring),Is.EqualTo(heights[ring]));
+                Assert.AreEqual(ControlState.Up,runner.Current.Channel);
                 float saved=runner.Progress;
                 runner.Step(M5Signals.Signal(ControlState.Rest,0),2,1f,profile);
                 Assert.AreEqual(saved,runner.Progress);
-                TutorialEvent e=TutorialEvent.None;
-                for(int i=0;i<20;i++) e=runner.Step(M5Signals.Signal(channel,runner.StrengthFlight.BandCenter),2,.1f,profile);
-                if(ring==2) Assert.AreEqual(TutorialEvent.LessonCompleted,e);
+                for(int i=0;i<100&&runner.StrengthFlight.RingsPassed==ring;i++)
+                    runner.Step(M5Signals.Signal(ControlState.Up,runner.StrengthFlight.BandCenter),2,.05f,profile);
+                Assert.AreEqual(ring+1,runner.StrengthFlight.RingsPassed);
+                Assert.That(runner.StrengthFlight.Height,Is.EqualTo(heights[ring]).Within(.05f));
             }
-            Assert.AreEqual(6f,runner.StrengthFlight.Distance,.001f);
-            Assert.AreEqual(ControlState.Up, ControlTerms.Emg.Lessons.Find(l=>l.Id=="band").Channel);
+            Assert.That(runner.StrengthFlight.Distance,Is.EqualTo(4*TutorialBandFlight.RingSpacing).Within(.001f));
         }
         [TestCase(ControlState.Up)] [TestCase(ControlState.Down)]
-        public void ForceFlightStopsOutsideBandAndKeepsPassedRings(ControlState first)
+        public void ForceChangesHeightSmoothlyOutsideBandAndRestKeepsHeight(ControlState channel)
         {
-            var flight=new TutorialBandFlight(first);
-            for(int i=0;i<20;i++)flight.Step(M5Signals.Signal(first,.45f),.1f);
-            Assert.AreEqual(1,flight.RingsPassed);
+            var flight=new TutorialBandFlight(channel);
+            flight.Step(M5Signals.Signal(channel,.8f),.02f);
+            Assert.That(flight.Height,Is.InRange(.01f,.2f));
+            Assert.That(flight.Distance,Is.Zero);
+            float height=flight.Height;
+            flight.Step(M5Signals.Signal(ControlState.Rest,0),1f);
+            Assert.That(flight.Height,Is.EqualTo(height));
+            for(int i=0;i<100&&flight.RingsPassed==0;i++)flight.Step(M5Signals.Signal(channel,.5f),.05f);
+            Assert.That(flight.RingsPassed,Is.EqualTo(1));
+            Assert.That(flight.BandCenter,Is.EqualTo(.75f));
             float x=flight.Distance;
-            flight.Step(M5Signals.Signal(first,.2f),5f);
-            flight.Step(M5Signals.Signal(first==ControlState.Up?ControlState.Down:ControlState.Up,.62f),5f);
-            Assert.AreEqual(x,flight.Distance);
-            for(int i=0;i<20;i++)flight.Step(M5Signals.Signal(first,.62f),.1f);
-            Assert.AreEqual(2,flight.RingsPassed);
-            Assert.AreNotEqual(first,flight.Channel);
+            flight.Step(M5Signals.Signal(channel,.2f),.05f);
+            Assert.That(flight.Distance,Is.EqualTo(x));
+            for(int i=0;i<100&&flight.RingsPassed==1;i++)flight.Step(M5Signals.Signal(channel,.75f),.05f);
+            Assert.That(flight.RingsPassed,Is.EqualTo(2));
+            Assert.That(flight.Channel,Is.EqualTo(channel));
         }
         [Test] public void ChannelSharesIncludeCoactivationAndExcludeRest()
         {

@@ -35,7 +35,7 @@ namespace Rostok.UI
             var margin = new VisualElement { pickingMode = PickingMode.Ignore }; margin.AddToClassList("notebook__margin");
             var title = new Label("Калибровка"); title.AddToClassList("notebook__title");
             _scroll = new ScrollView(ScrollViewMode.Vertical) { name = "calibration-content" };
-            _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden; _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            ScrollAffordance.Attach(_scroll); _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.style.flexGrow = 1; _scroll.style.flexShrink = 1; _scroll.style.flexBasis = 0; _scroll.style.minHeight = 0;
             _purpose = new Label(); _purpose.AddToClassList("notebook__lede");
             _steps = new VisualElement(); _steps.AddToClassList("calibration-steps");

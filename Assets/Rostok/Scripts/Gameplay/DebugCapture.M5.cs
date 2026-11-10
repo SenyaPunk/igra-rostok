@@ -19,6 +19,7 @@ namespace Rostok.Gameplay {
   bool _m5Touch, _m5RealChannels;
   IEnumerator RunM5(){
    var app=RostokApp.Instance;var args=Environment.GetCommandLineArgs();
+   if(Array.IndexOf(args,"-rostokM7High")>=0)app.Graphics.SetDiagnosticOverride(GraphicsQualityLevel.High);
    _m5Touch=Array.IndexOf(args,"-rostokM5Touch")>=0;
    bool pattern=Array.IndexOf(args,"-rostokM5Pattern")>=0;
    app.Settings.Source=pattern?SignalSourceKind.PatternStreamEmulator:SignalSourceKind.ChannelEmulator;
@@ -132,7 +133,7 @@ namespace Rostok.Gameplay {
     if(phase=="Lesson" && Read<bool>(controller,"_startRelease")){RcSetSignal(ControlState.Rest,0);yield return null;continue;}
     if(phase=="Lesson"){
      var l=runner.Current;
-     if(l.Kind==LessonKind.StrengthFlight && seen.Add("ring-"+runner.StrengthFlight.RingIndex)) {yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_strength_ring_"+(runner.StrengthFlight.RingIndex+1));}
+     if(l.Kind==LessonKind.StrengthFlight && runner.StrengthFlight.RingProgress>.12f && seen.Add("ring-"+runner.StrengthFlight.RingIndex)) {yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_strength_ring_"+(runner.StrengthFlight.RingIndex+1));}
      if(seen.Add(l.Id)){yield return new WaitForSecondsRealtime(.3f);yield return Capture("tutorial_"+runner.Index+"_"+l.Id);}
      switch(l.Kind){case LessonKind.Explore:RcSetSignal(l.Channel,.65f);break;case LessonKind.ReachHeight:if(Read<bool>(controller,"_heightReached"))RcSetSignal(ControlState.Rest,0);else SteerTo(flight,runner.TargetY,1.2f);break;case LessonKind.HoldRest:SetIntent(0,0);if(l.Id=="both"&&runner.PresentationElapsed>=runner.MinimumPresentationSeconds)SubmitPauseButton();break;
       case LessonKind.StrengthFlight:RcSetSignal(l.Channel,_tutorialBandCenter(runner));break;

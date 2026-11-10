@@ -32,6 +32,7 @@ namespace Rostok.Gameplay.Levels
             public Transform Root, Panel, Progress, Band, Handle, HandleArm, PassCenter;
             public WorldHintIcon Hint;
             public Transform[] Slats;
+            public float[] Aperture;
             public Renderer Lamp;
             public float Height, OpeningTop, SlatHeight, OpenFraction, HalfHeight, Cutaway;
             public readonly List<GateCutawayPart> CutawayParts=new List<GateCutawayPart>();
@@ -281,8 +282,8 @@ namespace Rostok.Gameplay.Levels
             }
             float openingTop=y+halfHeight+.6f;
             const float clearWidth=3.35f, slatThickness=.15f;
-            // Rear groove: even the widest cassette/feet stay behind the portal's .41m back face.
-            const float grooveX=.88f;
+            // Shared aperture plane; section widths follow the imported curved stone opening.
+            const float grooveX=0f;
             var root=new GameObject("Шлюз: проход вдоль X через каменный портал").transform;
             root.SetParent(_mechanics,false);root.localPosition=new Vector3(x,0,0);
             var frame=new GameObject("Портал: плоскость YZ, проход вдоль X").transform;
@@ -299,7 +300,7 @@ namespace Rostok.Gameplay.Levels
             foreach(float side in new[]{-1f,1f})
             {
                 float z=side*(clearWidth*.5f+.11f);
-                Shape(PrimitiveType.Cylinder,"Латунная направляющая вне прохода",new Vector3(grooveX,openingTop*.5f,z),new Vector3(.13f,openingTop*.5f,.13f),_brass,root);
+                Shape(PrimitiveType.Cylinder,"Латунная направляющая вне прохода",new Vector3(-.44f,openingTop*.5f,z),new Vector3(.13f,openingTop*.5f,.13f),_brass,root);
                 ArtGateRoundedBox("Каменная пятка направляющей",root,new Vector3(grooveX,.11f,z),new Vector3(.9f,.22f,.42f),.06f,_cream);
             }
             ArtGateRoundedBox("Верхняя кассета: створка убирается внутрь",root,new Vector3(grooveX,openingTop+.22f,0),new Vector3(.66f,.44f,clearWidth+.5f),.12f,_gatePanelMaterial);
@@ -332,9 +333,10 @@ namespace Rostok.Gameplay.Levels
             ArtGateRoundedBox("Мятный корпус прибора",console,new Vector3(0,instrumentY,0),new Vector3(1.05f,.72f,.3f),.12f,_gatePanelMaterial);
             ArtGateRoundedBox("Латунная рамка силы",console,new Vector3(0,instrumentY+.11f,-.18f),new Vector3(.94f,.26f,.075f),.055f,_brass);
             ArtGateRoundedBox("Темный фон силы",console,new Vector3(0,instrumentY+.11f,-.225f),new Vector3(.82f,.145f,.025f),.035f,_dark);
-            var band=Box("Нужная полоса силы",new Vector3(0,instrumentY+.11f,-.244f),new Vector3(.28f,.13f,.015f),_gateClosed,console).transform;
-            Box("Фон прогресса удержания",new Vector3(0,instrumentY-.18f,-.18f),new Vector3(.84f,.09f,.04f),_dark,console);
-            var progress=Box("Прогресс удержания",new Vector3(-.4f,instrumentY-.18f,-.21f),new Vector3(.001f,.06f,.025f),_gateOpen,console).transform;
+            var workingChannel=_spec.Sluices[_gateArt.Count].Channel;
+            var band=Box("Нужная полоса силы",new Vector3(0,instrumentY+.11f,-.244f),new Vector3(.28f,.13f,.015f),workingChannel==Rostok.Core.ControlState.Up?_gateOpen:_gateClosed,console).transform;
+            // One force track with an illuminated window and moving marker.
+            var progress=Box("Прогресс удержания",new Vector3(-.4f,instrumentY+.11f,-.263f),new Vector3(.028f,.18f,.025f),_gateOpen,console).transform;
             var lamp=Sphere("Сигнал прохода",new Vector3(.39f,instrumentY+.24f,-.22f),new Vector3(.13f,.13f,.075f),_gateClosed,console).GetComponent<Renderer>();
             var handleArm=new GameObject("Телескопическая рукоятка: убирается при открытии").transform;handleArm.SetParent(root,false);
             handleArm.localPosition=new Vector3(-1.08f,y-.25f,-1.37f);
@@ -349,6 +351,8 @@ namespace Rostok.Gameplay.Levels
             var hint=console.gameObject.AddComponent<WorldHintIcon>();hint.Target=handle;hint.Icon=HintIcons.GateBand;hint.Offset=Vector3.up*.85f;hint.Size=48;
             RegisterArtSupport(root,false,"Шлюз: каменный портал, кассета и пульт на полу");
             var art=new GateArt{Root=root,Panel=moving,Progress=progress,Band=band,Lamp=lamp,Handle=handle,HandleArm=handleArm,PassCenter=pass,Slats=slats,Height=openingTop+.12f,OpeningTop=openingTop,SlatHeight=slatHeight,HalfHeight=halfHeight};
+            art.Aperture=GateAperture.Measure(root,portal?portal.transform:null,openingTop);
+            ArtApplyGate(art,0,false,.35f,.65f,0);
             ArtMakeGateCutaway(art,portal?portal.transform:null);
             _gates.Add(moving);_gateArt.Add(art);
         }
@@ -409,16 +413,17 @@ namespace Rostok.Gameplay.Levels
             art.HandleArm.localScale=new Vector3(1f,1f,Mathf.Lerp(1f,.14f,retreat));
             for(int i=0;i<art.Slats.Length;i++)
             {
-                float lower=i*art.SlatHeight+lift,upper=Mathf.Min((i+1)*art.SlatHeight+lift,art.OpeningTop);
-                bool visible=upper>lower+.003f;var slat=art.Slats[i];slat.gameObject.SetActive(visible);
+                float lower=Mathf.Max(.29f,i*art.SlatHeight+lift),upper=Mathf.Min((i+1)*art.SlatHeight+lift,art.OpeningTop);
+                float width=GateAperture.Width(art.Aperture,art.OpeningTop,lower,upper);
+                bool visible=upper>lower+.003f&&width>.025f;var slat=art.Slats[i];slat.gameObject.SetActive(visible);
                 if(!visible)continue;
                 slat.localPosition=new Vector3(0,(lower+upper)*.5f,0);
-                slat.localScale=new Vector3(1,(upper-lower)/art.SlatHeight,1);
+                slat.localScale=new Vector3(1,(upper-lower)/art.SlatHeight,width/3.35f);
             }
             art.Lamp.sharedMaterial=open?_gateOpen:_gateClosed;
             float fill=open?1f:Mathf.Clamp01(progress);
-            art.Progress.localScale=new Vector3(Mathf.Max(.001f,fill)*.8f,.06f,.025f);
-            var pp=art.Progress.localPosition;pp.x=-.4f+fill*.4f;art.Progress.localPosition=pp;
+            art.Progress.localScale=new Vector3(.028f,.18f,.025f);
+            var pp=art.Progress.localPosition;pp.x=-.4f+fill*.8f;art.Progress.localPosition=pp;
             var bp=art.Band.localPosition;bp.x=-.41f+(min+max)*.41f;art.Band.localPosition=bp;
             art.Band.localScale=new Vector3(Mathf.Max(.02f,max-min)*.82f,.13f,.015f);
         }

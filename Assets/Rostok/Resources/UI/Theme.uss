@@ -556,3 +556,13 @@
 .gauge__num, .gauge__word { background-color: rgba(14,38,31,.94); border-radius: 6px; padding-left: 9px; padding-right: 9px; }
 .gauge--force-muted { opacity: 1; }
 .gauge--force-muted .gauge__tube { opacity: .55; }
+
+/* A narrow, persistent thumb appears only when the content overflows. */
+.scroll-affordance .unity-scroller--vertical { width: 10px; min-width: 10px; margin-left: 6px; background-color: transparent; border-width: 0; }
+.scroll-affordance .unity-scroller--vertical > .unity-scroller__low-button,
+.scroll-affordance .unity-scroller--vertical > .unity-scroller__high-button { display: none; }
+.scroll-affordance .unity-scroller--vertical #unity-tracker { background-color: rgba(62,107,79,.10); border-width: 0; border-radius: 4px; }
+.scroll-affordance .unity-scroller--vertical #unity-dragger { background-color: rgba(62,107,79,.50); border-width: 0; border-radius: 4px; min-height: 24px; }
+.scroll-affordance .unity-scroller--vertical #unity-dragger-border { border-width: 0; background-color: transparent; }
+
+.scroll-affordance .unity-scroller--vertical .unity-scroller__slider { width: 8px; min-width: 8px; }

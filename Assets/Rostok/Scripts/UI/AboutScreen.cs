@@ -83,7 +83,7 @@ namespace Rostok.UI
             _list.SelectFirstContent();
             _body.Add(_list.Container);
             _document = new ScrollView(ScrollViewMode.Vertical);
-            _document.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            ScrollAffordance.Attach(_document);
             _document.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _document.style.flexGrow = 1;
             _document.style.flexShrink = 1;

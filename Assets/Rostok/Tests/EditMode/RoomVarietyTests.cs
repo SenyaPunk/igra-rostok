@@ -50,8 +50,8 @@ namespace Rostok.Tests
                 sim.Step(M5Signals.Pilot(sim), M5Signals.Dt);
             }
             Assert.That(calm, Is.InRange(3.7f, 5f));
-            Assert.That(fastest, Is.InRange(1.13f, 1.201f));
-            Assert.That(s.CorridorHalfHeightAt((s.TailwindStartX+s.TailwindEndX)/2), Is.GreaterThan(s.Profile.CorridorHalfHeight+.3f));
+            Assert.That(fastest, Is.Zero);
+            Assert.That(s.TailwindStartX, Is.EqualTo(s.TailwindEndX));
         }
         static void AssertOutsidePaceZones(LevelSpec s, float x)
         {

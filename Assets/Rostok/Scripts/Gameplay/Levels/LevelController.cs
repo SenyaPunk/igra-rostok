@@ -321,7 +321,7 @@ namespace Rostok.Gameplay.Levels
             _pauseButton.style.display = DisplayStyle.None;
             SetToastVisible(true);
             _spec = LevelSession.CreateSpec("seed-hall");
-            _goalSeeds=_goalFlowers=null; _goalsBuilt=false; _receiverNotice=false; _windNotice=false; _liveNotice=0;
+            _goalSeeds=_goalFlowers=null; _goalsBuilt=false; _receiverNotice=false; _liveNotice=0;
             World.Build(_spec, _spec.Profile);
             World.SetRouteVisible(false);
             RostokApp.Instance.Audio.PlayMusic("music_garden_bluebonnet");
@@ -394,7 +394,7 @@ namespace Rostok.Gameplay.Levels
             _hudClock = 0f;
             _idleSeconds = 0f;
             _wasGripping = false;
-            _goalSeeds=_goalFlowers=null; _goalsBuilt=false; _receiverNotice=false; _windNotice=false; _liveNotice=0;
+            _goalSeeds=_goalFlowers=null; _goalsBuilt=false; _receiverNotice=false; _liveNotice=0;
             World.Build(_spec, _spec.Profile);
             World.LevelSigns?.SetVisible(false);
             _simulation = new LevelSimulation(_spec, this, RostokApp.Instance.SessionTime);
@@ -573,14 +573,14 @@ namespace Rostok.Gameplay.Levels
                     app.Audio.Play("wall_bump", 0.6f); Vibrate(); break;
                 case GameEventType.SeedCollected: RostokApp.Instance.Audio.Play("seed_chime"); break;
                 case GameEventType.GateOpened:
-                    app.Audio.Play("lesson_step"); Announce(_simulation.LastStationClean ? "Чисто! +100 · Шлюз открыт" : "Шлюз открыт", HintIcons.GateBand); break;
+                    app.Audio.Play("lesson_step"); Announce(SuccessText("Шлюз открыт"), HintIcons.GateBand); break;
                 case GameEventType.ModeSwitched: RostokApp.Instance.Audio.Play("ui_toggle"); break;
                 case GameEventType.CapsuleCracked: app.Audio.Play("wall_bump", .3f); break;
                 case GameEventType.FlowerWatered:
                     RostokApp.Instance.Audio.Play("bloom_success", 0.7f);
                     if (_simulation.LastStationCompletedBed) { Announce("Клумба полита!",HintIcons.Water); break; }
-                    Announce((_simulation.LastStationClean ? "Чисто! +100 · " : "") + $"Цветок полит {_simulation.Result.FlowersWatered}/{_simulation.Result.FlowersTotal}", HintIcons.Water); break;
-                case GameEventType.SeedGripped: Announce(_simulation.LastStationBonus>0 ? "Золотое семя! +200" : _simulation.LastStationClean ? "Чисто! +100" : "Семя взято", HintIcons.Grip); break;
+                    Announce(SuccessText($"Цветок полит {_simulation.Result.FlowersWatered}/{_simulation.Result.FlowersTotal}"), HintIcons.Water); break;
+                case GameEventType.SeedGripped: Announce(_simulation.LastStationBonus>0 ? "Золотое семя! +200" : SuccessText("Семя взято"), HintIcons.Grip); break;
                 case GameEventType.CapsuleMissed: Announce("Семя пропущено", HintIcons.Grip); break;
                 case GameEventType.FlowerMissed: Announce("Цветок пропущен", HintIcons.Water); break;
             }
@@ -645,7 +645,7 @@ namespace Rostok.Gameplay.Levels
             var body = new VisualElement { pickingMode = PickingMode.Ignore };
             body.style.flexDirection = FlexDirection.Row;
             var figures = new ScrollView(ScrollViewMode.Vertical) { pickingMode = PickingMode.Ignore };
-            figures.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            ScrollAffordance.Attach(figures);
             figures.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             figures.style.flexGrow = 1f;
             figures.style.flexBasis = 0f;
@@ -788,7 +788,7 @@ namespace Rostok.Gameplay.Levels
             body.style.flexDirection = FlexDirection.Row; body.style.flexGrow = 1;
             var figures = new ScrollView(ScrollViewMode.Vertical);
             figures.style.flexGrow = 1; figures.style.flexBasis = 0;
-            figures.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            ScrollAffordance.Attach(figures);
             AddMetric(figures, score.ToString(), "очков за занятие");
             AddMetric(figures, $"{rooms}/3 · {stars}/9", "комнат завершено · звёзд получено");
             AddMetric(figures, seeds.ToString(), "семян собрано");
