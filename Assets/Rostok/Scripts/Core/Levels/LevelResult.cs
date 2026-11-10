@@ -4,7 +4,7 @@ namespace Rostok.Core.Levels
     {
         public float Time, FirstStationSeconds;
         public float Channel1Seconds, Channel2Seconds, BothSeconds, RestSeconds;
-        public int Score, AnchorsGrabbed, CleanHolds, AssistedStations;
+        public int Score, AnchorsGrabbed, CleanHolds, AssistedStations, BonusScore;
         public float Channel1Fraction => Channel1Seconds + Channel2Seconds > 0f ? Channel1Seconds / (Channel1Seconds + Channel2Seconds) : 0.5f;
         public int SeedsLost;
         public int SeedsGripped, CapsuleCracks, CapsulesMissed;

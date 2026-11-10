@@ -16,6 +16,7 @@ namespace Rostok.Gameplay
     {
         public static bool EffectsEnabled { get=>PlayerPrefs.GetInt("Rostok.DecorativeEffects",1)!=0;set{PlayerPrefs.SetInt("Rostok.DecorativeEffects",value?1:0);PlayerPrefs.Save();} }
         public bool Suppressed,Manual;
+        public float Tailwind;
         public int LiveCount { get; private set; }
         public int Budget=>Economy?48:96;
         public string Theme { get; private set; }
@@ -141,7 +142,12 @@ namespace Rostok.Gameplay
             int n=ps.GetParticles(_buffer);_custom.Clear();
             for(int i=0;i<n;i++)
             {
-                var p=_buffer[i];p.rotation+=dt*(p.randomSeed==3?12:6);float fade=Mathf.Min(p.remainingLifetime/.7f,(p.startLifetime-p.remainingLifetime)/.7f);
+                var p=_buffer[i];
+                if(ps==_ambient) {
+                    var v=p.velocity;float target=Tailwind>.01f?1.5f*Tailwind:.05f;
+                    v.x=Mathf.Lerp(v.x,target,1f-Mathf.Exp(-dt*3f));p.velocity=v;
+                }
+                p.rotation+=dt*(p.randomSeed==3?12:6);float fade=Mathf.Min(p.remainingLifetime/.7f,(p.startLifetime-p.remainingLifetime)/.7f);
                 float a=(ps==_responses?ResponseClear(p.position):Clear(p.position,.013f))?Mathf.Clamp01(fade):0;
                 var c=p.startColor;c.a=(byte)(a*(ps==_ambient?86:106));p.startColor=c;_buffer[i]=p;_custom.Add(new Vector4(p.randomSeed-1,0,0,0));
             }

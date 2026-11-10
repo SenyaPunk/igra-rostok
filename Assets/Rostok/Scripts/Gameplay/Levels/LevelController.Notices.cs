@@ -10,7 +10,7 @@ namespace Rostok.Gameplay.Levels
         Label _goalSeeds, _goalFlowers;
         bool _goalsBuilt;
         int _liveNotice;
-        bool _receiverNotice, _helpNotice;
+        bool _receiverNotice, _helpNotice, _windNotice;
         static string StationIcon(LevelSimulation sim) => sim.CurrentMode==RostokMode.Grip ? HintIcons.Grip : sim.CurrentMode==RostokMode.Gate ? HintIcons.GateBand : HintIcons.Water;
         void Announce(string text, string icon) { _liveNotice=0; _ui?.Notify(text,icon); }
         void UpdateActionNotice()
@@ -25,8 +25,11 @@ namespace Rostok.Gameplay.Levels
             if(sim.StationLeaveOffered) {
                 _liveNotice=1; _ui.Notify("Не выходит? Отпусти руку — полетим дальше",StationIcon(sim),.3f); return;
             }
-            if(sim.AwaitingRelease){_liveNotice=3;_ui.Notify(sim.CleanRelease?"Чисто! +100 · Отпусти руку":"Отпусти руку", "hold", .3f);return;}
+            if(sim.AwaitingRelease){_liveNotice=3;_ui.Notify(sim.LastStationBonus>0?"Золотое семя! +200 · Отпусти руку":sim.LastStationCompletedBed?"Клумба полита! · Отпусти руку":sim.CleanRelease?"Чисто! +100 · Отпусти руку":"Отпусти руку", "hold", .3f);return;}
             if(_liveNotice!=0) { _ui.HideNotification(); _liveNotice=0; }
+            if (!_windNotice && sim.CurrentMode==RostokMode.Flight && sim.Flight.X>=_spec.TailwindStartX-.7f && sim.Flight.X<_spec.TailwindEndX) {
+                _windNotice=true; Announce("Попутный ветер","gust");
+            }
             if(!_receiverNotice && _spec.FinalFlowerIndex<0 && sim.CurrentMode==RostokMode.Flight && sim.Flight.X>=_spec.FinishX-sim.Profile.ForwardSpeed*3f) {
                 _receiverNotice=true; Announce(ControlTerms.Current.ReceiverNotice,"hold");
             }

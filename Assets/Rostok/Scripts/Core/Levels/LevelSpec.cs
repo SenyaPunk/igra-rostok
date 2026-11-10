@@ -9,6 +9,7 @@ namespace Rostok.Core.Levels
     public sealed class GripSpot
     {
         public float X, Y, Radius;
+        public bool Golden;
         public ControlState Channel=ControlState.Down;
         public float Min=float.NaN, Max=float.NaN;
         public GripSpot(float x, float y, float radius = 1.3f) { X = x; Y = y; Radius = radius; }
@@ -86,6 +87,7 @@ namespace Rostok.Core.Levels
         /// <summary>Индекс финального цветка; −1 у комнат без финальной сцены.</summary>
         public int FinalFlowerIndex = -1;
         public float FinaleHoldSeconds = 2.4f;
+        public int FlowerBedCount;
         public ControlState FinaleFirstChannel = ControlState.Down;
         /// <summary>Доступность третьего сигнала, в том числе для вызова паузы.</summary>
         public bool Action3Available = true;
@@ -110,9 +112,19 @@ namespace Rostok.Core.Levels
             float extra=0f;
             for(int i=1;i<GripSpots.Count;i++)extra=Math.Max(extra,Pocket(x,GripSpots[i].X));
             for(int i=1;i<Flowers.Count;i++)if(i!=FinalFlowerIndex)extra=Math.Max(extra,Pocket(x,Flowers[i].X));
-            return Profile.CorridorHalfHeight+extra;
+            return Profile.CorridorHalfHeight+extra+.4f*TailwindAt(x);
         }
         static float Pocket(float x,float center) {float t=MathUtil.Clamp01((4f-Math.Abs(x-center))/2f);return .65f*t*t*(3f-2f*t);}
+        // Short, empty stretches vary the pace without changing controls or station rules.
+        public float CalmStartX, CalmEndX, TailwindStartX, TailwindEndX;
+        public bool IsCalmAt(float x) => CalmEndX > CalmStartX && x >= CalmStartX && x <= CalmEndX;
+        public float TailwindAt(float x)
+        {
+            if (TailwindEndX <= TailwindStartX) return 0f;
+            float t = MathUtil.Clamp01(Math.Min(x - TailwindStartX, TailwindEndX - x) / .6f);
+            return t*t*(3f-2f*t);
+        }
+        public float SpeedScaleAt(float x) => IsCalmAt(x) ? .8f : 1f + .2f*TailwindAt(x);
         public float FinishX => Route.Length;
         public float FinishY => Route.CenterAt(Route.Length);
         /// <summary>Доля расчётного времени, требующая изменения высоты или точного удержания команды.</summary>

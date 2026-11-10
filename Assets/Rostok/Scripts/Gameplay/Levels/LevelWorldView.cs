@@ -87,6 +87,7 @@ namespace Rostok.Gameplay.Levels
                 if (i != spec.FinalFlowerIndex) ArtMakeFlower(spec.Flowers[i].X, spec.Flowers[i].Y, i);
             if (!seedHall) ArtMakeGusts();
             ArtMakeWatering();
+            MakeRoomMomentArt();
             BuildUXMarkers();
             QuietBackground();
             if(!Foreground){var framing=new GameObject("Передний план: отдельные точки маршрута");framing.transform.SetParent(transform,false);Foreground=framing.AddComponent<ForegroundFraming>();}
@@ -116,6 +117,7 @@ namespace Rostok.Gameplay.Levels
             ArtSync(sim,dt);
             SyncSceneArt(sim);
             SyncUXMarkers(sim);
+            SyncRoomMomentArt(sim,dt);
         }
 
         void MakeMaterials()

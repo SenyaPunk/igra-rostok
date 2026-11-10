@@ -11,7 +11,8 @@ namespace Rostok.Runtime
         float _musicVolume = 0.6f, _sfxVolume = 0.8f;
         string _currentMusic;
         readonly Dictionary<string, AudioClip> _cache = new Dictionary<string, AudioClip>();
-        float _fade = 1f;
+        float _fade = 1f, _roomGain = 1f, _roomGainTarget = 1f;
+        public void SetRoomCalm(bool calm) => _roomGainTarget = calm ? .72f : 1f;
         const float FadeSeconds = 1.2f;
 
         void Awake()
@@ -89,17 +90,18 @@ namespace Rostok.Runtime
             if (_fade < 1f)
             {
                 _fade = Mathf.Min(1f, _fade + Time.unscaledDeltaTime / FadeSeconds);
-                UpdateMusicVolumes();
                 if (_fade >= 1f) (_aActive ? _musicB : _musicA).Stop();
             }
+            _roomGain = Mathf.MoveTowards(_roomGain, _roomGainTarget, Time.unscaledDeltaTime * .4f);
+            UpdateMusicVolumes();
         }
 
         void UpdateMusicVolumes()
         {
             var cur = _aActive ? _musicA : _musicB;
             var old = _aActive ? _musicB : _musicA;
-            cur.volume = _musicVolume * _fade;
-            old.volume = _musicVolume * (1f - _fade);
+            cur.volume = _musicVolume * _roomGain * _fade;
+            old.volume = _musicVolume * _roomGain * (1f - _fade);
         }
     }
 }

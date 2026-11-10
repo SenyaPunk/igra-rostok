@@ -16,6 +16,8 @@ namespace Rostok.Gameplay.Levels
             public LineRenderer Halo, Progress;
             public WorldHintIcon Hint;
             public Material SeedMaterial;
+            public bool Golden;
+            public LineRenderer GoldenHalo;
             public CapsuleVisualState State;
             public Vector3 CapsuleHome, AbsorbFrom;
             public Quaternion LidClosedRotation;
@@ -86,12 +88,20 @@ namespace Rostok.Gameplay.Levels
                 halo.transform.localPosition=new Vector3(0,.024f,0);
                 for(int p=0;p<65;p++){float a=p*Mathf.PI*2/64;halo.SetPosition(p,new Vector3(Mathf.Cos(a)*1.08f,0,Mathf.Sin(a)*1.08f));}
                 var progress=ArtLine("Прогресс мягкого хвата",root,_capsuleHalo,.065f,0);progress.transform.localPosition=halo.transform.localPosition;
+                LineRenderer goldenHalo=null;
+                if(spot.Golden) {
+                    var gold=SceneTransparent("Золотое семя: мягкий ореол",new Color(1f,.73f,.2f,.65f));
+                    halo.sharedMaterial=gold;
+                    goldenHalo=ArtLine("Особая золотая капсула",root,gold,.08f,49);
+                    goldenHalo.widthCurve=AnimationCurve.Constant(0,1,1);
+                    for(int g=0;g<49;g++){float angle=g*Mathf.PI*2/48;goldenHalo.SetPosition(g,new Vector3(Mathf.Cos(angle)*jarWidth*.8f,baseHeight+jarHeight*.5f+Mathf.Sin(angle)*jarHeight*.75f,-jarWidth*.55f));}
+                }
                 var hint=root.gameObject.AddComponent<WorldHintIcon>();hint.Target=target;hint.Icon=HintIcons.Grip;
                 hint.Offset=new Vector3(.4f,jarHeight*.55f+.14f,-.1f);hint.Size=48;
                 var empty=Instantiate(jar,root);empty.name="Пустой стакан с открывающейся крышкой";empty.transform.position=jar.transform.position;
                 foreach(var r in empty.GetComponentsInChildren<Renderer>())if(r.name.Contains("Contents")||r.name.Contains("Emblem"))r.gameObject.SetActive(false);
                 var lid=MakeCapsuleLid(empty.transform);empty.SetActive(false);
-                _capsuleStations.Add(new CapsuleStationArt{EmptyJar=empty.transform,Lid=lid,LidClosedRotation=lid?lid.localRotation:Quaternion.identity,Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
+                _capsuleStations.Add(new CapsuleStationArt{Golden=spot.Golden,GoldenHalo=goldenHalo,EmptyJar=empty.transform,Lid=lid,LidClosedRotation=lid?lid.localRotation:Quaternion.identity,Root=root,Capsule=capsule,Target=target,Cracks=cracks,Halo=halo,Progress=progress,Hint=hint,SeedMaterial=seed,CapsuleHome=capsule.localPosition,JarHeight=jarHeight});
                 // Match the visible jar to the Core ring; a pedestal still reaches the real floor.
                 float lift=Point(spot.X,spot.Y+LevelSimulation.GripHoverOffset).y-.7f-target.position.y;
                 root.localPosition+=Vector3.up*Mathf.Max(0f,lift);
@@ -228,6 +238,7 @@ namespace Rostok.Gameplay.Levels
             float smooth=1f-Mathf.Exp(-Mathf.Max(0,dt)*7f);
             art.Force=Mathf.Lerp(art.Force,gripping?force:0,smooth);art.ProgressValue=Mathf.Lerp(art.ProgressValue,progress,smooth);
             art.Age+=Mathf.Max(0,dt);
+            if(art.GoldenHalo){art.GoldenHalo.gameObject.SetActive(art.State==CapsuleVisualState.Ready);art.GoldenHalo.widthMultiplier=.08f*(1f+.15f*Mathf.Sin(art.Age*2f));}
             art.Halo.gameObject.SetActive(art.State!=CapsuleVisualState.Taken&&art.State!=CapsuleVisualState.Absorbing);
             art.Progress.gameObject.SetActive(gripping&&art.State==CapsuleVisualState.Ready);
             if(art.Progress.gameObject.activeSelf)
@@ -245,7 +256,7 @@ namespace Rostok.Gameplay.Levels
             {
                 art.Capsule.gameObject.SetActive(true);art.Capsule.localPosition=art.CapsuleHome;
                 art.Capsule.localScale=Vector3.Lerp(art.Capsule.localScale,new Vector3(1f-art.Force*.13f,1f+art.Force*.055f,1f-art.Force*.08f),smooth);
-                art.SeedMaterial.SetColor("_EmissionColor",new Color(1f,.62f,.16f)*(.35f+art.Force*1.4f));
+                art.SeedMaterial.SetColor("_EmissionColor",new Color(1f,.62f,.16f)*(art.Golden?1.8f+art.Force: .35f+art.Force*1.4f));
                 art.Hint.Visible=true;
             }
             else if(art.State==CapsuleVisualState.Cracked)

@@ -80,6 +80,7 @@ namespace Rostok.Gameplay {
     string key=sim.CurrentMode+":"+(sim.CurrentMode==RostokMode.Grip?sim.ActiveGripIndex:sim.CurrentMode==RostokMode.Gate?sim.ActiveGateIndex:sim.NearbyFlowerIndex)+":"+sim.FinaleStagesCompleted;
     if(key!=last){last=key;_m5Report.timeline.Add(new M5Event{room=id,action=key,elapsed=Time.unscaledTime-began,roomTime=sim.Time,x=sim.Flight.X,channel=sim.ActiveForceChannel});}
     if(sim.ActiveForceChannel>0)M5SetSignal(sim.ActiveForceChannel==1?ControlState.Up:ControlState.Down,(sim.ForceBandMin+sim.ForceBandMax)*.5f);else M5TrackRoute(sim);
+    if(Array.IndexOf(Environment.GetCommandLineArgs(),"-rostokM5Variety")>=0)yield return M5VarietyFrames(controller,seen);
     if(!matrix){
      if(id=="seed-hall"&&sim.Result.SeedsGripped==0&&sim.CurrentMode==RostokMode.Flight&&seen.Add("approach"))yield return Capture(id+"_approach_hint");
      if(sim.CurrentMode==RostokMode.Grip&&sim.ActiveGripIndex==0&&sim.StationDockProgress>.4f&&seen.Add("dock"))yield return Capture(id+"_smooth_dock");

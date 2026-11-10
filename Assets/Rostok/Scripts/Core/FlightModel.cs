@@ -137,7 +137,7 @@ namespace Rostok.Core
             bool beyondWall = false;
             if (ForwardEnabled)
             {
-                newX = Math.Min(Route.Length, X + Profile.ForwardSpeed * MathUtil.Clamp01(ForwardSpeedScale) * dt);
+                newX = Math.Min(Route.Length, X + Profile.ForwardSpeed * Math.Min(1.2f, Math.Max(0f, ForwardSpeedScale)) * dt);
                 beyondWall = Math.Abs(Y - Route.CenterAt(newX)) > (CorridorHalfHeightAt?.Invoke(newX)??Profile.CorridorHalfHeight)-RobotRadius + 0.001f;
             }
             Blocked = pressingWall || ForwardEnabled && beyondWall;

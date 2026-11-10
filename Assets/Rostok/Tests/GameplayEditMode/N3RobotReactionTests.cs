@@ -136,6 +136,8 @@ namespace Rostok.Tests
                 Assert.That(spec.Flowers.Count, Is.GreaterThan(0));
                 var flower = spec.Flowers[0];
                 var sim = new LevelSimulation(spec);
+                // The flower bed now follows both gates; this fixture starts after their completion.
+                for(int i=0;i<spec.Sluices.Count;i++)if(spec.Sluices[i].X<flower.X)sim.SluiceOpen[i]=true;
                 sim.Flight.Teleport(flower.X, flower.Y);
                 sim.Step(new ProcessedSignal(0,0,false,false,ControlState.Rest,0,0),.02f);
                 float valid = (flower.Min + flower.Max) * .5f;

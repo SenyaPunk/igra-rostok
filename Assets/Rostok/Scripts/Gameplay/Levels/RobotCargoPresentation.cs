@@ -10,7 +10,7 @@ namespace Rostok.Gameplay.Levels
     {
         RobotRig _rig;Camera _camera;GameObject _seedPrefab;Transform _hatch,_bezel,_cargo,_icon,_indicator,_liner;
         Vector3 _cargoScale,_iconScale,_from;Transform _destination;
-        float _age=-1,_water=-1,_shake=-1;bool _delivery,_celebrated;int _stored;
+        float _age=-1,_water=-1,_shake=-1;bool _delivery,_celebrated,_golden;int _stored;
         public const float PickupSeconds=.86f, DeliverySeconds=2.8f;
         SeedPlantingPresentation _planting;
         public float ActionAge=>_age;
@@ -56,7 +56,7 @@ namespace Rostok.Gameplay.Levels
             get
             {
                 float lift=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.34f,_age));
-                var above=_from+Vector3.up*(.28f*lift);
+                var above=_from+Vector3.up*((_golden?.45f:.28f)*lift);
                 float carry=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.34f,.68f,_age));
                 return Vector3.Lerp(above,Pocket+Vector3.down*.015f,carry);
             }
@@ -69,11 +69,11 @@ namespace Rostok.Gameplay.Levels
             _rig.SetGripForce(1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.77f,_age)));
         }
         Vector3 Pocket=>_rig.transform.position+Vector3.down*.14f+(_camera.transform.position-_rig.transform.position).normalized*.42f;
-        public void Collect(Vector3 from)
+        public void Collect(Vector3 from,bool golden=false)
         {
-            if(!_rig||!_seedPrefab)return;ClearFlying();_delivery=false;_celebrated=false;_age=0;_from=from;_stored++;
-            _cargo=Instantiate(_seedPrefab).transform;_cargo.name="Семя: клешня поднимает и кладёт в люк";FitSeed(_cargo,.24f);_cargoScale=_cargo.localScale;_cargo.position=from;
-            foreach(var renderer in _cargo.GetComponentsInChildren<Renderer>())Tint(renderer,new Color(1,.73f,.26f),new Color(.28f,.14f,.015f));
+            if(!_rig||!_seedPrefab)return;ClearFlying();_golden=golden;_delivery=false;_celebrated=false;_age=0;_from=from;_stored++;
+            _cargo=Instantiate(_seedPrefab).transform;_cargo.name="Семя: клешня поднимает и кладёт в люк";FitSeed(_cargo,golden?.34f:.24f);_cargoScale=_cargo.localScale;_cargo.position=from;
+            foreach(var renderer in _cargo.GetComponentsInChildren<Renderer>())Tint(renderer,new Color(1,.73f,.26f),golden?new Color(1.6f,.8f,.08f):new Color(.28f,.14f,.015f));
             if(!_indicator)
             {
                 _indicator=Instantiate(_seedPrefab,transform).transform;_indicator.name="Тёплый огонёк: семя внутри";FitSeed(_indicator,.055f);
@@ -106,6 +106,7 @@ namespace Rostok.Gameplay.Levels
                     Vector3 hand=_rig.GripPoint?_rig.GripPoint.position:PickupHand;
                     float enter=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.59f,.72f,_age));
                     _cargo.position=Vector3.Lerp(Vector3.Lerp(_from,hand,reach),Pocket,enter);
+                    if(_golden)_cargo.rotation=Quaternion.Euler(0,_age*240f,Mathf.Sin(_age*4f)*20f);
                     float shrink=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.64f,.74f,_age));
                     _cargo.localScale=Vector3.Scale(_cargoScale,new Vector3(1-shrink*.92f,1+Mathf.Sin(shrink*Mathf.PI)*.25f-shrink*.92f,1-shrink*.92f));
                     if(_age>.74f){Destroy(_cargo.gameObject);_cargo=null;StartIcon();}

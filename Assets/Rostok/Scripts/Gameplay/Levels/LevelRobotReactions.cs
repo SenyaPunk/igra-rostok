@@ -208,7 +208,7 @@ namespace Rostok.Gameplay.Levels
         {
             if (!Robot) return;
             Robot.SetArmTarget(null, 0f); Robot.Grip(false);
-            var capsule=GripCapsuleTarget(index);Cargo?.Collect(capsule?capsule.position:Robot.transform.position);Atmosphere?.Burst(Robot.transform.position,"seed");
+            var capsule=GripCapsuleTarget(index);Cargo?.Collect(capsule?capsule.position:Robot.transform.position,index>=0&&index<_spec.GripSpots.Count&&_spec.GripSpots[index].Golden);Atmosphere?.Burst(Robot.transform.position,"seed");
             _robotAction = LevelRobotAction.CapsuleSuccess; _robotReactionRemaining = RobotCargoPresentation.PickupSeconds;
         }
         public void NotifyRobotCapsuleCracked(int index)
