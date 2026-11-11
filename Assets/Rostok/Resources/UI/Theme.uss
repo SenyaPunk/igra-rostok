@@ -522,8 +522,7 @@
 
 .hook-hint { position: absolute; bottom: 180px; left: 30%; width: 50%; font-size: 28px; color: rgb(238, 242, 226); background-color: rgb(14, 38, 31); border-radius: 12px; padding: 12px; white-space: normal; }
 
-/* Keep notebook rows within reach of the selected healthy hand. */
-.has-pads.right-hand .notebook { left: auto; right: 196px; width: 760px; }
+/* Notebook pages stay on the left; only gauges and pause controls mirror hands. */
 
 /* N2 vector hints */
 .hint-overlay { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(14,38,31,.72); }

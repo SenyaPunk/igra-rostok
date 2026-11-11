@@ -50,9 +50,10 @@ namespace Rostok.UI
         void ApplyHandLayout()
         {
             if (!_ui.TouchInput) return;
-            bool left = RostokApp.Instance.Settings.HealthyHand == HealthyHand.Left;
-            _page.style.left = left ? 196f : StyleKeyword.Auto;
-            _page.style.right = left ? StyleKeyword.Auto : 196f;
+            // Keep notebook pages on the left on touch devices. The healthy-hand
+            // setting mirrors the signal gauges and pause control, not the pages.
+            _page.style.left = 196f;
+            _page.style.right = StyleKeyword.Auto;
             _page.style.width = 760f;
         }
 
