@@ -4,8 +4,8 @@ namespace Rostok.Core
 {
     /// <summary>
     /// Словари управления для двух источников сигнала:
-    /// - Поток 1 (два канала ЭМГ): «мышца левой колбы», «мышца правой колбы», обе сразу — совместное сокращение;
-    /// - Поток 2 (СПППР): «разгибание кисти», «сгибание кисти», действие 3 — поворот кисти (пронация/супинация), покой — нейтраль.
+    /// - Поток 1 (два канала ЭМГ): «мышца левой колбы», «мышца правой колбы», обе сразу - совместное сокращение;
+    /// - Поток 2 (СПППР): «разгибание кисти», «сгибание кисти», действие 3 - поворот кисти (пронация/супинация), покой - нейтраль.
     /// Все UI-строки, где упоминается способ управления, берутся отсюда (ControlTerms.Current).
     /// </summary>
     public sealed class ControlTerms
@@ -33,7 +33,7 @@ namespace Rostok.Core
         public string CoachWarn, CoachTip;              // предупреждения о действии 3 вне места
         public string AnchorHint;                       // legacy integration field; unused
         public string PauseHint;                        // как открыть паузу сигналом
-        public bool CalibrationApplies;                 // калибровка порогов — только для ЭМГ
+        public bool CalibrationApplies;                 // калибровка порогов - только для ЭМГ
         public string WaterObjective;
         public string FeedbackConfusionTag, FeedbackRestTag, ForceAchievementTitle;
         public string HeartObjective, HeartObjectiveTwoActions, AnchorHoldHint, NeutralAnchorHint, WaterSwitchHint, WaterForceName, WateringToast, WaterAutoHint, FinishLevelHint, HeartFinishHint, LevelPauseRest, CoActivationCountLabel, CleanMissionText, BandMissionText, RestBeforeGateMissionText, IsolationAchievementTitle, IsolationAchievementText, CleanAchievementText, ForceAchievementText;
@@ -68,10 +68,10 @@ namespace Rostok.Core
             CoachTip = "Расслабь одну мышцу, чтобы продолжить полёт",
             AnchorHint = "",
             PauseStarting = "Пауза: держи обе мышцы",
-            ReceiverNotice = "Расслабь руку над приёмником — семена посадятся",
+            ReceiverNotice = "Расслабь руку над приёмником - семена посадятся",
             PauseHint = "Пауза: напряги обе мышцы на 2 секунды.",
             BackHint = "Назад: обе мышцы на 2 секунды",
-            DocumentHint = "Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.",
+            DocumentHint = "Левая колба листает вверх, правая - вниз",
             ChannelBalanceLabel = "Работа колб: левая {a}%, правая {b}%",
             ForceControlLabel = "времени сила держалась в светлой полосе",
             CalibrationApplies = true,
@@ -110,7 +110,7 @@ namespace Rostok.Core
             Up = "разгибание кисти", Down = "сгибание кисти", Both = "поворот кисти", Rest = "нейтраль",
             UpVerb = "разогни кисть", DownVerb = "согни кисть", BothVerb = "поверни кисть", RestVerb = "верни кисть в нейтраль",
             Masthead = "Тренажёр управления протезом жестами кисти. Разгибание поднимает Ростка, сгибание опускает.",
-            MenuHint = "Коротко разогни кисть — строка выше, согни — ниже. Подержи жест, чтобы выбрать.",
+            MenuHint = "Коротко разогни кисть - строка выше, согни - ниже. Подержи жест, чтобы выбрать.",
             EditHint = "Разгибание прибавляет, сгибание убавляет. Подержи жест, чтобы сохранить.",
             IntroBothToast = "Для начала хватит одного жеста: разгибания или сгибания.",
             IsolationLabel = "времени жесты распознавались без смешения",
@@ -118,10 +118,10 @@ namespace Rostok.Core
             CoachTip = "Сгибай и разгибай кисть без поворота",
             AnchorHint = "",
             PauseStarting = "Пауза: держи поворот кисти",
-            ReceiverNotice = "Верни кисть в нейтраль — семена посадятся",
+            ReceiverNotice = "Верни кисть в нейтраль - семена посадятся",
             PauseHint = "Пауза: держи кисть повёрнутой 2 секунды.",
             BackHint = "Назад: поверни кисть на 2 секунды",
-            DocumentHint = "Коротко разогни кисть — строка выше, согни — ниже. Подержи жест, чтобы выбрать.",
+            DocumentHint = "Коротко разогни кисть, чтобы листать вверх, или согни, чтобы листать вниз.",
             ChannelBalanceLabel = "Время жестов: разгибание {a}%, сгибание {b}% от всей тренировки.",
             ForceControlLabel = "времени уверенность жеста держалась в светлой полосе",
             CalibrationApplies = false,
@@ -165,7 +165,7 @@ namespace Rostok.Core
         // Handedness only mirrors the gauges; it must never invert the movement channels.
         public static ControlState StrengthRiseChannel => ControlState.Up;
         public static string StrengthInstruction(int channel, bool rising) => "Держи " + GaugeSide(channel) +
-            " колбу в полосе — Росток " + (rising ? "поднимется" : "опустится") + " к кольцу";
+            " колбу в полосе - Росток " + (rising ? "поднимется" : "опустится") + " к кольцу";
         public static string StrengthRetryHint => "Держи уровень в светлой зоне ровно";
         public static string ReleaseHand => "Отпусти руку";
         public static ControlTerms Current { get {
@@ -205,7 +205,7 @@ namespace Rostok.Core
                 t.HeartFinishHint="Держи подсвеченную колбу в полосе: цветок раскроется";
                 t.IntroText="Колбы показывают сигнал. Левая поднимает Ростка, правая опускает.";
                 t.AnyHoldToChoose="Подержи одну колбу, чтобы выбрать";
-                t.MenuHint="Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.";
+                t.MenuHint="Левая колба - выше, правая - ниже. Подержи, чтобы выбрать.";
                 t.EditHint="Левая колба прибавляет, правая убавляет. Подержи, чтобы сохранить.";
                 // Все экраны используют ту же навигационную формулировку, что и главное меню.
                 t.DocumentHint=t.MenuHint;
