@@ -144,7 +144,7 @@ namespace Rostok.UI.Hints
                     yield return new WaitForEndOfFrame();
                     var ui = controller.GetComponent<UiRoot>();
                     var card = ui.Content.Q("difficulty-card"); var column = ui.Content.Q("difficulty-column");
-                    var footer = ui.Content.Q(className: "mode-footer");
+                    var footer = ui.Content.Q("menu-legend");
                     Require(Inside(ui.Safe.worldBound, column.worldBound), "Mode column outside safe area");
                     Require(!card.worldBound.Overlaps(footer.worldBound), "Mode card overlaps controls");
                     Require(Inside(ui.Safe.worldBound, footer.worldBound), "Mode controls outside safe area");

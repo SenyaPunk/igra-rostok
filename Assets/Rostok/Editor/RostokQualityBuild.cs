@@ -35,6 +35,7 @@ namespace Rostok.Editor
             serialized.FindProperty("m_EnableLODCrossFade").boolValue = false;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             economy = Save(economy, Root + "RostokEconomyPipeline.asset");
+            RostokMenuPresentationSetup.Configure();
             GraphicsSettings.defaultRenderPipeline = high;
             int selected = QualitySettings.GetQualityLevel();
             if (QualitySettings.names.Length != 2 || QualitySettings.names[0] != "High" || QualitySettings.names[1] != "Economy")

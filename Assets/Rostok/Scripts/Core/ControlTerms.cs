@@ -60,7 +60,7 @@ namespace Rostok.Core
             Up = "мышца левой колбы", Down = "мышца правой колбы", Both = "обе мышцы сразу", Rest = "покой",
             UpVerb = "напряги мышцу левой колбы", DownVerb = "напряги мышцу правой колбы", BothVerb = "напряги обе мышцы", RestVerb = "расслабь руку",
             Masthead = "Тренажёр управления протезом",
-            MenuHint = "Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.",
+            MenuHint = "Левая колба - выше, правая - ниже. Подержи, чтобы выбрать.",
             EditHint = "Левая колба прибавляет, правая убавляет. Подержи, чтобы сохранить.",
             IntroBothToast = "Для начала хватит одной мышцы.",
             IsolationLabel = "времени мышцы работали по одной",
@@ -71,7 +71,7 @@ namespace Rostok.Core
             ReceiverNotice = "Расслабь руку над приёмником — семена посадятся",
             PauseHint = "Пауза: напряги обе мышцы на 2 секунды.",
             BackHint = "Назад: обе мышцы на 2 секунды",
-            DocumentHint = "Левая колба листает вверх, правая — вниз",
+            DocumentHint = "Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.",
             ChannelBalanceLabel = "Работа колб: левая {a}%, правая {b}%",
             ForceControlLabel = "времени сила держалась в светлой полосе",
             CalibrationApplies = true,
@@ -121,7 +121,7 @@ namespace Rostok.Core
             ReceiverNotice = "Верни кисть в нейтраль — семена посадятся",
             PauseHint = "Пауза: держи кисть повёрнутой 2 секунды.",
             BackHint = "Назад: поверни кисть на 2 секунды",
-            DocumentHint = "Коротко разогни кисть, чтобы листать вверх, или согни, чтобы листать вниз.",
+            DocumentHint = "Коротко разогни кисть — строка выше, согни — ниже. Подержи жест, чтобы выбрать.",
             ChannelBalanceLabel = "Время жестов: разгибание {a}%, сгибание {b}% от всей тренировки.",
             ForceControlLabel = "времени уверенность жеста держалась в светлой полосе",
             CalibrationApplies = false,
@@ -162,7 +162,8 @@ namespace Rostok.Core
         public static bool GaugeMirrored;
         public static string GaugeSide(int channel) => (channel==1)^GaugeMirrored?"левую":"правую";
         public static string HoldBand(int channel) => "Держи уровень "+(GaugeSide(channel)=="правую"?"правой":"левой")+" колбы в светлой полосе";
-        public static ControlState StrengthRiseChannel => GaugeMirrored ? ControlState.Up : ControlState.Down;
+        // Handedness only mirrors the gauges; it must never invert the movement channels.
+        public static ControlState StrengthRiseChannel => ControlState.Up;
         public static string StrengthInstruction(int channel, bool rising) => "Держи " + GaugeSide(channel) +
             " колбу в полосе — Росток " + (rising ? "поднимется" : "опустится") + " к кольцу";
         public static string StrengthRetryHint => "Держи уровень в светлой зоне ровно";
@@ -206,10 +207,11 @@ namespace Rostok.Core
                 t.AnyHoldToChoose="Подержи одну колбу, чтобы выбрать";
                 t.MenuHint="Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.";
                 t.EditHint="Левая колба прибавляет, правая убавляет. Подержи, чтобы сохранить.";
-                t.DocumentHint="Левая колба листает вверх, правая — вниз";
+                // Все экраны используют ту же навигационную формулировку, что и главное меню.
+                t.DocumentHint=t.MenuHint;
                 t.PauseText="Выбери «Продолжить», когда захочешь лететь дальше.";
                 t.GaugeUp="вверх";t.GaugeDown="вниз";
-                t.CalibrationNavigation="Левая колба — выше, правая — ниже. Подержи, чтобы выбрать.";
+                t.CalibrationNavigation=t.MenuHint;
                 t.CalibrationSteps=pattern?new[]{"Верни кисть в нейтраль","Разогни кисть","Согни кисть"}:new[]{"Расслабь руку","Напряги мышцу левой колбы","Напряги мышцу правой колбы"};
                 t.DifficultyBackHint="Выбери режим, чтобы начать первую комнату";
                 if(t==Pattern2)t.CoContractionNote="Коснись кнопки «Пауза», чтобы отдохнуть";

@@ -46,7 +46,7 @@ namespace Rostok.Gameplay
             var metrics = Read<TrainingMetrics>(controller, "_metrics");
             var recommended = metrics.Recommend();
             var ui = controller.GetComponent<UiRoot>();
-            Require(ui.Content.Q("difficulty-reason") != null, "Recommendation evidence must be visible.");
+            Require(ui.Content.Q("difficulty-recommended") != null, "The mode card must identify the recommended mode.");
             for (int target = 0; target < 3; target++)
             {
                 while (controller.DifficultySigns.Index != target) yield return Tap(target < controller.DifficultySigns.Index);

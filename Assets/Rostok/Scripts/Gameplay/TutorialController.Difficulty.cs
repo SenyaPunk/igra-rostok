@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Rostok.Core;
 using Rostok.UI.Hints;
+using Rostok.UI;
 using Rostok.Runtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,7 +12,9 @@ namespace Rostok.Gameplay
     public sealed partial class TutorialController
     {
         readonly Rostok.UI.NotebookBackInput _difficultyBack = new Rostok.UI.NotebookBackInput();
+        ScrollView _modeColumn;
         VisualElement _modeCard;
+        Vector3 _modeSignScale, _modeRobotScale;
         VectorScenePlayer _modeScene;
         Label _modeRecommended;
         Label _modeTitle, _modeFor, _modeStatus;
@@ -25,7 +28,8 @@ namespace Rostok.Gameplay
         void ShowDifficulty()
         {
             _phase = Phase.Difficulty;
-            if(Robot)Robot.gameObject.SetActive(false);
+            _ui.ClearRobotChoice();
+            if (Robot) { Robot.gameObject.SetActive(true); Robot.InputFrozen = false; }
             Corridor?.Hide();
             _recommended = _metrics.Recommend();
             _ui.Root.AddToClassList("difficulty-screen");
@@ -35,7 +39,7 @@ namespace Rostok.Gameplay
             if (_pauseButton != null) _pauseButton.style.display = DisplayStyle.None;
             if (TargetMarker) TargetMarker.gameObject.SetActive(false);
             if (Receiver) Receiver.gameObject.SetActive(false);
-            // Keep the preview and the bracket in an open bay, clear of shelf/bench silhouettes.
+            // Keep the robot and the bracket in an open bay, clear of shelf silhouettes.
             var scenery = GameObject.Find("Conservatory corridor");
             if (scenery)
                 foreach (Transform prop in scenery.transform)
@@ -49,17 +53,22 @@ namespace Rostok.Gameplay
             _overlay = new VisualElement { name = "difficulty", pickingMode = PickingMode.Ignore };
             _overlay.AddToClassList("screen");
             _overlayScrim = _ui.AddScrim(false);
-            var column = new VisualElement { name = "difficulty-column", pickingMode = PickingMode.Ignore };
-            column.AddToClassList("mode-column");
+            _modeColumn = new ScrollView(ScrollViewMode.Vertical) { name = "difficulty-column", focusable = false };
+            _modeColumn.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            _modeColumn.AddToClassList("mode-column");
+            var column = new VisualElement();
             var title = new Label("Выбери режим тренировок"); title.AddToClassList("mode-heading");
             var subtitle = new Label("Его можно сменить в настройках в любой момент"); subtitle.AddToClassList("mode-subtitle");
-            var recommendation = new Label($"Советуем: {DifficultyProfile.For(_recommended).Title} — у тебя хорошо получилось");
-            recommendation.name = "difficulty-reason"; recommendation.AddToClassList("mode-recommendation");
             _modeCard = new VisualElement { name = "difficulty-card" }; _modeCard.AddToClassList("mode-card");
-            _modeTitle = new Label(); _modeTitle.AddToClassList("mode-card__title"); _modeCard.Add(_modeTitle);
-            _modeRecommended = new Label("рекомендуем"); _modeRecommended.AddToClassList("mode-card__recommended"); _modeCard.Add(_modeRecommended);
+            var cardHeader = new VisualElement(); cardHeader.AddToClassList("mode-card__header"); _modeCard.Add(cardHeader);
+            _modeTitle = new Label(); _modeTitle.AddToClassList("mode-card__title"); cardHeader.Add(_modeTitle);
+            _modeRecommended = new Label("рекомендуем") { name = "difficulty-recommended" };
+            _modeRecommended.AddToClassList("mode-card__recommended"); cardHeader.Add(_modeRecommended);
+            var cardBody = new VisualElement(); cardBody.AddToClassList("mode-card__body"); _modeCard.Add(cardBody);
             _modeScene = new VectorScenePlayer(); _modeScene.AddToClassList("mode-card__scene");
-            _modeScene.Load("mode_corridor"); _modeCard.Add(_modeScene);
+            _modeScene.style.flexGrow = 0;
+            _modeScene.Load("mode_corridor"); cardBody.Add(_modeScene);
+            var scales = new VisualElement(); scales.AddToClassList("mode-scales"); cardBody.Add(scales);
             _modeValues.Clear(); _modeSegments.Clear();
             foreach (string label in new[] { "Коридор", "Скорость", "Светлая полоса" })
             {
@@ -69,26 +78,24 @@ namespace Rostok.Gameplay
                 for (int i = 0; i < 3; i++) { var segment = new VisualElement(); segment.AddToClassList("mode-scale__segment"); segments.Add(segment); _modeSegments.Add(segment); }
                 row.Add(segments);
                 var value = new Label(); value.AddToClassList("mode-scale__value"); row.Add(value); _modeValues.Add(value);
-                _modeCard.Add(row);
+                scales.Add(row);
             }
             _modeFor = new Label(); _modeFor.AddToClassList("mode-card__for"); _modeCard.Add(_modeFor);
             _modeStatus = new Label(); _modeStatus.name = "difficulty-status"; _modeStatus.AddToClassList("mode-status");
-            column.Add(title); column.Add(subtitle); column.Add(recommendation); column.Add(_modeCard); column.Add(_modeStatus);
-            var footer = new VisualElement(); footer.AddToClassList("mode-footer");
-            var navigation = new VisualElement(); navigation.AddToClassList("mode-controls");
-            foreach (var item in new[] { (HintIcons.Channel1, ControlTerms.Current.Up + " · выше"), (HintIcons.Channel2, ControlTerms.Current.Down + " · ниже"), (HintIcons.Hold, ControlTerms.Current.AnyHoldToChoose) })
-            {
-                var control = new VisualElement(); control.AddToClassList("mode-control");
-                control.Add(HintIcons.Create(item.Item1, 46));
-                var words = new Label(item.Item2); words.AddToClassList("mode-footer__line"); control.Add(words); navigation.Add(control);
-            }
-            var back = new Label(ControlTerms.Current.BackHint); back.AddToClassList("mode-footer__line");
-            footer.Add(navigation); footer.Add(back);
-            _overlay.Add(column); _overlay.Add(footer); _ui.Content.Add(_overlay);
+            _modeStatus.style.display = DisplayStyle.None;
+            column.Add(title); column.Add(subtitle); column.Add(_modeCard); column.Add(_modeStatus);
+            _modeColumn.Add(column);
+            _overlay.Add(_modeColumn);
+            _overlay.Add(MainMenuScreen.NavigationLegend(BackFromDifficulty));
+            _ui.Content.Add(_overlay);
             _previewRoute = new FlightRoute(new[] { (0f, 5f), (5f, 5f) });
             _previewWidth = _previewFromWidth = DifficultyProfile.For(_recommended).CorridorHalfHeight;
             _modeSavedAt = -1f;
-            DifficultySigns.Robot = null; // The same robot demonstrates actual forward speed in the ribbon.
+            DifficultySigns.Robot = Robot;
+            _modeSignScale = DifficultySigns.transform.localScale;
+            if (Robot) _modeRobotScale = Robot.transform.localScale;
+            if (Camera && DifficultySigns.Top)
+                Camera.Snap(new Vector3(DifficultySigns.Top.position.x - Camera.Offset.x - 3.9f, Camera.BaseY, 0f));
             DifficultySigns.SelectionChanged -= FocusDifficulty;
             DifficultySigns.SelectionChanged += FocusDifficulty;
             var entries = new List<MenuEntry>();
@@ -137,11 +144,17 @@ namespace Rostok.Gameplay
                 return;
             }
             var hub = RostokApp.Instance.Signals;
-            if (_difficultyBack.Step(hub.Current.State, Time.unscaledDeltaTime, Rostok.UI.UiRoot.BackPressedThisFrame))
-            { SceneManager.LoadScene("MainMenu"); return; }
+            var backSignal = RostokApp.Instance.Settings.HasAction3 ? hub.Current.State : ControlState.Rest;
+            if (_difficultyBack.Step(backSignal, Time.unscaledDeltaTime, UiRoot.BackPressedThisFrame))
+            { BackFromDifficulty(); return; }
             // Action 3 belongs to the mandatory-choice fallback here, so it must not emit a coach toast.
             if (hub.Current.State != ControlState.Both)
                 DifficultySigns.Handle(hub.NavThisFrame, hub.Navigator.HoldProgress, hub.Navigator.HeldChannel);
+        }
+
+        void BackFromDifficulty()
+        {
+            if (_modeSavedAt < 0f) SceneManager.LoadScene("MainMenu");
         }
 
         void SyncDifficultyPreview()
@@ -149,7 +162,6 @@ namespace Rostok.Gameplay
             var profile = DifficultyProfile.For(_focusedMode);
             float blend = Mathf.Clamp01((Time.unscaledTime - _previewChange) / .3f);
             _previewWidth = Mathf.Lerp(_previewFromWidth, profile.CorridorHalfHeight, Mathf.SmoothStep(0, 1, blend));
-            if (Camera) { Camera.SetCelebration(false, Vector3.zero, Vector3.zero); Camera.Follow(new Vector3(_flight.X+.7f, Camera.BaseY, 0)); }
             LayoutDifficultySigns();
             if (_modeCard != null)
             {
@@ -162,17 +174,47 @@ namespace Rostok.Gameplay
 
         void LayoutDifficultySigns()
         {
-            var camera = UnityEngine.Camera.main;
-            if (!_ui.TouchInput || !camera || !DifficultySigns || !DifficultySigns.Top) return;
-            float rootWidth = _ui.Root.resolvedStyle.width;
-            float safeWidth = _ui.Safe.resolvedStyle.width;
-            if (float.IsNaN(rootWidth) || rootWidth <= 0 || float.IsNaN(safeWidth)) return;
-            float cardRight = 196f + 760f;
-            float freeRight = safeWidth - 196f;
-            float center = _ui.Safe.worldBound.xMin + (cardRight + freeRight) * .5f;
-            Vector3 screen = camera.WorldToScreenPoint(DifficultySigns.Top.position);
-            Vector3 target = camera.ScreenToWorldPoint(new Vector3(center / rootWidth * Screen.width, screen.y, screen.z));
-            DifficultySigns.transform.position += new Vector3(target.x - DifficultySigns.Top.position.x, 0, 0);
+            var camera = Camera ? Camera.GetComponent<UnityEngine.Camera>() : UnityEngine.Camera.main;
+            if (!camera || !DifficultySigns || !DifficultySigns.Top || _modeColumn == null) return;
+            Rect root = _ui.Root.worldBound;
+            Rect safe = _ui.Safe.worldBound;
+            if (!(root.width > 0f && root.height > 0f && safe.width > 0f)) return;
+
+            float gutter = Mathf.Min(_ui.TouchInput ? 162f : 128f, safe.width * .105f);
+            float columnWidth = Mathf.Min(820f, (safe.width - 2f * gutter) * .53f);
+            _modeColumn.style.left = gutter;
+            _modeColumn.style.width = columnWidth;
+            bool largeText = _ui.Root.ClassListContains("large-text");
+            _modeColumn.EnableInClassList("mode-column--narrow", columnWidth < (largeText ? 700f : 610f));
+
+            float left = (safe.xMin + gutter + columnWidth + 20f - root.xMin) / root.width;
+            float right = (safe.xMax - gutter - root.xMin) / root.width;
+            float bottom = 1f - (safe.yMax - root.yMin) / root.height;
+            float height = safe.height / root.height;
+            var top = DifficultySigns.Top;
+            float depth = camera.WorldToViewportPoint(top.position).z;
+            if (depth <= camera.nearClipPlane) return;
+
+            // The composition extends left of the suspension point to include the robot and selection arrow.
+            const float leftExtent = 3.25f, rightExtent = 1.5f;
+            Vector3 start = camera.ViewportToWorldPoint(new Vector3(left, 0f, depth));
+            Vector3 end = camera.ViewportToWorldPoint(new Vector3(right, 0f, depth));
+            float availableWidth = Vector3.Distance(start, end);
+            float scale = Mathf.Clamp(availableWidth / (leftExtent + rightExtent), .1f, 1.1f);
+            float anchor = Mathf.Lerp(left, right, .5f) + (leftExtent - rightExtent) * .5f * scale * (right - left)
+                / Mathf.Max(.001f, availableWidth);
+            float topHeight = bottom + height * .54f + DifficultySigns.Spacing * scale
+                / Vector3.Distance(camera.ViewportToWorldPoint(new Vector3(0f, 0f, depth)),
+                    camera.ViewportToWorldPoint(new Vector3(0f, 1f, depth)));
+            Vector3 target = camera.ViewportToWorldPoint(new Vector3(anchor, topHeight, depth));
+            var signs = DifficultySigns.transform;
+            Vector3 targetScale = _modeSignScale * scale;
+            if (signs.localScale == targetScale && (target - top.position).sqrMagnitude < .000001f) return;
+            signs.localScale = targetScale;
+            signs.position += target - top.position;
+            if (Robot) Robot.transform.localScale = _modeRobotScale * scale;
+            foreach (var sign in DifficultySigns.GetComponentsInChildren<MenuSign>())
+                sign.ConfigureSupport(DifficultySigns.Spacing * scale, DifficultySigns.IndexOf(sign) == 2, 0f);
         }
 
         void PickDifficulty(DifficultyLevel level)
@@ -181,6 +223,7 @@ namespace Rostok.Gameplay
             var app = RostokApp.Instance;
             app.Settings.Difficulty = level; app.SaveSettings();
             _modeStatus.text = $"Режим «{DifficultyProfile.For(level).Title}» сохранён";
+            _modeStatus.style.display = DisplayStyle.Flex;
             _modeSavedAt = Time.unscaledTime;
             DifficultySigns.SetVisible(false);
             app.Signals.Navigator.WaitForRelease();

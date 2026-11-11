@@ -13,7 +13,7 @@ namespace Rostok.Gameplay
     /// - Совместная активация: лиловая дрожь.
     /// Оси шарниров зависят от импорта, поэтому прицеливание плеча считается через направления в мире, а не через угол по оси.
     /// </summary>
-    public sealed class RobotRig : MonoBehaviour
+    public sealed partial class RobotRig : MonoBehaviour
     {
         [Header("Модель")]
         [Tooltip("Корень модели (RST_Robot_ROOT или его родитель). Наклоняется, покачивается, сжимается при прыжке.")]
@@ -59,6 +59,7 @@ namespace Rostok.Gameplay
         }
         Quaternion _podL0, _podR0, _shoulder0, _wrist0, _fingerIn0, _fingerOut0, _leaf0, _body0;
         Vector3 _bodyScale0 = Vector3.one;
+        Vector3 _faceForwardLocal = Vector3.forward;
         Vector3 _armRestLocal, _wristPos0, _wristExtendAxis; // плечо → сокет и ход телескопического предплечья
         float _reachExtension, _forearmLength = 0.145815f;
         Transform _forearm;
@@ -105,6 +106,16 @@ namespace Rostok.Gameplay
             if (Body == null) Body = transform.childCount > 0 ? transform.GetChild(0) : transform;
             _body0 = Body.localRotation;
             _bodyScale0 = Body.localScale;
+            // Forward is the flight axis, not the model's face. Calibrate the face from
+            // the rendered eyes and chassis so prefab/import rotations cannot reverse it.
+            var eyeL = Find("RST_Eye_L")?.GetComponent<Renderer>();
+            var eyeR = Find("RST_Eye_R")?.GetComponent<Renderer>();
+            var chassis = Find("RST_Internal_chassis")?.GetComponent<Renderer>();
+            if (eyeL && eyeR && chassis)
+            {
+                Vector3 face = Vector3.ProjectOnPlane((eyeL.bounds.center + eyeR.bounds.center) * 0.5f - chassis.bounds.center, Body.up);
+                if (face.sqrMagnitude > 0.00001f) _faceForwardLocal = Body.InverseTransformDirection(face).normalized;
+            }
             _podL = Find("RST_Pod_L_PIVOT"); _podR = Find("RST_Pod_R_PIVOT");
             _shoulder = Find("RST_Gripper_SHOULDER_PIVOT"); _wrist = Find("RST_Gripper_WRIST_PIVOT");
             _fingerIn = Find("RST_Finger_inner_PIVOT"); _fingerOut = Find("RST_Finger_outer_PIVOT");
@@ -323,8 +334,20 @@ namespace Rostok.Gameplay
 
         public void SetWristPour(float amount) { _wristPourTarget = Mathf.Clamp01(amount); }
 
+        /// <summary>Turn the actual eyes toward a menu target, keeping the body upright.</summary>
+        public void SetMenuFacing(Vector3 worldDirection)
+        {
+            Quaternion authored = (Body.parent ? Body.parent.rotation : Quaternion.identity) * _body0;
+            Vector3 face = Vector3.ProjectOnPlane(authored * _faceForwardLocal, Vector3.up);
+            Vector3 toward = Vector3.ProjectOnPlane(worldDirection, Vector3.up);
+            if (face.sqrMagnitude < 0.00001f || toward.sqrMagnitude < 0.00001f) return;
+            float yaw = Vector3.SignedAngle(face, toward, Vector3.up);
+            SetStationFacing(transform.position + Quaternion.AngleAxis(yaw, Vector3.up) * Forward, true);
+        }
+
         public void SetStationFacing(Vector3? worldTarget, bool fullTurn = false, Vector3? fromPosition = null)
         {
+            if (_menuChoiceOwned && !_applyingMenuChoice) return;
             float target = 0f;Quaternion facing=Quaternion.identity;
             if(worldTarget.HasValue){
                 Vector3 delta=worldTarget.Value-(fromPosition??transform.position);
@@ -360,6 +383,7 @@ namespace Rostok.Gameplay
             if (!_hasPos) { _pos = worldPos; _hasPos = true; }
             _pos = Vector3.Lerp(_pos, worldPos, 1f - Mathf.Exp(-dt * FollowSharpness));
             _clock += dt;
+            AdvanceMenuChoice(dt);
 
             // ---- Победа / кивок: смещение, вращение, сжатие-растяжение поверх обычного движения
             Vector3 celebrateOffset = Vector3.zero; float spin = 0f, squash = 0f, armWave = 0f;

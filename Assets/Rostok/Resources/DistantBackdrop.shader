@@ -1,6 +1,6 @@
 Shader "Rostok/DistantBackdrop"
 {
-    Properties { _BaseMap("Painted distant garden",2D)="white"{} }
+    Properties { _BaseMap("Painted distant garden",2D)="white"{} _FocusGrade("Room focus: desaturation, brightness, cool tint",Vector)=(0,1,0,0) }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry" }
@@ -14,6 +14,9 @@ Shader "Rostok/DistantBackdrop"
             struct A { float4 positionOS:POSITION; float2 uv:TEXCOORD0; };
             struct V { float4 positionCS:SV_POSITION; float2 uv:TEXCOORD0; };
             TEXTURE2D(_BaseMap);SAMPLER(sampler_BaseMap);
+            CBUFFER_START(UnityPerMaterial)
+            half4 _FocusGrade;
+            CBUFFER_END
             V vert(A i){V o;o.positionCS=TransformObjectToHClip(i.positionOS.xyz);o.uv=i.uv;return o;}
             half4 frag(V i):SV_Target
             {
@@ -23,6 +26,9 @@ Shader "Rostok/DistantBackdrop"
                 c.rgb=(c.rgb-.5h)*.94h+.5h;
                 // Neutral upper-sky lift, confined to the picture behind all room geometry.
                 c.rgb=lerp(c.rgb,half3(1,1,1),smoothstep(.58,1.0,i.uv.y)*.035h);
+                gray=dot(c.rgb,half3(.2126,.7152,.0722));
+                c.rgb=lerp(c.rgb,gray.xxx,_FocusGrade.x)*_FocusGrade.y;
+                c.rgb*=lerp(half3(1,1,1),half3(.95h,.985h,1),_FocusGrade.z);
                 return c;
             }
             ENDHLSL

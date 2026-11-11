@@ -75,11 +75,31 @@ namespace Rostok.Gameplay.Levels
         public void Aim()
         {
             if(_age<0)return;
-            if(_delivery){_rig.SetArmTarget(Pocket+Vector3.right*.28f,.35f);_rig.SetGripForce(0);return;}
+            if(_delivery)
+            {
+                // During planting the robot's hatch moves over each hole. Keep the face
+                // directed at the active seed instead of travelling backwards in flight pose.
+                var seedTarget = DeliveryAimTarget();
+                if(seedTarget.HasValue) _rig.SetStationFacing(seedTarget.Value, true, _rig.transform.position);
+                _rig.SetArmTarget(Pocket+Vector3.right*.28f,.35f);_rig.SetGripForce(0);return;
+            }
             _rig.SetArmTarget(PickupHand,1f);
             _rig.SetGripForce(1f-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.62f,.77f,_age)));
         }
         Vector3 Pocket=>_rig.Body.TransformPoint(_pocketLocal);
+
+        Vector3? DeliveryAimTarget()
+        {
+            if(!_delivery||!_destination)return null;
+            if(_planting&&_delivered.Count>0)
+            {
+                float interval=1.35f/Mathf.Max(1,_delivered.Count-1);
+                int index=Mathf.Clamp(Mathf.FloorToInt((_age-.32f)/interval),0,_delivered.Count-1);
+                return _planting.Landing(index,_delivered.Count);
+            }
+            return _destination.position;
+        }
+
         public void Collect(Vector3 from,bool golden=false)
         {
             if(!_rig||!_seedPrefab)return;ClearFlying();_golden=golden;_delivery=false;_celebrated=false;_age=0;_from=from;_stored++;

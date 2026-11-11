@@ -78,7 +78,7 @@ namespace Rostok.UI
             emulator.AddToClassList("calibration-emulator");
             _steps.Add(emulator);
             _steps.style.display = DisplayStyle.Flex; _measurement.style.display = DisplayStyle.None;
-            _hint.text = ControlTerms.Current.CalibrationNavigation; _backHint.text = ControlTerms.Current.BackHint;
+            _hint.text = ControlTerms.Current.MenuHint; _backHint.text = ControlTerms.Current.BackHint;
             SetChoices("Начать замер", Begin,
                 _allowWithoutMeasurement ? "Без замера, сразу к обучению" : null, Finish);
             _scroll.scrollOffset = Vector2.zero;

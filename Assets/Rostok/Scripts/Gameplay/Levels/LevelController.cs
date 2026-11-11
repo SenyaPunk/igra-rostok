@@ -30,6 +30,7 @@ namespace Rostok.Gameplay.Levels
         static readonly Color Brass = new Color(0.91f, 0.75f, 0.46f);
 
         UiRoot _ui;
+        RostokApp _settingsApp;
         LessonCaptionView _caption;
         Label _status, _pauseHint, _seedCount;
         VisualElement _seedHud;
@@ -139,8 +140,7 @@ namespace Rostok.Gameplay.Levels
             _pauseHint.style.unityTextOutlineColor = new Color(.035f, .095f, .075f, 1f);
             _pauseHint.style.unityTextOutlineWidth = 1.3f;
             _ui.Content.Add(_pauseHint);
-            _legend = MainMenuScreen.Legend("выше", "ниже", "подержи — выбрать");
-            foreach (var label in _legend.Query<Label>().ToList()) BackLabel(label);
+            _legend = MainMenuScreen.NavigationLegend();
             _ui.Content.Add(_legend);
             _pauseButton = new Button(ShowPause) { text = "Пауза" };
             _pauseButton.AddToClassList("pause-button");
@@ -182,7 +182,8 @@ namespace Rostok.Gameplay.Levels
             };
             _ui.Content.Add(_pauseRing);
             _ui.Safe.RegisterCallback<GeometryChangedEvent>(_ => ApplyLevelLayout());
-            RostokApp.Instance.SettingsChanged += ApplyLevelLayout;
+            _settingsApp = RostokApp.Instance;
+            _settingsApp.SettingsChanged += ApplyLevelLayout;
             Time.timeScale = 1f;
             if (LevelSession.ShowSelection) ShowSelection();
             else BeginLevel(LevelSession.SelectedId);
@@ -303,9 +304,9 @@ namespace Rostok.Gameplay.Levels
 
         void OnDestroy()
         {
-            if (RostokApp.Instance != null) {
-                RostokApp.Instance.SettingsChanged -= ApplyLevelLayout;
-                if (RostokApp.Instance.Signals.SuppressCoActivationCoach == SuppressModeCoach) RostokApp.Instance.Signals.SuppressCoActivationCoach = null;
+            if (_settingsApp) {
+                _settingsApp.SettingsChanged -= ApplyLevelLayout;
+                if (_settingsApp.Signals && _settingsApp.Signals.SuppressCoActivationCoach == SuppressModeCoach) _settingsApp.Signals.SuppressCoActivationCoach = null;
             }
             foreach (var texture in _readabilityTextures) if (texture) Destroy(texture);
         }
@@ -610,6 +611,7 @@ namespace Rostok.Gameplay.Levels
 
         void Resume()
         {
+            _ui.ClearRobotChoice();
             _overlay?.RemoveFromHierarchy();
             _overlay = null;
             _choices = null;
@@ -846,7 +848,8 @@ namespace Rostok.Gameplay.Levels
         void OnDisable()
         {
             Time.timeScale = 1f;
-            if (RostokApp.Instance) { RostokApp.Instance.Audio.SetLoop("thruster_loop", 0f); RostokApp.Instance.Audio.SetRoomCalm(false); }
+            if (_settingsApp && _settingsApp.Audio) { _settingsApp.Audio.SetLoop("thruster_loop", 0f); _settingsApp.Audio.SetRoomCalm(false); }
         }
+
     }
 }

@@ -15,6 +15,7 @@ namespace Rostok.Gameplay.Levels
         Material _contactShadowMaterial;
         public void SetRouteVisible(bool visible) { if (_routeArt) _routeArt.gameObject.SetActive(visible); }
         VolumeProfile _roomProfile;
+        readonly Dictionary<Material, Material> _quietMaterials = new Dictionary<Material, Material>();
         Material SceneTransparent(string name, Color color)
         {
             var m = new Material(TransparentTemplate) { name = name };
@@ -38,6 +39,7 @@ namespace Rostok.Gameplay.Levels
             var distantShader=Shader.Find("Rostok/DistantBackdrop");
             var material = distantShader ? new Material(distantShader) : new Material(BackgroundTemplate);
             material.name="Нарисованная оранжерея: только дальний план";
+            if (material.HasProperty("_FocusGrade")) material.SetVector("_FocusGrade", new Vector4(.25f, .83f, 1f, 0f));
             material.SetTexture("_BaseMap", backdrop); if(material.HasProperty("_BaseColor"))material.SetColor("_BaseColor", Color.white); _ownedMaterials.Add(material);
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(go.GetComponent<Collider>());
             go.name = "Живописные арки и сад"; go.transform.SetParent(_mechanics, false);
@@ -48,9 +50,9 @@ namespace Rostok.Gameplay.Levels
             // No translucent layer is placed in front of architecture or gameplay.
             var volume = new GameObject("Цвет комнаты").AddComponent<Volume>(); volume.transform.SetParent(_mechanics,false);
             volume.isGlobal=true; volume.priority=10; _roomProfile=ScriptableObject.CreateInstance<VolumeProfile>(); volume.sharedProfile=_roomProfile;
-            var adjust=_roomProfile.Add<ColorAdjustments>(true); adjust.postExposure.Override(channels ? -.35f : heart ? .02f : .06f);
-            adjust.colorFilter.Override(channels ? Color.white : heart ? new Color(1,.97f,.9f) : new Color(1,1f,.97f));
-            adjust.contrast.Override(channels ? 0f : 8f); adjust.saturation.Override(8f);
+            var adjust=_roomProfile.Add<ColorAdjustments>(true); adjust.postExposure.Override(channels ? -.38f : -.08f);
+            adjust.colorFilter.Override(channels ? new Color(.97f,.99f,1f) : heart ? new Color(1,.97f,.92f) : new Color(1,.99f,.96f));
+            adjust.contrast.Override(channels ? 3f : 5f); adjust.saturation.Override(8f);
             if(RenderSettings.sun)
             {
                 RenderSettings.sun.intensity=channels ? 1.85f : heart ? 2.05f : 2.1f;
@@ -64,9 +66,31 @@ namespace Rostok.Gameplay.Levels
 
         void QuietBackground()
         {
-            // Deliberately leave all kit materials intact. Walls, arches, shelves and
-            // plants are near scenery, even when their bounds extend past z=4.
-            // The distant picture has a dedicated mild, neutral shader instead.
+            if (!_scenery) return;
+            // Scenery and mechanics can share the same source palette. Replace only the
+            // scenery's references, before batching, rather than modifying shared colours.
+            foreach (var renderer in _scenery.GetComponentsInChildren<Renderer>(true))
+            {
+                var materials = renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var source = materials[i];
+                    if (!source) continue;
+                    if (!_quietMaterials.TryGetValue(source, out var quiet))
+                    {
+                        quiet = new Material(source) { name = "Мягкий фон / " + source.name };
+                        foreach (string property in new[] { "_BaseColor", "baseColorFactor", "_Color" })
+                            if (source.HasProperty(property)) quiet.SetColor(property, RoomColorFocus.Background(source.GetColor(property)));
+                        if (source.HasProperty("_EmissionColor")) quiet.SetColor("_EmissionColor", source.GetColor("_EmissionColor") * .55f);
+                        if (source.HasProperty("_Smoothness")) quiet.SetFloat("_Smoothness", Mathf.Min(.26f, source.GetFloat("_Smoothness")));
+                        _ownedMaterials.Add(quiet);
+                        _quietMaterials.Add(source, quiet);
+                        _quietMaterials.Add(quiet, quiet);
+                    }
+                    materials[i] = quiet;
+                }
+                renderer.sharedMaterials = materials;
+            }
         }
 
         void MakeRouteArt(LevelSpec spec, DifficultyProfile profile)

@@ -340,6 +340,13 @@ namespace Rostok.Gameplay
         }
 
         /// <summary>Верёвка — цилиндр от неподвижного крюка до точки крепления на табличке.</summary>
+        internal void SetBoardScale(Vector3 scale)
+        {
+            if (!Board || Board == transform) return;
+            Board.localScale = scale;
+            PlaceRopes();
+        }
+
         void PlaceRopes()
         {
             Stretch(RopeLeft, HookLeft, AttachLeft);

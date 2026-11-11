@@ -6,44 +6,49 @@ namespace Rostok.Tests
     public class ChannelBalanceTests
     {
         [TestCase(false)] [TestCase(true)]
-        public void FourDiagonalRingsAlternatePhysicalRightUpAndLeftDown(bool mirrored)
+        public void FourDiagonalRingsKeepChannelOneUpAndChannelTwoDown(bool mirrored)
         {
             bool before=ControlTerms.GaugeMirrored;
             try
             {
                 ControlTerms.GaugeMirrored=mirrored;
-                var runner=new TutorialRunner(ControlTerms.Emg.Lessons);runner.Begin(2,"band");
-                var profile=DifficultyProfile.For(DifficultyLevel.Gentle);
-                var used=new System.Collections.Generic.HashSet<ControlState>();
-                for(int ring=0;ring<TutorialBandFlight.RingCount;ring++)
+                foreach (var terms in new[] { ControlTerms.Emg, ControlTerms.EmgMoving, ControlTerms.Pattern, ControlTerms.Pattern2 })
                 {
-                    var flight=runner.StrengthFlight;
-                    bool rising=ring%2==0;
-                    var channel=flight.Channel;used.Add(channel);
-                    Assert.That(ControlTerms.GaugeSide(channel==ControlState.Up?1:2),Is.EqualTo(rising?"правую":"левую"));
-                    Assert.That(runner.Current.Instruction,Does.Contain(rising?"поднимется":"опустится"));
-                    Assert.That(TutorialBandFlight.RingHeight(ring),Is.EqualTo(rising?1.1f:-1.1f));
-                    float start=flight.Height, x=flight.Distance;
-                    var wrong=channel==ControlState.Up?ControlState.Down:ControlState.Up;
-                    runner.Step(M5Signals.Signal(wrong,.9f),2,.2f,profile);
-                    Assert.That(flight.Height,Is.EqualTo(start));Assert.That(flight.Distance,Is.EqualTo(x));
-                    runner.Step(M5Signals.Signal(ControlState.Rest,0),2,.2f,profile);
-                    Assert.That(flight.Height,Is.EqualTo(start));
-                    float velocity=0;
-                    for(int step=0;step<34;step++)
+                    var runner=new TutorialRunner(terms.Lessons);runner.Begin(2,"band");
+                    var profile=DifficultyProfile.For(DifficultyLevel.Gentle);
+                    var used=new System.Collections.Generic.HashSet<ControlState>();
+                    for(int ring=0;ring<TutorialBandFlight.RingCount;ring++)
                     {
-                        runner.Step(M5Signals.Signal(channel,flight.BandCenter),2,.05f,profile);
-                        if(step==0)velocity=flight.VerticalVelocity;
-                        Assert.That(flight.VerticalVelocity,Is.EqualTo(velocity).Within(.00001f));
-                        Assert.That(flight.Height,Is.EqualTo(start+velocity*(step+1)*.05f).Within(.00002f));
+                        var flight=runner.StrengthFlight;
+                        bool rising=ring%2==0;
+                        var channel=flight.Channel;used.Add(channel);
+                        Assert.That(channel,Is.EqualTo(rising?ControlState.Up:ControlState.Down),"Movement channels must stay consistent with normal flight.");
+                        Assert.That(runner.Current.Instruction,Does.Contain(ControlTerms.GaugeSide(rising?1:2)));
+                        Assert.That(runner.Current.Instruction,Does.Contain(rising?"поднимется":"опустится"));
+                        Assert.That(TutorialBandFlight.RingHeight(ring),Is.EqualTo(rising?1.1f:-1.1f));
+                        float start=flight.Height, x=flight.Distance;
+                        var wrong=channel==ControlState.Up?ControlState.Down:ControlState.Up;
+                        runner.Step(M5Signals.Signal(wrong,.9f),2,.2f,profile);
+                        Assert.That(flight.Height,Is.EqualTo(start));Assert.That(flight.Distance,Is.EqualTo(x));
+                        runner.Step(M5Signals.Signal(ControlState.Rest,0),2,.2f,profile);
+                        Assert.That(flight.Height,Is.EqualTo(start));
+                        float velocity=0;
+                        for(int step=0;step<34;step++)
+                        {
+                            runner.Step(M5Signals.Signal(channel,flight.BandCenter),2,.05f,profile);
+                            if(step==0)velocity=flight.VerticalVelocity;
+                            Assert.That(rising?velocity>0f:velocity<0f,Is.True);
+                            Assert.That(flight.VerticalVelocity,Is.EqualTo(velocity).Within(.00001f));
+                            Assert.That(flight.Height,Is.EqualTo(start+velocity*(step+1)*.05f).Within(.00002f));
+                        }
+                        Assert.That(flight.RingsPassed,Is.EqualTo(ring+1));
+                        Assert.That(flight.Height,Is.EqualTo(TutorialBandFlight.RingHeight(ring)).Within(.00002f));
+                        if(ring<3)Assert.That(flight.Channel,Is.EqualTo(wrong));
                     }
-                    Assert.That(flight.RingsPassed,Is.EqualTo(ring+1));
-                    Assert.That(flight.Height,Is.EqualTo(TutorialBandFlight.RingHeight(ring)).Within(.00002f));
-                    if(ring<3)Assert.That(flight.Channel,Is.EqualTo(wrong));
+                    Assert.That(used.Count,Is.EqualTo(2));
+                    Assert.That(runner.StrengthFlight.Finished,Is.True);
+                    Assert.That(runner.StrengthFlight.Misses,Is.Zero);
                 }
-                Assert.That(used.Count,Is.EqualTo(2));
-                Assert.That(runner.StrengthFlight.Finished,Is.True);
-                Assert.That(runner.StrengthFlight.Misses,Is.Zero);
             }
             finally {ControlTerms.GaugeMirrored=before;}
         }

@@ -19,8 +19,8 @@ namespace Rostok.UI
         TagList _list;
         ScrollView _document;
         int _returnIndex;
-        string Purpose => "Команда «Гойда» • «Росток»\n\n" + ControlTerms.Current.Masthead
-            + "\n\nМы сделали игру для геймджема «Моторика: код движения». Без датчиков можно играть с экранными колбами или клавишами.\n\nВерсия: ";
+        string Purpose => "Команда «Гойда» / «Росток»\n\n" + ControlTerms.Current.Masthead
+            + "\n\nАрсений Кубинский | Данил Минниханов \nМы сделали игру для геймджема «Моторика: код движения». Без датчиков можно играть с экранными колбами по бокам или клавишами.\n\nВерсия: ";
 
         public AboutScreen(UiRoot ui, Action onClose)
         {
@@ -60,7 +60,7 @@ namespace Rostok.UI
             _list = new TagList(_ui, true);
             _body.Add(_list.Container);
             _list.AddBack("Назад в блокнот", _onClose);
-            _list.Add("Команда и назначение", "Гойда • Росток", () => ShowDocument("Росток", Purpose + BuildIdentity.VersionLabel, 0));
+            _list.Add("Команда и назначение", "Гойда | Арсений К | Данил М", () => ShowDocument("Росток", Purpose + BuildIdentity.VersionLabel, 0));
             for (int i = 0; i < _credits.Length; i++)
             {
                 int index = i;
@@ -74,7 +74,9 @@ namespace Rostok.UI
             _returnIndex = index;
             _title.text = "Об игре";
             _lede.text = title;
-            _hint.text = ControlTerms.Current.DocumentHint + "\n" + ControlTerms.Current.BackHint;
+            // Документ листается теми же командами, что и любой пункт меню.
+            // Оставляем одну формулировку, чтобы блокнот и главное меню не расходились.
+            _hint.text = ControlTerms.Current.MenuHint + "\n" + ControlTerms.Current.BackHint;
             _body.Clear();
             _list = new TagList(_ui);
             _list.Container.style.flexGrow = 0;

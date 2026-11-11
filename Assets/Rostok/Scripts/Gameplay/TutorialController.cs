@@ -462,6 +462,7 @@ namespace Rostok.Gameplay
             var hub = RostokApp.Instance.Signals;
             if (_phase == Phase.Paused)
             {
+                _ui.ClearRobotChoice();
                 _overlay?.RemoveFromHierarchy();
                 _overlayScrim?.RemoveFromHierarchy();
                 _overlayScrim = null;

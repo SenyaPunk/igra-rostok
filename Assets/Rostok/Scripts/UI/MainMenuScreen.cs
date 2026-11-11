@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Rostok.Core;
-using Rostok.Core.Levels;
 using Rostok.Gameplay;
 using Rostok.Gameplay.Levels;
 using Rostok.Runtime;
@@ -12,7 +11,7 @@ namespace Rostok.UI
 {
     /// <summary>
     /// Главное меню. Пункты — 3D-таблички в оранжерее (SignMenu), Росток подлетает к выбранной.
-    /// Слева — название и описание выбранного пункта прямо на сцене, по краям — колбы каналов.
+    /// По краям — колбы каналов.
     /// Настройки открываются страницей блокнота; робот при этом продолжает отзываться на сигналы.
     /// </summary>
     [RequireComponent(typeof(UiRoot))]
@@ -26,9 +25,10 @@ namespace Rostok.UI
         public Transform SettingsRobotSpot;
 
         UiRoot _ui;
+        RostokApp _settingsApp;
         VisualElement _masthead, _scrim, _legend;
-        Label _focusTitle, _focusText, _mastheadLine;
-        VisualElement _focus;
+        readonly NotebookBackInput _menuBack = new NotebookBackInput();
+        Label _mastheadLine;
         SettingsScreen _settings;
         AboutScreen _about;
         MetaScreen _meta;
@@ -42,10 +42,20 @@ namespace Rostok.UI
         Vector3 _signsHome;
         Vector2Int _layoutScreen;
 
+        void OnEnable() => ConfigureMenuRobot();
+
+        void ConfigureMenuRobot()
+        {
+            var camera = UnityEngine.Camera.main;
+            if (camera && !camera.GetComponent<MainMenuPresentation>()) camera.gameObject.AddComponent<MainMenuPresentation>();
+            if (!Signs) return;
+            Signs.ConfigureRobotAnimation();
+        }
+
         void Start()
         {
             _ui = GetComponent<UiRoot>();
-            var app = RostokApp.Instance;
+            var app = _settingsApp = RostokApp.Instance;
             app.EndMetaSession();
             app.Signals.NavigationSuspended = false;
             app.Signals.Coach.Enabled = true;
@@ -59,35 +69,28 @@ namespace Rostok.UI
             var title = new Label("Росток"); title.AddToClassList("masthead__title");
             var line = _mastheadLine = new Label("Тренажёр управления протезом");
             line.AddToClassList("masthead__line");
-            _focus = new VisualElement(); _focus.AddToClassList("masthead__focus");
-            _focusTitle = new Label(); _focusTitle.AddToClassList("masthead__focus-title");
-            _focusText = new Label(); _focusText.AddToClassList("masthead__focus-text");
-            _focus.Add(_focusTitle); _focus.Add(_focusText);
-            _masthead.Add(title); _masthead.Add(line); _masthead.Add(_focus);
+            _masthead.Add(title); _masthead.Add(line);
             _ui.Content.Add(_masthead);
-
-            _legend = Legend("выше", "ниже", "подержи, чтобы выбрать");
+            _legend = NavigationLegend(CanLeaveMenu ? (System.Action)Quit : null);
             _ui.Content.Add(_legend);
-
+            _ui.Root.RegisterCallback<GeometryChangedEvent>(_ => RefreshHandLayout());
 
             var p = app.Progress;
             var entries = new List<MenuEntry>
             {
-                new MenuEntry { Label = "Обучение",
-                    Note = p.TutorialCompleted ? null : $"{ControlTerms.Current.Lessons.Count} упражнений, около 2 минут",
-                    OnConfirm = StartTutorial },
-                new MenuEntry { Label = "Оранжерея", Note = GardenProgress(),
+                new MenuEntry { Label = "Обучение", OnConfirm = StartTutorial },
+                new MenuEntry { Label = "Оранжерея",
                     Enabled = p.TutorialCompleted, OnConfirm = LevelSession.OpenSelection,
                     DisabledReason = "Откроется после обучения" },
                 new MenuEntry { Label = "Настройки", OnConfirm = OpenSettings },
-                new MenuEntry { Label = "Блокнот", Note = NotebookNews(), OnConfirm = OpenMetaNotebook }
+                new MenuEntry { Label = "Блокнот", OnConfirm = OpenMetaNotebook }
             };
             // На iOS приложения не закрывают себя сами (правила App Store) — пункт «Выйти» только на остальных платформах.
-            if (Application.platform != RuntimePlatform.IPhonePlayer || app.Host.Active)
+            if (CanLeaveMenu)
                 entries.Add(new MenuEntry { Label = "Выйти", OnConfirm = Quit });
-            Signs.SelectionChanged += ShowFocus;
             Signs.Message += (text, co) => _ui.Toast(text, co);
             _signsHome = Signs.transform.position;
+            ConfigureMenuRobot();
             Signs.Build(entries);
             RefreshHandLayout();
             Signs.Select(0);
@@ -99,11 +102,23 @@ namespace Rostok.UI
             app.SettingsChanged += RefreshTerms;
         }
 
-        void RefreshTerms() { if (_mastheadLine != null) _mastheadLine.text = "Тренажёр управления протезом"; RefreshHandLayout(); }
+        static bool CanLeaveMenu => Application.platform != RuntimePlatform.IPhonePlayer || RostokApp.Instance.Host.Active;
+
+        void RefreshTerms()
+        {
+            if (_mastheadLine != null) _mastheadLine.text = "Тренажёр управления протезом";
+            RefreshLegendBack(_legend);
+            RefreshHandLayout();
+        }
 
         void RefreshHandLayout()
         {
             _layoutScreen = new Vector2Int(Screen.width, Screen.height);
+            if (_masthead != null && _ui != null)
+            {
+                float width = _ui.Root.resolvedStyle.width;
+                if (width > 0f) _masthead.style.translate = new Translate(width * MainMenuPresentation.CompositionShift, 0f);
+            }
             var camera = UnityEngine.Camera.main;
             if (!camera || !Signs) return;
             Signs.transform.position = _signsHome;
@@ -113,44 +128,50 @@ namespace Rostok.UI
             Signs.transform.position = _signsHome + delta;
         }
 
-        void OnDestroy() { RostokApp.Instance.SettingsChanged -= RefreshTerms; }
+        void OnDestroy() { if (_settingsApp) _settingsApp.SettingsChanged -= RefreshTerms; }
 
-        void ShowFocus(MenuEntry e)
+        public static VisualElement NavigationLegend(System.Action back = null)
         {
-            _focusTitle.text = e.Label;
-            _focusText.text = e.Enabled ? (e.Label=="Блокнот" ? NotebookNews() : e.Note) : e.DisabledReason;
-            _focusText.style.display=string.IsNullOrEmpty(_focusText.text)?DisplayStyle.None:DisplayStyle.Flex;
-            _focus.EnableInClassList("masthead__focus--locked", !e.Enabled);
-        }
-
-        static string GardenProgress()
-        {
-            int rooms=0, stars=0; foreach(var id in LevelCatalog.Ids) { if(LevelProgress.Completed(id)) rooms++; stars+=LevelProgress.Stars(id); }
-            return rooms==3 ? $"Все комнаты пройдены · ★ {stars} из 9" : $"Пройдено {rooms} из 3 комнат";
-        }
-        static string NotebookNews()
-        {
-            var p=RostokApp.Instance.Meta.Progress;
-            if(p.UnlockedAchievementIds.Count>PlayerPrefs.GetInt("rostok.notebook.seenAchievements",0)) return "Новое достижение";
-            int count=p.CompletedMissionIds.Count-PlayerPrefs.GetInt("rostok.notebook.seenMissions",0);
-            return count>0?$"Новых выполненных заданий: {count}":null;
+            var row = Legend("выше", "ниже", "подержи - выбрать");
+            if (back != null)
+            {
+                var button = new Button(back) { name = "menu-legend-back" };
+                button.AddToClassList("legend__button");
+                row.Add(LegendItem("", "legend__key--back", button));
+                RefreshLegendBack(row);
+            }
+            return row;
         }
 
         public static VisualElement Legend(string up, string down, string hold)
         {
-            var row = new VisualElement { pickingMode = PickingMode.Ignore }; row.AddToClassList("legend");
-            row.Add(LegendItem("1", "legend__key--up", up));
-            row.Add(LegendItem("2", "legend__key--down", down));
-            row.Add(LegendItem("•", "legend__key--hold", hold));
+            var row = new VisualElement { name = "menu-legend", pickingMode = PickingMode.Ignore };
+            row.AddToClassList("legend");
+            row.Add(LegendItem("1", "legend__key--up", new Label(up)));
+            row.Add(LegendItem("2", "legend__key--down", new Label(down)));
+            row.Add(LegendItem("•", "legend__key--hold", new Label(hold)));
             return row;
         }
 
-        static VisualElement LegendItem(string key, string cls, string text)
+        static void RefreshLegendBack(VisualElement legend)
+        {
+            var button = legend?.Q<Button>("menu-legend-back");
+            if (button == null) return;
+            var settings = RostokApp.Instance.Settings;
+            var key = legend.Q<Label>(className: "legend__key--back");
+            key.text = settings.HasAction3 ? settings.IsPattern ? "3" : "1+2" : "‹";
+            button.text = settings.HasAction3 ? "2 с - назад" : "назад";
+            button.tooltip = ControlTerms.Current.BackHint;
+        }
+
+        static VisualElement LegendItem(string key, string keyClass, TextElement text)
         {
             var it = new VisualElement { pickingMode = PickingMode.Ignore }; it.AddToClassList("legend__item");
-            var k = new Label(key); k.AddToClassList("legend__key"); k.AddToClassList(cls);
-            var t = new Label(text); t.AddToClassList("legend__text");
-            it.Add(k); it.Add(t);
+            var k = new Label(key) { pickingMode = PickingMode.Ignore };
+            k.AddToClassList("legend__key"); k.AddToClassList(keyClass);
+            text.AddToClassList("legend__text");
+            if (text is Label) text.pickingMode = PickingMode.Ignore;
+            it.Add(k); it.Add(text);
             return it;
         }
 
@@ -168,9 +189,11 @@ namespace Rostok.UI
 
         void SetNotebookVisible(bool visible)
         {
+            _ui.ClearRobotChoice();
             _masthead.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
             _legend.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
             Signs.SetVisible(!visible);
+            _menuBack.Reset();
             _settingsY = 0f;
             _bootstrapInput = new CalibrationGestureDetector();
             _bootstrapNavigator.Reset();
@@ -283,22 +306,35 @@ namespace Rostok.UI
             if (_layoutScreen.x != Screen.width || _layoutScreen.y != Screen.height) RefreshHandLayout();
             var hub = RostokApp.Instance.Signals;
             if (hub.Connection.Paused) return;
-            if (!_settingsOpen && !_aboutOpen && !(_calibration?.IsOpen ?? false) && UiRoot.BackPressedThisFrame && RostokApp.Instance.Host.Active) { Quit(); return; }
+            var app = RostokApp.Instance;
             var nav = hub.Navigator;
-            if (_calibration != null && _calibration.IsOpen) { _calibration.Tick(); return; }
+            if (_calibration != null && _calibration.IsOpen) { _calibration.Tick(); AnimateNotebookRobot(hub); return; }
             if (_settingsOpen || _aboutOpen || _metaOpen)
             {
                 if (_aboutOpen) _about.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
                 else if (_metaOpen) _meta.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
                 else _settings.Handle(hub.NavThisFrame, nav.HoldProgress, nav.HeldChannel);
-                // Пока открыт блокнот, робот рядом и показывает, как он слышит сигнал: поднимается и опускается.
-                var s = hub.Current;
-                float v = s.State == ControlState.Up ? 1.6f * s.Intensity1 : s.State == ControlState.Down ? -1.6f * s.Intensity2 : -_settingsY * 1.2f;
-                _settingsY = Mathf.Clamp(_settingsY + v * Time.unscaledDeltaTime, -0.8f, 0.8f);
-                if (Signs.Robot && SettingsRobotSpot)
-                    Signs.Robot.Apply(SettingsRobotSpot.position + Vector3.up * _settingsY, v, s.State, s.ActiveIntensity, Time.unscaledDeltaTime);
+                AnimateNotebookRobot(hub);
             }
-            else HandleMenuNavigation(hub);
+            else
+            {
+                var backSignal = app.Settings.HasAction3 ? hub.Current.State : ControlState.Rest;
+                if (CanLeaveMenu && _menuBack.Step(backSignal, Time.unscaledDeltaTime, app.Host.Active && UiRoot.BackPressedThisFrame))
+                {
+                    Quit();
+                    return;
+                }
+                if (!CanLeaveMenu || backSignal != ControlState.Both) HandleMenuNavigation(hub);
+            }
+        }
+
+        void AnimateNotebookRobot(SignalHub hub)
+        {
+            var s = hub.Current;
+            float v = s.State == ControlState.Up ? 1.6f * s.Intensity1 : s.State == ControlState.Down ? -1.6f * s.Intensity2 : -_settingsY * 1.2f;
+            _settingsY = Mathf.Clamp(_settingsY + v * Time.unscaledDeltaTime, -0.8f, 0.8f);
+            if (Signs && Signs.Robot && SettingsRobotSpot)
+                Signs.Robot.Apply(SettingsRobotSpot.position + Vector3.up * _settingsY, v, s.State, s.ActiveIntensity, Time.unscaledDeltaTime);
         }
     }
 }

@@ -33,6 +33,10 @@ namespace Rostok.Gameplay
         public Vector3 RobotOffset = new Vector3(-1.35f, -0.15f, -0.2f);
         [Tooltip("Задержка между подтверждением и действием — чтобы успела сыграть анимация захвата.")]
         public float ConfirmDelay = 0.55f;
+        [Tooltip("Поворачиваться к табличке только при действии, затем возвращаться к зрителю.")]
+        public bool FaceViewerWhenIdle = true;
+        [Tooltip("Небольшой поворот от камеры к выбранной табличке, в градусах.")]
+        [Range(0f, 90f)] public float MenuTurnDegrees = RobotRig.DefaultMenuTurnDegrees;
 
         readonly List<MenuSign> _signs = new List<MenuSign>();
         readonly List<MenuEntry> _entries = new List<MenuEntry>();
@@ -46,11 +50,23 @@ namespace Rostok.Gameplay
         float _pendingAction = -1f;
         Action _pending;
         bool _visible = true;
+        float _attentionRemaining, _holdProgress;
+        bool _grabbed;
 
         void Awake() { if (!GetComponent<MenuSignPointerInput>()) gameObject.AddComponent<MenuSignPointerInput>(); }
 
+        void OnEnable() => ConfigureRobotAnimation();
+
+        public void ConfigureRobotAnimation()
+        {
+            // Apply the shared style to existing scene components as well as new ones.
+            FaceViewerWhenIdle = true;
+            MenuTurnDegrees = RobotRig.DefaultMenuTurnDegrees;
+        }
+
         public void Build(IList<MenuEntry> entries)
         {
+            ConfigureRobotAnimation();
             foreach (var s in _signs) if (s) Destroy(s.gameObject);
             _signs.Clear(); _entries.Clear();
             // Keep a fifth main-menu entry above the footer, including its suspension hooks.
@@ -61,7 +77,7 @@ namespace Rostok.Gameplay
                 var sign = Instantiate(SignPrefab, Top.position + Vector3.down * (Spacing * fit) * i, Top.rotation, transform);
                 sign.transform.localScale *= fit;
                 sign.name = "Sign_" + i;
-                // Пояснение к пункту показывается крупно слева (masthead), на табличке — только название: без обрезанных строк.
+                // На табличке — название; Note используется для отметки рекомендации в выборе уровня.
                 sign.SetText(e.Label, e.Note); // Note stays hidden; recommendation still styles the rim.
                 sign.SetEnabled(e.Enabled);
                 // Aligned fixed posts form one continuous bracket from the top sign to the floor.
@@ -69,6 +85,7 @@ namespace Rostok.Gameplay
                 _signs.Add(sign); _entries.Add(e);
             }
             Index = 0;
+            _attentionRemaining = _holdProgress = 0f;
             _robotPos = AnchorOf(0);
             Highlight();
         }
@@ -76,6 +93,20 @@ namespace Rostok.Gameplay
         public void SetVisible(bool visible)
         {
             _visible = visible;
+            if (!visible)
+            {
+                _attentionRemaining = _holdProgress = 0f;
+                if (Robot)
+                {
+                    Robot.Grip(false);
+                    Robot.SetArmTarget(null, 0f);
+                    if (FaceViewerWhenIdle)
+                    {
+                        var camera = Camera.main;
+                        Robot.SetMenuFacing(camera ? camera.transform.position - Robot.transform.position : Vector3.back);
+                    }
+                }
+            }
             foreach (var s in _signs) if (s) s.gameObject.SetActive(visible);
         }
 
@@ -89,7 +120,10 @@ namespace Rostok.Gameplay
         public void Select(int i)
         {
             if (_entries.Count == 0) return;
-            Index = Mathf.Clamp(i, 0, _entries.Count - 1);
+            int next = Mathf.Clamp(i, 0, _entries.Count - 1);
+            if (next != Index) _attentionRemaining = 0.85f;
+            Index = next;
+            _holdProgress = 0f;
             Highlight();
             SelectionChanged?.Invoke(_entries[Index]);
         }
@@ -103,6 +137,8 @@ namespace Rostok.Gameplay
         public void Handle(NavEvent e, float holdProgress, ControlState held)
         {
             if (!_visible || _entries.Count == 0) return;
+            _holdProgress = e == NavEvent.Confirm ? 1f
+                : held == ControlState.Up || held == ControlState.Down ? Mathf.Clamp01(holdProgress) : 0f;
             var audio = RostokApp.Instance.Audio;
             if (_pendingAction < 0f)
             {
@@ -127,14 +163,6 @@ namespace Rostok.Gameplay
             var cue = RostokApp.Instance.Signals.CoachThisFrame;
             if (cue != CoachCue.None) { Message?.Invoke(CoActivationCoach.TextFor(cue), true); audio.Play("coactivation_soft", 0.7f); }
             for (int i = 0; i < _signs.Count; i++) _signs[i].SetProgress(i == Index ? holdProgress : 0f, held == ControlState.Down);
-            // Клешня тянется к краю выбранной таблички по мере удержания; после подтверждения держит её до действия.
-            if (Robot)
-            {
-                var sign = _signs[Index];
-                Vector3 grip = sign.GripPoint ? sign.GripPoint.position : sign.transform.position;
-                float w = _pendingAction >= 0f ? 1f : Mathf.SmoothStep(0f, 1f, holdProgress);
-                Robot.SetReachTarget(w > 0.001f ? grip : (Vector3?)null, w);
-            }
         }
 
         /// <summary>Касание таблички (для сопровождающего, если разрешено).</summary>
@@ -158,11 +186,19 @@ namespace Rostok.Gameplay
                 Message?.Invoke(entry.DisabledReason ?? "Пока недоступно", false);
                 return;
             }
-            _signs[Index].Confirmed(Robot ? Robot.transform.position : _signs[Index].transform.position);
-            Robot?.Grip(true);
             audio.Play("ui_confirm");
             _pending = entry.OnConfirm;
             _pendingAction = ConfirmDelay;
+            _grabbed = false;
+            // После удержания рука уже у края. При касании сначала успеваем повернуться и дотянуться.
+            if (!FaceViewerWhenIdle || _holdProgress >= 0.85f) GrabCurrent();
+        }
+
+        void GrabCurrent()
+        {
+            _grabbed = true;
+            _signs[Index].Confirmed(Robot ? Robot.transform.position : _signs[Index].transform.position);
+            Robot?.Grip(true);
         }
 
         void Update()
@@ -171,21 +207,41 @@ namespace Rostok.Gameplay
             if (_pendingAction >= 0f)
             {
                 _pendingAction -= dt;
+                if (!_grabbed && _pendingAction <= ConfirmDelay - Mathf.Min(0.28f, ConfirmDelay * 0.5f)) GrabCurrent();
                 if (_pendingAction < 0f)
                 {
                     Robot?.Grip(false);
-                    Robot?.SetReachTarget(null, 0f);
+                    Robot?.SetArmTarget(null, 0f);
+                    _holdProgress = 0f;
                     var a = _pending; _pending = null;
                     a?.Invoke();
                 }
             }
-            if (!Robot || !_visible) return;
+            if (Robot && _visible && _signs.Count > 0) AnimateRobot(dt, RostokApp.Instance.Signals.Current);
+        }
+
+        void AnimateRobot(float dt, ProcessedSignal signal)
+        {
+            if (!Robot || !_visible || _signs.Count == 0) return;
             // Робот перелетает к выбранной табличке с пружинным сглаживанием; наклон — от вертикальной скорости.
             var target = AnchorOf(Index);
             var prev = _robotPos;
             _robotPos = Vector3.SmoothDamp(_robotPos, target, ref _robotVel, 0.28f, 12f, dt);
-            var s = RostokApp.Instance.Signals.Current;
-            Robot.Apply(_robotPos, (_robotPos.y - prev.y) / Mathf.Max(dt, 1e-4f), s.State, s.ActiveIntensity, dt);
+            var sign = _signs[Index];
+            Vector3 grip = sign.GripPoint ? sign.GripPoint.position : sign.transform.position;
+            bool confirming = _pendingAction >= 0f;
+            float reach = confirming ? 1f : Mathf.SmoothStep(0f, 1f, _holdProgress);
+            if (confirming || _holdProgress > 0.06f) _attentionRemaining = 0.5f;
+            else _attentionRemaining = Mathf.Max(0f, _attentionRemaining - dt);
+
+            // Контакт решается по настоящим концам пальцев, без подтягивания корпуса к табличке.
+            if (FaceViewerWhenIdle)
+            {
+                Robot.PoseForMenu(_robotPos, _attentionRemaining > 0f ? grip : (Vector3?)null, reach,
+                    confirming ? (float?)null : Mathf.InverseLerp(0.6f, 1f, _holdProgress), MenuTurnDegrees);
+            }
+            else Robot.SetReachTarget(reach > 0.001f ? grip : (Vector3?)null, reach);
+            Robot.Apply(_robotPos, (_robotPos.y - prev.y) / Mathf.Max(dt, 1e-4f), signal.State, signal.ActiveIntensity, dt);
         }
     }
 }

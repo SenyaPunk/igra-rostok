@@ -5,6 +5,8 @@ namespace Rostok.Gameplay
     /// <summary>Side camera shared by tutorial and levels. Interaction framing only activates when requested by a level.</summary>
     public sealed class FollowCamera : MonoBehaviour
     {
+        void OnEnable() => CameraEdgeBlur.Attach(GetComponent<Camera>());
+
         public Vector3 Offset = new Vector3(2.6f, 0.4f, -9f);
         public float Smooth = 3.5f;
         public float VerticalFollow = 0.35f;

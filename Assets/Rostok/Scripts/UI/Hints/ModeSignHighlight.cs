@@ -11,27 +11,24 @@ namespace Rostok.UI.Hints
     {
         public SignMenu Menu;
         readonly Dictionary<MenuSign, Vector3> _scales = new Dictionary<MenuSign, Vector3>();
-        readonly Dictionary<MenuSign, Vector3> _positions = new Dictionary<MenuSign, Vector3>();
-        readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        MaterialPropertyBlock _block;
         readonly Dictionary<Renderer, Color> _colors = new Dictionary<Renderer, Color>();
         readonly List<Vector3> _points = new List<Vector3>();
         LineRenderer _arrow;
         Material _arrowMaterial;
+        void OnEnable() { _block ??= new MaterialPropertyBlock(); }
         void LateUpdate()
         {
             if (!Menu) return;
-            if (!_arrow) BuildArrow();
-            _arrow.gameObject.SetActive(false);
             var camera = Camera.main;
             foreach (var sign in Menu.GetComponentsInChildren<MenuSign>())
             {
-                if (!_scales.ContainsKey(sign)) { _scales.Add(sign, sign.transform.localScale); _positions.Add(sign, sign.transform.localPosition); }
+                if (!sign.Board || sign.Board == sign.transform) continue;
+                if (!_scales.ContainsKey(sign)) _scales.Add(sign, sign.Board.localScale);
                 bool selected = Menu.IndexOf(sign) == Menu.Index;
                 float blend = RostokApp.Instance.Settings.Accessibility.ReduceMotion ? 1 : 1 - Mathf.Exp(-Time.unscaledDeltaTime * 12);
-                sign.transform.localScale = Vector3.Lerp(sign.transform.localScale, _scales[sign] * (selected ? 1.08f : .97f), blend);
-                Vector3 forward = camera ? sign.transform.parent.InverseTransformVector(-camera.transform.forward * .12f) : Vector3.back * .12f;
-                sign.transform.localPosition = Vector3.Lerp(sign.transform.localPosition, _positions[sign] + (selected ? forward : Vector3.zero), blend);
-                foreach (var renderer in sign.GetComponentsInChildren<Renderer>())
+                sign.SetBoardScale(Vector3.Lerp(sign.Board.localScale, _scales[sign] * (selected ? 1.08f : 1f), blend));
+                foreach (var renderer in sign.Board.GetComponentsInChildren<Renderer>())
                 {
                     if (renderer == sign.Label?.GetComponent<Renderer>() || renderer == sign.Note?.GetComponent<Renderer>()) continue;
                     if (!_colors.TryGetValue(renderer, out var original)) { original = renderer.sharedMaterial && renderer.sharedMaterial.HasProperty("_BaseColor") ? renderer.sharedMaterial.GetColor("_BaseColor") : Color.white; _colors.Add(renderer, original); }
@@ -41,15 +38,6 @@ namespace Rostok.UI.Hints
                     renderer.SetPropertyBlock(_block);
                 }
                 if (sign.Label) sign.Label.color = selected ? sign.LabelColor : Color.Lerp(sign.LabelColor, new Color(.26f, .31f, .27f), .6f);
-                if (selected && camera)
-                {
-                    _arrow.gameObject.SetActive(true);
-                    Vector3 tip = sign.RobotAnchor ? sign.RobotAnchor.position : sign.transform.position;
-                    Vector3 right = camera.transform.right * .33f, up = camera.transform.up * .18f;
-                    tip -= camera.transform.forward * .07f;
-                    _points.Clear(); _points.Add(tip - right * 1.8f); _points.Add(tip); _points.Add(tip - right + up); _points.Add(tip); _points.Add(tip - right - up);
-                    _arrow.positionCount = _points.Count; _arrow.SetPositions(_points.ToArray());
-                }
             }
         }
         void BuildArrow()

@@ -42,6 +42,7 @@ namespace Rostok.UI
         VisualElement _connectionOverlay;
         Label _toast;
         float _toastUntil;
+        RostokApp _settingsApp;
 
         public static PanelSettings SharedPanel
         {
@@ -105,12 +106,14 @@ namespace Rostok.UI
             Root.RegisterCallback<GeometryChangedEvent>(_ => ApplySafeArea());
 
             ApplySettings();
-            RostokApp.Instance.SettingsChanged += ApplySettings;
+            _settingsApp = RostokApp.Instance;
+            _settingsApp.SettingsChanged += ApplySettings;
         }
 
         void OnDestroy()
         {
-            if (RostokApp.Instance != null) RostokApp.Instance.SettingsChanged -= ApplySettings;
+            ClearRobotChoice();
+            if (_settingsApp) _settingsApp.SettingsChanged -= ApplySettings;
         }
 
         public void ApplySettings()

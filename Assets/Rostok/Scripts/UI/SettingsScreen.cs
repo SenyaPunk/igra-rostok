@@ -61,7 +61,7 @@ namespace Rostok.UI
         void ShowSections()
         {
             _title.text = "Настройки";
-            _lede.text = "Версия 1.0 · Изменения сохраняются сразу";
+            _lede.text = "Версия 1.0";
             var l = NewList("Назад в меню", _onClose);
             l.Add("Управление", null, () => ShowControl());
             l.Add("Тренировка", null, () => ShowTraining());

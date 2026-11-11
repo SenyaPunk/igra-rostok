@@ -117,6 +117,7 @@ namespace Rostok.Tests
                 var view=new ChannelGaugesView();
                 view.SetStrengthDirections(true);
                 var rise=ControlTerms.StrengthRiseChannel;
+                Assert.That(rise,Is.EqualTo(ControlState.Up));
                 for(int ring=0;ring<4;ring++)
                 {
                     var flight=new TutorialBandFlight(rise);
@@ -124,6 +125,8 @@ namespace Rostok.Tests
                     view.SetForceContext(channel,null);
                     view.SetBand(channel==1?ControlState.Up:ControlState.Down,flight.BandMin,flight.BandMax);
                     view.Refresh(default(ProcessedSignal),new ChannelSettings());
+                    Assert.That(view.Q<VisualElement>(className:"gauge--up").Q<Label>(className:"gauge__word").text,Is.EqualTo(ControlTerms.Current.GaugeUp));
+                    Assert.That(view.Q<VisualElement>(className:"gauge--down").Q<Label>(className:"gauge__word").text,Is.EqualTo(ControlTerms.Current.GaugeDown));
                     var active=view.Q<VisualElement>(className:channel==1?"gauge--up":"gauge--down");
                     var other=view.Q<VisualElement>(className:channel==1?"gauge--down":"gauge--up");
                     Assert.That(active.Q<Label>(className:"gauge__word").text,Is.EqualTo(ring%2==0?"вверх":"вниз"));

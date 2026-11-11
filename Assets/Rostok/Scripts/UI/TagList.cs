@@ -42,6 +42,8 @@ namespace Rostok.UI
         readonly UiRoot _ui;
         Action _onBack;
         readonly NotebookBackInput _backInput = new NotebookBackInput();
+        bool _hasInput, _confirming;
+        IVisualElementScheduledItem _pendingConfirmation;
 
         public TagList(UiRoot ui, bool scrollable = false)
         {
@@ -64,6 +66,11 @@ namespace Rostok.UI
                 Container = new VisualElement();
                 Container.AddToClassList("rows");
             }
+            Container.RegisterCallback<DetachFromPanelEvent>(_ => {
+                _pendingConfirmation?.Pause();
+                _confirming = false;
+                _ui?.ClearRobotChoice(this);
+            });
         }
 
         public TagItem Add(string label, string note = null, Action onConfirm = null, bool compact = false)
@@ -135,7 +142,7 @@ namespace Rostok.UI
             if (triggered)
             {
                 if (Editing) ExitEdit();
-                else { RostokApp.Instance.Signals.Navigator.WaitForRelease(); RostokApp.Instance.Audio.Play("ui_back"); _onBack(); }
+                else { _ui?.ClearRobotChoice(this); RostokApp.Instance.Signals.Navigator.WaitForRelease(); RostokApp.Instance.Audio.Play("ui_back"); _onBack(); }
                 return true;
             }
             return state == ControlState.Both;
@@ -162,12 +169,18 @@ namespace Rostok.UI
         public void Select(int index)
         {
             if (_items.Count == 0) return;
-            Index = (index % _items.Count + _items.Count) % _items.Count;
+            int next = (index % _items.Count + _items.Count) % _items.Count;
+            bool changed = next != Index && _hasInput;
+            Index = next;
             Highlight();
             ScrollToSelection();
             Scroll?.schedule.Execute(ScrollToSelection);
             SelectionChanged?.Invoke(_items[Index]);
+            if (_hasInput) PresentRobot(0f, changed);
         }
+
+        bool PresentRobot(float hold, bool changed = false, bool confirmed = false)
+            => _ui && _items.Count > 0 && _ui.PresentRobotChoice(this, _items[Index].Root, hold, changed, confirmed);
 
         void ScrollToSelection()
         {
@@ -193,6 +206,8 @@ namespace Rostok.UI
         void OnClick(int idx)
         {
             if (!RostokApp.Instance.Settings.Accessibility.TouchMenus) return;
+            if (_confirming) return;
+            _hasInput = true;
             if (Editing && idx == Index) { ExitEdit(); return; }
             if (Editing) ExitEdit();
             Select(idx);
@@ -202,7 +217,10 @@ namespace Rostok.UI
         /// <summary>Обработать навигационное событие кадра. Возвращает true, если событие использовано.</summary>
         public bool Handle(NavEvent e, float holdProgress, ControlState heldChannel)
         {
+            _hasInput = true;
+            if (_confirming) { PresentRobot(1f); return true; }
             var hub = RostokApp.Instance.Signals;
+            PresentRobot(e == NavEvent.Confirm ? 1f : holdProgress);
             if (HandleBack(hub.Current.State, Time.unscaledDeltaTime, UiRoot.BackPressedThisFrame)) return true;
             var cue = hub.CoachThisFrame;
             if (_onBack == null && cue != CoachCue.None) { _ui.Toast(CoActivationCoach.TextFor(cue), true); RostokApp.Instance.Audio.Play("coactivation_soft", 0.7f); }
@@ -213,11 +231,11 @@ namespace Rostok.UI
             switch (e)
             {
                 case NavEvent.Previous:
-                    if (Editing) { cur.OnAdjust?.Invoke(+1); cur.RefreshValue(); audio.Play("ui_tick"); }
+                    if (Editing) { PresentRobot(0f, changed: true); cur.OnAdjust?.Invoke(+1); cur.RefreshValue(); audio.Play("ui_tick"); }
                     else { Select(Index - 1); audio.Play("ui_move"); }
                     return true;
                 case NavEvent.Next:
-                    if (Editing) { cur.OnAdjust?.Invoke(-1); cur.RefreshValue(); audio.Play("ui_tick"); }
+                    if (Editing) { PresentRobot(0f, changed: true); cur.OnAdjust?.Invoke(-1); cur.RefreshValue(); audio.Play("ui_tick"); }
                     else { Select(Index + 1); audio.Play("ui_move", 1f, 0.92f); }
                     return true;
                 case NavEvent.Confirm:
@@ -242,6 +260,7 @@ namespace Rostok.UI
             }
             if (cur.OnAdjust != null && cur.OnConfirm == null)
             {
+                PresentRobot(1f, confirmed: true);
                 Editing = true;
                 Highlight();
                 audio.Play("ui_toggle");
@@ -249,13 +268,26 @@ namespace Rostok.UI
                 return;
             }
             audio.Play("ui_confirm");
-            cur.OnConfirm?.Invoke();
-            cur.RefreshValue();
+            if (cur.OnConfirm != null && PresentRobot(1f, confirmed: true))
+            {
+                _confirming = true;
+                _pendingConfirmation = Container.schedule.Execute(() => {
+                    _confirming = false;
+                    _ui.ClearRobotChoice(this);
+                    if (UiRoot.IsMenuChoiceVisible(cur.Root)) { cur.OnConfirm?.Invoke(); cur.RefreshValue(); }
+                }).StartingIn(350);
+            }
+            else
+            {
+                cur.OnConfirm?.Invoke();
+                cur.RefreshValue();
+            }
         }
 
         public void ExitEdit()
         {
             if (!Editing) return;
+            PresentRobot(1f, confirmed: true);
             Editing = false;
             Highlight();
             RostokApp.Instance.Audio.Play("ui_confirm", 0.8f);

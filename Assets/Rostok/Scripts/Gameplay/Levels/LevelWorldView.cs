@@ -129,6 +129,7 @@ namespace Rostok.Gameplay.Levels
             var colors=new[]{new Color(.08f,.22f,.14f),new Color(.25f,.43f,.3f),new Color(.45f,.65f,.42f),new Color(.65f,.77f,.45f),new Color(.63f,.43f,.17f),new Color(.83f,.65f,.28f),new Color(.8f,.78f,.59f),new Color(.96f,.93f,.76f),new Color(.43f,.31f,.16f),new Color(.57f,.27f,.18f),new Color(.25f,.18f,.12f),new Color(.96f,.95f,.86f),new Color(.9f,.62f,.56f),new Color(.63f,.51f,.7f),new Color(.22f,.62f,.7f),new Color(.62f,.75f,.65f)};
             _modelPalette=new Material[colors.Length];for(int i=0;i<colors.Length;i++)_modelPalette[i]=Mat("Палитра окружения "+i,colors[i],i==4 || i==5?.55f:0,.4f);
             _materialRemap.Clear();
+            _quietMaterials.Clear();
         }
         Material Mat(string title,Color color,float metallic=0,float smooth=.35f)
         {
