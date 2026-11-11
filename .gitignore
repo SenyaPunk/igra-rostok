@@ -59,3 +59,5 @@ crashlytics-build.properties
 # Standalone signal latency benchmark
 !/Tools/LatencyBench/LatencyBench.csproj
 /Tools/LatencyBench/bin/
+
+.pptx-build/
