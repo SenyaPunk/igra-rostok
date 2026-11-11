@@ -77,10 +77,11 @@ namespace Rostok.Gameplay.Levels
             if(_age<0)return;
             if(_delivery)
             {
-                // During planting the robot's hatch moves over each hole. Keep the face
-                // directed at the active seed instead of travelling backwards in flight pose.
-                var seedTarget = DeliveryAimTarget();
-                if(seedTarget.HasValue) _rig.SetStationFacing(seedTarget.Value, true, _rig.transform.position);
+                // The cargo hatch is on the robot's rear. During planting the body moves
+                // ahead of each hole so the hatch can stay over it; aiming at that hole
+                // would therefore turn the robot's back toward the camera. Keep its face
+                // aligned with the flight direction while the hatch handles the delivery.
+                _rig.SetStationFacing(_rig.transform.position + _rig.Forward.normalized, true, _rig.transform.position);
                 _rig.SetArmTarget(Pocket+Vector3.right*.28f,.35f);_rig.SetGripForce(0);return;
             }
             _rig.SetArmTarget(PickupHand,1f);
